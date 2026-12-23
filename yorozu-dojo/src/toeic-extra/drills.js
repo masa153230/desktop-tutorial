@@ -106,7 +106,7 @@ be動詞|1|She ___ not like coffee.|is|does|do|are|1|like は一般動詞なの�
 be動詞|1|The store ___ closed on Sundays.|is|does|do|are|0|closed（閉まっている）は形容詞の働きなので be動詞。主語は単数なので is。訳：その店は日曜日は閉まっている。
 時制|1|I ___ to Kyoto last week.|go|went|will go|goes|1|last week（先週）は過去なので過去形 went。訳：私は先週、京都へ行った。
 時制|1|We ___ a meeting tomorrow morning.|had|have had|will have|has|2|tomorrow（明日）は未来なので will have。訳：明日の朝、会議がある。
-時制|1|She usually ___ lunch at noon.|eat|eats|ate|eating|1|usually（ふだん）は現在の習慣。主語 She は3人称単数なので eats。訳：彼女はふだん正午に昼食をとる。
+時制|1|Mr. Brown usually ___ the bus to work, but today he is driving.|take|takes|taking|to take|1|usually（ふだん）は現在の習慣。主語 Mr. Brown は3人称単数なので takes。訳：ブラウンさんはふだんバスで通勤しているが、今日は車を運転している。
 時制|2|The train ___ when we arrived at the station.|is leaving|has already left|had already left|leaves|2|「着いた（過去）」ときにはもう出ていた。過去より前のことは過去完了 had left。訳：私たちが駅に着いたとき、電車はすでに出ていた。
 時制|2|Mr. Kim ___ for this company since 2015.|works|worked|has worked|will work|2|since 2015（2015年から今まで）は現在完了 has worked。訳：キムさんは2015年からこの会社で働いている。
 時制|3|By the time the conference begins, we ___ all the materials.|prepare|prepared|will have prepared|have been preparing|2|By the time ＋現在形（未来の時点）までに完了していること → 未来完了。訳：会議が始まるまでに、資料はすべて準備し終えているだろう。
@@ -118,7 +118,7 @@ be動詞|1|The store ___ closed on Sundays.|is|does|do|are|0|closed（閉まっ�
 代名詞|1|That bag is not mine. It is ___.|her|hers|she|herself|1|「彼女のもの」は所有代名詞 hers。訳：あのかばんは私のではない。彼女のものだ。
 代名詞|2|Mr. Brown repaired the printer ___.|him|his|himself|he|2|「自分で」は再帰代名詞 himself。訳：ブラウンさんは自分でプリンターを修理した。
 代名詞|3|Employees who wish to attend the seminar should register ___ names by Friday.|they|their|them|theirs|1|名詞 names の前は所有格 their。訳：セミナーに出たい従業員は金曜日までに名前を登録すること。
-代名詞|3|The two companies agreed to share ___ research data.|its|their|them|theirs|1|主語 The two companies は複数なので their。訳：2社は研究データを共有することで合意した。
+代名詞|3|If you lose your ID card, please ask the front desk for a new ___.|it|one|that|them|1|a new のあとに置けるのは one（同じ種類の別のもの＝新しいカード）。it は「そのもの」を指すので、形容詞を付けられない。訳：IDカードをなくしたら、受付で新しいものをもらってください。
 代名詞|4|Ms. Park prefers to review the contracts ___ rather than ask her assistant.|her|hers|herself|she|2|「自分自身で」は herself。訳：パクさんは助手に頼むより、自分で契約書を確認するほうを好む。
 前置詞|1|The meeting starts ___ 10 o'clock.|at|on|in|for|0|時刻の前は at。訳：会議は10時に始まる。
 前置詞|1|The store is closed ___ Sunday.|in|at|on|by|2|曜日の前は on。訳：その店は日曜日が休みだ。
@@ -128,13 +128,13 @@ be動詞|1|The store ___ closed on Sundays.|is|does|do|are|0|closed（閉まっ�
 前置詞|2|Our store is located ___ the bank and the post office.|among|between|through|across|1|「AとBの間」は between A and B。訳：当店は銀行と郵便局の間にある。
 前置詞|3|The museum is open daily ___ 9 A.M. to 5 P.M.|from|since|at|between|0|from A to B（AからBまで）。between なら and を使う。訳：美術館は毎日午前9時から午後5時まで開いている。
 前置詞|3|Customers can return items ___ 30 days of purchase.|within|during|by|until|0|「〜以内に」は within。訳：お客様は購入から30日以内なら返品できる。
-助動詞|2|You ___ wear a helmet in the factory.|must|can't|would|may not|0|安全のための決まりなので must（〜しなければならない）。訳：工場ではヘルメットを着用しなければならない。
+助動詞|2|For your safety, you ___ wear a helmet in the factory at all times.|must|can't|might|may not|0|安全のための決まりで「常に」とあるので must（〜しなければならない）。might は「〜かもしれない」。訳：安全のため、工場内では常にヘルメットを着用しなければならない。
 助動詞|2|___ I use your phone?|May|Must|Have|Will|0|許可を求めるのは May I 〜?（〜してもいいですか）。訳：電話をお借りしてもいいですか。
 助動詞|2|Mr. Lopez ___ speak three languages.|can|cans|can to|is can|0|助動詞の後ろは動詞の原形。助動詞の形は変わらない（cans, can to は誤り）。訳：ロペスさんは3か国語を話せる。
 助動詞|2|You ___ to bring your ID card tomorrow.|must|have|should|can|1|have to ＋動詞の原形で「〜しなければならない」。must や should の後ろに to は来ない。訳：明日は身分証を持ってくる必要がある。
 助動詞|3|Visitors ___ not park in the spaces reserved for staff.|should|have|has|are|0|後ろが not park（原形）なので助動詞 should。訳：来客は職員用の駐車スペースにとめないでください。
-完了形|2|I have ___ finished my report.|already|yet|ever|since|0|現在完了の肯定文で「もう〜した」は already。yet は否定文・疑問文で使う。訳：私はもう報告書を書き終えた。
-完了形|2|Have you ___ been to Canada?|ever|already|yet|never|0|経験をたずねるのは Have you ever 〜?。訳：カナダに行ったことはありますか。
+完了形|2|I have ___ finished my report, so I can help you now.|already|yet|ever|ago|0|現在完了の肯定文で「もう〜した」は already。yet は否定文・疑問文で使う。ago は過去形と使う。訳：報告書はもう書き終えたので、今なら手伝えます。
+完了形|2|This is the largest order we have ___ received.|ever|never|ago|soon|0|最上級＋have ever＋過去分詞で「これまでに〜した中でいちばん」。never だと「一度も受けていない」となり、意味が通らない。訳：これはこれまでに受けた中で最大の注文だ。
 完了形|2|She is ___ a presentation right now.|give|giving|gave|given|1|is ＋ -ing で「今〜している」（進行形）。訳：彼女はちょうど今、発表をしているところだ。
 完了形|3|The company has ___ its profits every year since 2020.|increase|increased|increasing|increases|1|has ＋過去分詞で現在完了。訳：その会社は2020年から毎年利益を伸ばしてきた。
 完了形|3|We ___ the new system for six months, and it works well.|use|are used|have been using|had used|2|6か月前から今までずっと使っている → 現在完了進行形。訳：新システムを6か月使っていて、うまく動いている。
@@ -166,7 +166,7 @@ be動詞|1|The store ___ closed on Sundays.|is|does|do|are|0|closed（閉まっ�
 前置詞・接続詞|5|___ the renovation is complete, the lobby will remain closed.|Until|Once|During|Despite|0|「改装が終わるまで閉鎖されたまま」→ Until。Once（〜したら）では意味が合わず、During と Despite は前置詞。訳：改装が終わるまで、ロビーは閉鎖される。
 前置詞・接続詞|5|The seminar was canceled ___ a lack of registrations.|owing to|so that|even though|as if|0|後ろが名詞句なので前置詞句 owing to（〜のために）。ほかは接続詞。訳：申込者不足のため、セミナーは中止になった。
 前置詞・接続詞|5|Employees may work from home ___ they complete their tasks on time.|as long as|in case of|regardless of|due to|0|後ろに主語＋動詞があるので接続詞 as long as（〜する限り）。ほかは前置詞句。訳：期限どおりに仕事を終える限り、在宅勤務をしてよい。
-前置詞・接続詞|6|___ having limited funding, the research team made remarkable progress.|Although|Despite|Even though|Whereas|1|動名詞 having の前に置けるのは前置詞 Despite。ほかは接続詞で主語＋動詞が必要。訳：資金が限られていたにもかかわらず、研究チームはめざましい進歩を遂げた。
+前置詞・接続詞|6|___ its limited funding, the research team made remarkable progress.|Although|Despite|Even though|Nevertheless|1|後ろが名詞のかたまり（its limited funding）→ 前置詞 Despite。Although・Even though は接続詞で主語＋動詞が必要。Nevertheless（それでもなお）は副詞で、名詞の前には置けない。訳：資金が限られていたにもかかわらず、研究チームはめざましい進歩を遂げた。
 分詞|3|The movie was very ___.|excite|exciting|excited|excitement|1|映画が人を「わくわくさせる」→ exciting。excited は人が「わくわくした」。訳：その映画はとてもわくわくするものだった。
 分詞|3|We were ___ with the hotel's service.|satisfy|satisfying|satisfied|satisfaction|2|人が「満足させられた」→ satisfied。訳：私たちはホテルのサービスに満足した。
 分詞|4|The man ___ next to Ms. Wong is our new director.|stand|standing|stood|stands|1|「ウォンさんの隣に立っている男性」→ 現在分詞 standing が後ろから名詞を説明。訳：ウォンさんの隣に立っている男性が新しい部長だ。
@@ -175,7 +175,7 @@ be動詞|1|The store ___ closed on Sundays.|is|does|do|are|0|closed（閉まっ�
 分詞|5|Products ___ during the sale cannot be exchanged.|purchase|purchasing|purchased|purchases|2|製品は「購入される」側 → 過去分詞 purchased が後ろから説明。訳：セール中に購入された商品は交換できない。
 関係詞|3|I have a friend ___ lives in London.|who|which|whose|where|0|先行詞が人（a friend）で、後ろに主語がない → 主格の who。訳：ロンドンに住んでいる友人がいる。
 関係詞|3|This is the book ___ I bought yesterday.|who|which|where|whose|1|先行詞が物で、bought の目的語が欠けている → which。訳：これは昨日買った本だ。
-関係詞|4|The hotel ___ we stayed was near the beach.|which|where|who|what|1|stayed の後ろで欠けているのは場所。文としては完全なので関係副詞 where。訳：私たちが泊まったホテルは海辺の近くだった。
+関係詞|4|June is the month ___ our sales are usually the highest.|which|when|where|who|1|先行詞が時（the month）で、後ろは欠けのない文 → 関係副詞 when。which を使うなら in which にする。訳：6月は、うちの売上がふだん最も高くなる月だ。
 関係詞|4|We are looking for a candidate ___ experience includes project management.|who|whose|which|whom|1|名詞 experience の前で「その人の」→ 所有格 whose。訳：プロジェクト管理の経験がある候補者を探している。
 関係詞|5|___ wins the contest will receive a free trip to Hawaii.|Whoever|Whatever|Whichever|However|0|「〜する人は誰でも」で文の主語になる → Whoever。訳：コンテストで優勝した人はハワイ旅行を無料でもらえる。
 関係詞|5|The report clearly shows ___ the company needs to fix first.|what|which|who|that|0|shows の目的語で、fix の目的語も欠けている → 先行詞を含む what（〜こと）。訳：報告書は、会社がまず直すべきことをはっきり示している。
@@ -195,7 +195,7 @@ be動詞|1|The store ___ closed on Sundays.|is|does|do|are|0|closed（閉まっ�
 語彙|6|Please ___ from using mobile phones during the performance.|refrain|restrain|prevent|avoid|0|後ろに from が続き「〜を控える」は refrain from。avoid なら avoid using で from は不要。訳：公演中は携帯電話のご使用をお控えください。
 一致|4|The list of participants ___ been sent to all managers.|has|have|having|are|0|主語の中心は The list（単数）なので has。of participants にまどわされない。訳：参加者名簿は全部長に送られた。
 一致|4|Each of the rooms ___ a view of the ocean.|have|has|having|are having|1|Each of 〜 は単数扱いなので has。訳：どの部屋からも海が見える。
-一致|5|Neither the manager nor the employees ___ aware of the change.|was|were|is|has been|1|neither A nor B は B（the employees＝複数）に合わせて were。訳：部長も従業員もその変更を知らなかった。
+一致|5|Reviewing the monthly reports ___ most of Ms. Hall's time.|take|takes|taking|have taken|1|主語は動名詞 Reviewing（〜を見直すこと）で単数扱い → takes。すぐ前の reports（複数）にまどわされない。訳：毎月の報告書の確認に、ホールさんは時間のほとんどを使っている。
 一致|5|A number of customers ___ complained about the delay.|has|have|is|was|1|a number of 〜（多くの〜）は複数扱いなので have。訳：多くの客が遅延について苦情を言った。
 仮定法|5|If I ___ more time, I would travel around the world.|have|had|will have|would have|1|今の事実と違う仮定は過去形（仮定法過去）。訳：もっと時間があれば世界中を旅するのに。
 仮定法|5|If we had left earlier, we ___ the train.|would catch|would have caught|will catch|caught|1|過去の事実と違う仮定（had left）には would have ＋過去分詞（仮定法過去完了）。訳：もっと早く出ていれば電車に間に合ったのに。
@@ -286,21 +286,21 @@ const P34 = [
     qs: [{ q: "What are the speakers discussing?", c: ["Filling a job opening", "Planning a trade show", "Launching a product", "Changing an office layout"], a: 0, ex: "マーケティング職の履歴書と面接の話 → 求人を埋めること。" },
       { q: "What does the woman say about Monday and Tuesday?", c: ["She will be at a trade show.", "She will interview candidates.", "She has a medical appointment.", "She will be training staff."], a: 0, ex: "I'm out of the office ... for the trade show in Chicago." },
       { q: "Why will Robert join the interviews?", c: ["He is the department head.", "The new employee will work on his team.", "He has social media experience.", "He wrote the job posting."], a: 1, ex: "the new hire will be on his team（新しく雇う人が彼のチームに入る）。" }] },
-  { lv: 4, kind: "talk", lines: [["M", "Welcome to the Greenfield Chocolate factory tour. My name is Paul, and I'll be your guide today."], ["M", "The tour takes about forty-five minutes."], ["M", "First, we'll see how cocoa beans are roasted. After that, you'll visit our tasting room, where you can try three of our newest flavors."], ["M", "Please note that photography is not allowed inside the production area."], ["M", "At the end of the tour, everyone will receive a coupon for our gift shop."]],
-    ja: "チョコレート工場の見学ツアー。所要約45分。焙煎を見たあと試食室で新作3種。製造エリアは撮影禁止。最後にギフトショップのクーポンがもらえる。",
-    qs: [{ q: "How long is the tour?", c: ["About fifteen minutes", "About thirty minutes", "About forty-five minutes", "About one hour"], a: 2, ex: "The tour takes about forty-five minutes." },
-      { q: "What are listeners asked not to do?", c: ["Eat in the factory", "Take pictures in the production area", "Touch the machines", "Leave the group"], a: 1, ex: "photography is not allowed → take pictures の言い換え。" },
-      { q: "What will listeners receive at the end of the tour?", c: ["A box of chocolates", "A free drink", "A discount coupon", "A souvenir photo"], a: 2, ex: "a coupon for our gift shop（ギフトショップのクーポン）。" }] },
+  { lv: 4, kind: "talk", lines: [["M", "Good morning, and welcome to Hartwell Insurance. I'm Paul Reyes from human resources."], ["M", "This morning we'll go over the company's benefits, and then you'll pick up your ID badges at the security desk."], ["M", "At noon, lunch will be provided in the cafeteria on the second floor, so there's no need to go out."], ["M", "In the afternoon, each of you will meet your team leader and set up your computer."], ["M", "Before we start, please turn to page three of your handbook and check that your contact information is correct."]],
+    ja: "保険会社の新入社員オリエンテーション。午前は福利厚生の説明とIDカードの受け取り、昼食は2階の食堂で用意される。午後はチームリーダーと会い、パソコンを設定する。始める前に、手引きの3ページで自分の連絡先が正しいか確かめるよう頼んでいる。",
+    qs: [{ q: "Who most likely are the listeners?", c: ["Insurance customers", "New employees", "Security guards", "Job applicants"], a: 1, ex: "福利厚生の説明、IDカード、チームリーダーとの顔合わせ → 新入社員。応募者（applicants）ならまだIDカードはもらえない。" },
+      { q: "What does the speaker say about lunch?", c: ["It must be ordered in advance.", "It will begin at one o'clock.", "It will be served in the building.", "It will be paid for by team leaders."], a: 2, ex: "lunch will be provided in the cafeteria on the second floor → served in the building の言い換え。" },
+      { q: "What are the listeners asked to do first?", c: ["Set up a computer", "Go to the security desk", "Introduce themselves", "Check some personal information"], a: 3, ex: "Before we start のあとに「連絡先が正しいか確認して」。contact information → personal information の言い換え。" }] },
   { lv: 5, kind: "conv", lines: [["W", "Hiroshi, the board approved the budget for the new inventory software."], ["M", "That's good news. When are we supposed to have it up and running?"], ["W", "By the start of the next quarter. But the vendor says installation will take two weeks, and the warehouse staff will need training."], ["M", "Hmm, our busiest season starts in October."], ["W", "Right. That's why I'd like to schedule the training for early September."], ["M", "I'll talk to the warehouse supervisor about rearranging shifts."]],
     ja: "取締役会が在庫管理ソフトの予算を承認。次の四半期の初めまでに稼働させたいが、導入に2週間かかり研修も必要。10月は繁忙期なので研修は9月初めに。男性は倉庫の責任者とシフト調整を話す。",
     qs: [{ q: "What did the board approve?", c: ["A new warehouse", "Funding for software", "Extra staff", "A delivery schedule"], a: 1, ex: "the budget for the new inventory software → funding for software の言い換え。" },
       { q: "Why does the man say, \"our busiest season starts in October\"?", c: ["To suggest canceling the project", "To express concern about the timing", "To ask for a raise", "To complain about the vendor"], a: 1, ex: "導入・研修の時期が繁忙期と重なる心配。女性が That's why（だから9月に）と受けているのがヒント。" },
       { q: "What will the man most likely do next?", c: ["Contact the vendor", "Speak with a supervisor", "Install the software", "Prepare a budget"], a: 1, ex: "I'll talk to the warehouse supervisor（倉庫の責任者と話す）。" }] },
-  { lv: 5, kind: "talk", lines: [["W", "In business news, Northgate Motors announced today that it will open a new assembly plant in Riverton next spring."], ["W", "The plant is expected to create around eight hundred jobs."], ["W", "Company officials said the location was chosen because of its proximity to the port, which will reduce shipping costs."], ["W", "Local leaders welcomed the decision, although some residents have raised concerns about increased traffic."], ["W", "Northgate will hold a public meeting at City Hall on March 3 to answer questions."]],
-    ja: "ノースゲート自動車が来春リバートンに組立工場を開設、約800人の雇用。港に近く輸送費を削減できるため。交通量の増加を心配する住民もいる。3月3日に市役所で説明会。",
-    qs: [{ q: "What is the news report mainly about?", c: ["A company's new factory", "A change in shipping laws", "A city election", "A car recall"], a: 0, ex: "assembly plant（組立工場）→ factory の言い換え。" },
-      { q: "Why was Riverton chosen?", c: ["It has many skilled workers.", "It is close to a port.", "Land is inexpensive there.", "The city offered tax breaks."], a: 1, ex: "proximity to the port（港に近いこと）。" },
-      { q: "What will happen on March 3?", c: ["Construction will begin.", "A public meeting will be held.", "Hiring will start.", "The plant will open."], a: 1, ex: "hold a public meeting at City Hall on March 3" }] },
+  { lv: 5, kind: "talk", lines: [["W", "Thanks for joining, everyone. I'd like to share the results of last month's customer survey."], ["W", "Overall satisfaction was higher than we had anticipated, particularly with our repair service."], ["W", "However, nearly a third of respondents said they had trouble finding the user guide on our website."], ["W", "So rather than redesigning the entire site, as we had originally planned, we'll focus on the support page first."], ["W", "Daniel's team will present a draft of the new layout at next Monday's meeting, so please come with your suggestions."]],
+    ja: "会議での報告。先月の顧客アンケートでは、修理サービスを中心に満足度が予想より高かった。ただ回答者の約3分の1が、サイトで使用説明書を見つけにくいと答えた。当初はサイト全体を作り直す予定だったが、まずサポートのページに絞る。来週月曜の会議でダニエルのチームが新しい配置の案を発表する。",
+    qs: [{ q: "What is the talk mainly about?", c: ["Feedback from customers", "A new repair service", "The cost of advertising", "The hiring of a designer"], a: 0, ex: "the results of last month's customer survey → feedback from customers の言い換え。" },
+      { q: "What problem did some customers mention?", c: ["Long waiting times", "Difficulty locating a guide online", "Damaged products", "An error on an invoice"], a: 1, ex: "had trouble finding the user guide on our website → difficulty locating a guide online。" },
+      { q: "What does the speaker imply about the website project?", c: ["It is already finished.", "It was suggested by Daniel.", "It has been scaled back.", "It will cost more than expected."], a: 2, ex: "サイト全体の作り直し（redesigning the entire site）をやめ、サポートのページに絞る → scaled back（規模を縮小した）。" }] },
   { lv: 6, kind: "conv", lines: [["M", "Ms. Alvarez, I've finished going over the contract from Brightline Logistics."], ["W", "Anything we should be concerned about?"], ["M", "Mostly it's what we discussed, but there's a clause that lets them raise their rates by up to eight percent if fuel prices go up."], ["W", "That wasn't in the draft we saw. And with our margins as thin as they are..."], ["M", "Exactly. I'd suggest we ask them to cap any increase at three percent, or at least require sixty days' notice."], ["W", "Let's propose both. Could you draft a reply before tomorrow's call with their account manager?"]],
     ja: "物流会社の契約書に、燃料費が上がれば最大8%値上げできる条項があった。利益が薄いので、上限3%か60日前の通知を求めることに。両方を提案し、男性が返信の下書きを作る。",
     qs: [{ q: "What has the man been doing?", c: ["Reviewing a contract", "Negotiating fuel prices", "Preparing a budget", "Interviewing an account manager"], a: 0, ex: "going over the contract → reviewing a contract の言い換え。" },

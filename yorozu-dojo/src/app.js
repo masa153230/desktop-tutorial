@@ -58,49 +58,103 @@
     o.mistakes = Object.assign(blank().mistakes, o.mistakes || {});
     o.daily = o.daily || {}; o.lessons = o.lessons || {};
     o.play = o.play || {}; o.stats = o.stats || {};
+    o.srs = o.srs || {}; o.solved = o.solved || {}; o.paused = o.paused || {}; o.hide = o.hide || {};
+    for (const list of Object.values(o.mistakes)) for (const m of list) if (m.e && m.e._q) m.k = exKey(m.e);
     return o;
   }
   function loadLocal() { try { const s = localStorage.getItem(LS_KEY); return s ? normalize(JSON.parse(s)) : null; } catch { return null; } }
   function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(P)); } catch { /* 保存できない環境 */ } }
-  let P = loadLocal() || blank();
-  const Sync = { ref: null, state: 'pending', writing: false, dirty: false, retried: false };
+  let P = loadLocal() || normalize(null);
+  const Sync = { ref: null, state: 'pending', writing: false, dirty: false, retried: false, timer: 0, seenAt: 0, pushedAt: 0 };
+  let syncReady; const syncDone = new Promise((r) => { syncReady = r; }); // 最初の読み込みが済んだら（失敗でも）解決する
+  const nowMin = () => Math.floor(Date.now() / 60000);
+  const newRev = () => rand().toString(36).slice(2, 10);
   function setSync(state) { Sync.state = state; document.querySelectorAll('[data-sync]').forEach((el) => paintSync(el)); }
   function paintSync(el) {
     const m = { pending: ['', '保存先を確認中…'], cloud: ['ok', 'クラウドに保存済み（どの端末でも続きから）'], local: ['', 'この端末のブラウザに保存中'], slow: ['err', 'クラウドに接続できません。この端末に保存中'], error: ['err', 'クラウド保存に失敗。この端末には保存済み'], readonly: ['err', '閲覧専用のため、この端末にだけ保存中'] }[Sync.state] || ['', ''];
     el.className = 'sync ' + m[0]; el.textContent = m[1];
   }
+  // クラウドに置く形。1件256KiBの上限に近づいたら、なくても困らないものから外す
+  function forCloud() {
+    const o = JSON.parse(JSON.stringify(P));
+    if (new Blob([JSON.stringify(o)]).size > 230000) { o.paused = {}; for (const c of Object.keys(o.mistakes)) o.mistakes[c] = o.mistakes[c].slice(-12); }
+    return o;
+  }
   async function pushRemote() {
+    clearTimeout(Sync.timer); Sync.timer = 0;
     if (!Sync.ref) return;
     if (Sync.writing) { Sync.dirty = true; return; }
     Sync.writing = true;
     try {
-      do { Sync.dirty = false; await Sync.ref.set(JSON.parse(JSON.stringify(P))); } while (Sync.dirty);
+      do {
+        Sync.dirty = false;
+        // クラウドは「最後に書いた方が勝つ」ので、しばらく見ていなければ先に読んで、ほかの端末の分と合わせてから書く
+        if (Date.now() - Sync.seenAt > 30000) await pullRemote();
+        await Sync.ref.set(forCloud()); Sync.seenAt = Sync.pushedAt = Date.now(); Sync.retried = false;
+      } while (Sync.dirty);
       setSync('cloud');
     } catch (e) {
-      if (e && e.code === 'invalid_argument') { Sync.ref = null; setSync('readonly'); }
-      else if (e && e.code === 'unavailable' && !Sync.retried) { Sync.retried = true; setTimeout(() => { Sync.writing = false; pushRemote(); }, 1200 + rand() * 1500); return; }
-      else setSync('error');
+      const c = e && e.code;
+      if (c === 'invalid_argument') { Sync.ref = null; setSync('readonly'); }
+      else if (c === 'unavailable' && !Sync.retried) { Sync.retried = true; setTimeout(() => { Sync.writing = false; pushRemote(); }, 1200 + rand() * 1500); return; }
+      else { setSync('error'); if (c === 'resource_exhausted' && !Sync.timer) Sync.timer = setTimeout(pushRemote, 30000); }
     }
     Sync.writing = false;
   }
-  function save() { P.updatedAt = Date.now(); saveLocal(); pushRemote(); }
-  // 2つの端末の進捗を「どちらかで進んだものは残す」方針で合わせる
+  // soon：1問ごとの保存。端末にはすぐ書き、クラウドへは数秒ぶんまとめて送る
+  function save(soon) {
+    P.updatedAt = Date.now(); P.rev = newRev(); saveLocal();
+    if (!Sync.ref) return;
+    if (!soon) pushRemote();
+    else if (!Sync.timer) Sync.timer = setTimeout(pushRemote, Date.now() - Sync.pushedAt > 20000 ? 800 : 8000);
+  }
+  const SETTINGS = ['goal', 'sound', 'reading', 'autoplay', 'hide', 'mnName', 'mnCyr', 'mnNameAsked', 'mj3d', 'board3d'];
+  function saveSet() { P.setAt = Date.now(); save(); }
+  const stable = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((x) => [x, v[x]])) : v));
+  const bare = (o) => { const c = Object.assign({}, o); delete c.rev; delete c.updatedAt; return stable(c); };
+  const quietView = () => ['home', 'toeic', 'course'].includes(view.name) && !document.querySelector('.sheet-bg');
+  // ほかの端末の記録を取り込む。クラウドに無いものが手元にあれば true
+  function takeRemote(remote) {
+    if (remote.rev && remote.rev === P.rev) return false;
+    const m = mergeProgress(P, remote); const toLocal = bare(m) !== bare(P), toCloud = bare(m) !== bare(remote);
+    m.rev = toCloud ? newRev() : remote.rev; P = m; saveLocal();
+    if (toLocal && quietView()) render();
+    return toCloud;
+  }
+  async function pullRemote() {
+    const snap = await Sync.ref.get(); Sync.seenAt = Date.now();
+    return snap.exists ? takeRemote(normalize(JSON.parse(JSON.stringify(snap.data())))) : !!P.updatedAt;
+  }
+  const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = ((x * 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
+  // 2つの端末の進捗を合わせる。どちらかで進んだものは残し、両方にあるものは「最後に触った方」を採る
   function mergeProgress(a, b) {
-    const newer = (a.updatedAt || 0) >= (b.updatedAt || 0) ? a : b, older = newer === a ? b : a;
-    const o = normalize(JSON.parse(JSON.stringify(newer))); const x = older;
-    o.xp = Math.max(a.xp || 0, b.xp || 0);
-    for (const [d, v] of Object.entries(x.daily || {})) o.daily[d] = Math.max(o.daily[d] || 0, v);
-    for (const [k, v] of Object.entries(x.lessons || {})) { const m = o.lessons[k] || { n: 0, best: 0 }; o.lessons[k] = { n: Math.max(m.n, v.n || 0), best: Math.max(m.best || 0, v.best || 0) }; }
-    o.srs = o.srs || {}; for (const [k, v] of Object.entries(x.srs || {})) { const m = o.srs[k]; if (!m || v[1] > m[1]) o.srs[k] = v; }
-    for (const cid of Object.keys(o.mistakes)) { const have = new Set((o.mistakes[cid] || []).map((m) => m.k)); for (const m of (x.mistakes || {})[cid] || []) if (!have.has(m.k)) o.mistakes[cid].push(m); o.mistakes[cid] = o.mistakes[cid].slice(-40); }
-    if ((x.last || '') > (o.last || '')) { o.last = x.last; o.streak = x.streak; }
-    o.best = Math.max(a.best || 0, b.best || 0);
-    const sa = (a.stats || {}), sb = (b.stats || {}); o.stats = o.stats || {};
-    if (sa.chess || sb.chess) { o.stats.chess = o.stats.chess || {}; for (const lv of ['1', '2', '3', '4', '5']) { const p = (sa.chess || {})[lv] || {}, q = (sb.chess || {})[lv] || {}; o.stats.chess[lv] = { w: Math.max(p.w || 0, q.w || 0), d: Math.max(p.d || 0, q.d || 0), l: Math.max(p.l || 0, q.l || 0) }; } }
-    if (sa.mj || sb.mj) { const p = sa.mj || { games: 0 }, q = sb.mj || { games: 0 }; o.stats.mj = JSON.parse(JSON.stringify((p.games || 0) >= (q.games || 0) ? p : q)); }
-    if (a.toeic || b.toeic) o.toeic = mergeToeic(newer.toeic, older.toeic);
-    o.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
-    return o;
+    const ta = a.updatedAt || 0, tb = b.updatedAt || 0; const copy = (p) => normalize(JSON.parse(JSON.stringify(p)));
+    if ((a.resetAt || 0) > (b.resetAt || 0) && tb < a.resetAt) return copy(a); // リセットより前の記録は混ぜない
+    if ((b.resetAt || 0) > (a.resetAt || 0) && ta < b.resetAt) return copy(b);
+    const newer = ta > tb || (ta === tb && String(a.rev || '') >= String(b.rev || '')) ? a : b;
+    const o = copy(newer), x = copy(newer === a ? b : a);
+    if ((x.setAt || 0) > (o.setAt || 0)) { for (const k of SETTINGS) { if (x[k] === undefined) delete o[k]; else o[k] = x[k]; } o.setAt = x.setAt; }
+    o.xp = Math.max(o.xp || 0, x.xp || 0);
+    for (const [d, v] of Object.entries(x.daily)) o.daily[d] = Math.max(o.daily[d] || 0, v);
+    for (const [k, v] of Object.entries(x.lessons)) { const m = o.lessons[k] || { n: 0, best: 0 }; o.lessons[k] = { n: Math.max(m.n, v.n || 0), best: Math.max(m.best || 0, v.best || 0) }; }
+    for (const [k, v] of Object.entries(x.srs)) { const m = o.srs[k]; if (!m || srsAt(v) > srsAt(m) || (srsAt(v) === srsAt(m) && v[1] < m[1])) o.srs[k] = v; }
+    for (const [cid, list] of Object.entries(x.solved)) { const m = o.solved[cid] || (o.solved[cid] = {}); for (const [k, at] of Object.entries(list)) m[k] = Math.max(m[k] || 0, at); }
+    for (const cid of Object.keys(o.mistakes)) {
+      const by = new Map(); for (const m of [...(x.mistakes[cid] || []), ...o.mistakes[cid]]) { const p = by.get(m.k); by.set(m.k, p ? Object.assign({}, m, { n: Math.max(m.n, p.n), at: Math.max(m.at || 0, p.at || 0) }) : m); }
+      const sv = o.solved[cid] || {}; // 克服した問題は、もう片方の古い記録から復活させない
+      o.mistakes[cid] = [...by.values()].filter((m) => !(sv[hashOf(m.k)] >= (m.at || 0))).sort((p, q) => (p.at || 0) - (q.at || 0) || (p.k < q.k ? -1 : 1)).slice(-40);
+    }
+    if ((x.last || '') > (o.last || '')) { o.last = x.last; o.streak = x.streak; } else if (x.last === o.last) o.streak = Math.max(o.streak || 0, x.streak || 0);
+    if (o.last) { let run = 0; const d = new Date(o.last + 'T12:00:00'); while (o.daily[dstr(d)]) { run++; d.setDate(d.getDate() - 1); } o.streak = Math.max(o.streak || 0, run); } // 端末を替えながら毎日やった分もつなぐ
+    o.best = Math.max(o.best || 0, x.best || 0, o.streak || 0);
+    for (const [k, v] of Object.entries(x.paused)) { const m = o.paused[k]; if (v && (!m || v.at > m.at)) o.paused[k] = v; }
+    o.playAt = o.playAt || {}; for (const k of ['chess', 'mj']) { const at = (x.playAt || {})[k] || 0; if (at > (o.playAt[k] || 0)) { o.playAt[k] = at; o.play[k] = x.play[k] || null; } }
+    const sa = o.stats, sb = x.stats;
+    if (sa.chess || sb.chess) { const r = {}; for (const lv of ['1', '2', '3', '4', '5']) { const p = (sa.chess || {})[lv] || {}, q = (sb.chess || {})[lv] || {}; r[lv] = { w: Math.max(p.w || 0, q.w || 0), d: Math.max(p.d || 0, q.d || 0), l: Math.max(p.l || 0, q.l || 0) }; } o.stats.chess = r; }
+    if (sa.mj || sb.mj) { const p = sa.mj || { games: 0 }, q = sb.mj || { games: 0 }; o.stats.mj = (p.games || 0) >= (q.games || 0) ? p : q; }
+    if (o.toeic || x.toeic) o.toeic = mergeToeic(o.toeic, x.toeic);
+    o.updatedAt = Math.max(ta, tb); o.resetAt = Math.max(a.resetAt || 0, b.resetAt || 0) || undefined;
+    return JSON.parse(JSON.stringify(o));
   }
   // ---------- Claude に解説してもらう ----------
   let samplerP = null;
@@ -130,36 +184,44 @@
     box.append(btn);
     return box;
   }
-  async function initSync() {
+  async function initSync(tries = 0) {
     try {
-      if (!window.claude || !window.claude.use) { setSync('local'); return; }
+      if (!window.claude || !window.claude.use) { setSync('local'); syncReady(); return; }
       const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-      if (!db || !user) { setSync('local'); return; }
-      const id = await user.id();
-      if (!id) { setSync('local'); return; }
+      const id = db && user ? await user.id() : null;
+      if (!id) { setSync('local'); syncReady(); return; }
       const ref = db.doc('data/users/' + id + '/progress');
       const slow = setTimeout(() => setSync('slow'), 10000);
-      const snap = await ref.get();
-      clearTimeout(slow);
-      Sync.ref = ref;
-      if (snap.exists) {
-        const remote = normalize(JSON.parse(JSON.stringify(snap.data())));
-        if ((remote.updatedAt || 0) === (P.updatedAt || 0)) setSync('cloud');
-        else {
-          const merged = mergeProgress(P, remote); const same = JSON.stringify(merged) === JSON.stringify(remote);
-          P = merged; saveLocal(); if (view.name !== 'lesson' && view.name !== 'mjplay' && view.name !== 'chess') render();
-          if (!same) pushRemote(); else setSync('cloud');
-        }
-      } else if (P.updatedAt) pushRemote(); else setSync('cloud');
-    } catch { setSync('local'); }
+      const snap = await ref.get().finally(() => clearTimeout(slow));
+      Sync.ref = ref; Sync.seenAt = Date.now();
+      const more = snap.exists ? takeRemote(normalize(JSON.parse(JSON.stringify(snap.data())))) : !!P.updatedAt;
+      if (more) pushRemote(); else setSync('cloud');
+      syncReady();
+    } catch { setSync('local'); syncReady(); if (tries < 2) setTimeout(() => initSync(tries + 1), tries ? 20000 : 3000); }
   }
+  // 画面を離れるときに未送信ぶんを送り、戻ってきたらほかの端末の分を取り込む
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { if (Sync.timer) pushRemote(); }
+    else if (Sync.ref && !Sync.writing && Date.now() - Sync.seenAt > 60000) pullRemote().then((more) => { if (more) save(true); }).catch(() => { /* 次の保存でもう一度合わせる */ });
+  });
+  window.addEventListener('pagehide', () => { if (Sync.timer) pushRemote(); });
 
   // ---------- 音 ----------
-  const Speech = { tts: null, web: false, off: false, mn: false, mnWeb: null, dict: null, noSpeak: false };
-  const canSpeak = (lang = 'en') => !Speech.off && (lang === 'mn' ? (Speech.mn || !!Speech.mnWeb) : (!!Speech.tts || Speech.web));
+  const Speech = { tts: null, web: false, off: false, mn: false, mnWeb: null, mnAlt: null, dict: null, noSpeak: false };
+  const canSpeak = (lang = 'en') => !Speech.off && (lang === 'mn' ? (Speech.mn || !!Speech.mnWeb || !!Speech.mnAlt) : (!!Speech.tts || Speech.web));
+  // モンゴル語の声がない端末では、いちばん近いロシア語の声で代わりに読む（ロシア語にない ө・ү は о・у に置きかえる）
+  const mnByRussian = () => !Speech.mn && !Speech.mnWeb && !!Speech.mnAlt;
+  // 画面を離れたら・次の問題に進んだら、読み上げを止める
+  function stopSpeech() {
+    if (Speech.web) { try { speechSynthesis.cancel(); } catch { /* なし */ } }
+    if (Speech.tts && Speech.tts.stop) { try { Promise.resolve(Speech.tts.stop()).catch(() => {}); } catch { /* なし */ } }
+    document.querySelectorAll('.tplay.on').forEach((b) => b.dispatchEvent(new Event('halt')));
+  }
+  // 少し待ってから読む。その間に画面が変わっていたら読まない
+  const later = (el, fn, ms = 250) => setTimeout(() => { if (el.isConnected) fn(); }, ms);
   async function initSpeech() {
     Speech.web = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
-    const findMn = () => { try { Speech.mnWeb = speechSynthesis.getVoices().find((v) => /^mn/i.test(v.lang)) || null; } catch { /* なし */ } };
+    const findMn = () => { try { const vs = speechSynthesis.getVoices(); Speech.mnWeb = vs.find((v) => /^mn/i.test(v.lang)) || null; Speech.mnAlt = vs.find((v) => /^ru/i.test(v.lang)) || null; } catch { /* なし */ } };
     if (Speech.web) { findMn(); try { speechSynthesis.addEventListener('voiceschanged', findMn); } catch { /* なし */ } }
     if (!window.claude || !window.claude.use) return;
     try {
@@ -172,7 +234,10 @@
     if (!Speech.web) return;
     try {
       const u = new SpeechSynthesisUtterance(text); u.rate = slow ? 0.7 : 0.95;
-      if (lang === 'mn') { if (!Speech.mnWeb) return; u.lang = Speech.mnWeb.lang; u.voice = Speech.mnWeb; }
+      if (lang === 'mn') {
+        const v = Speech.mnWeb || Speech.mnAlt; if (!v) return; u.lang = v.lang; u.voice = v;
+        if (!Speech.mnWeb) u.text = text.replace(/ө/g, 'о').replace(/Ө/g, 'О').replace(/ү/g, 'у').replace(/Ү/g, 'У');
+      }
       else {
         u.lang = 'en-US';
         const v = speechSynthesis.getVoices().find((x) => /^en(-|_)US/i.test(x.lang)) || speechSynthesis.getVoices().find((x) => /^en/i.test(x.lang));
@@ -196,12 +261,23 @@
   }
   // ---------- 忘却曲線（SRS） ----------
   const dayNo = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5); };
-  const SRS_INT = [0, 1, 3, 7, 14, 30, 60];
+  // 記録は [箱, 次に出す日, 最後に答えた時刻（分）, 印]。印 'k' は「もう知ってる」と言っただけで、まだ確かめていない語
+  const SRS_INT = [0, 1, 4, 12, 35, 90, 180];
+  const SRS_OLD = [0, 1, 3, 7, 14, 30, 60]; // 時刻のない古い記録から、最後に答えた日を逆算するため
+  const LEARNED = 4; // 箱4＝12日あけても正解できた
+  const srsAt = (v) => v[2] || (v[1] - (v[0] ? SRS_OLD[v[0]] : 1)) * 1440;
   function srsTouch(key, ok) {
-    P.srs = P.srs || {}; const r = P.srs[key] || [0, 0]; const box = ok ? Math.min(6, r[0] + 1) : 0;
-    P.srs[key] = [box, dayNo() + (ok ? SRS_INT[box] : 1)];
+    const r = P.srs[key], t = dayNo();
+    if (ok && r && r[1] > t) return; // 期限の前に正解しても間隔は伸ばさない（同じ日に何度やっても「覚えた」にはならない）
+    const box = ok ? Math.min(6, (r ? r[0] : 0) + 1) : 0;
+    P.srs[key] = [box, t + (ok ? SRS_INT[box] : 1), nowMin()];
   }
-  function srsDue(cid) { const t = dayNo(); return Object.entries(P.srs || {}).filter(([k, v]) => k.startsWith(cid + '.') && v[1] <= t).sort((a, b) => a[1][1] - b[1][1]).map(([k]) => k); }
+  const srsKnown = (key) => { P.srs[key] = [LEARNED, dayNo() + SRS_INT[LEARNED], nowMin(), 'k']; };
+  // 期限が来たもの。忘れかけの度合い（遅れ ÷ 間隔）が大きい順
+  function srsDue(...cids) {
+    const t = dayNo(), ps = cids.map((c) => c + '.'); const late = (v) => (t - v[1] + 1) / Math.max(1, SRS_INT[v[0]]);
+    return Object.entries(P.srs).filter(([k, v]) => v[1] <= t && ps.some((p) => k.startsWith(p))).sort((a, b) => late(b[1]) - late(a[1]) || a[1][1] - b[1][1]).map(([k]) => k);
+  }
   function srsCount(cid) { return Object.keys(P.srs || {}).filter((k) => k.startsWith(cid + '.')).length; }
   let actx = null;
   function sfx(kind) {
@@ -295,8 +371,9 @@
       return mcFrom({ q: 'この文字の音は？', main: o.t, mainCls: 'big', ex: lex }, ja(o), distract(all, o, 'ja').map(ja));
     }
     if (type === 'spell' && !isEn && !/\s/.test(o.t) && [...o.t].length <= 9) {
-      const chars = [...o.t]; const pool = 'абвгдеёжзийклмноөпрстуүфхцчшыьэюя'.split('').filter((c) => !chars.includes(c.toLowerCase()) && !chars.includes(c));
-      return { t: 'spell', q: 'キリル文字でつづろう', main: o.ja, reading: o.rom, cls: 'cyr', words: shuffle([...chars, ...sampleN(pool, 2)]), a: o.t, ex: `${o.t}（${o.rom}）＝ ${o.ja}` };
+      const a = o.t.replace(/[.?!,]/g, ''), chars = [...a]; // 句読点は並べさせない
+      const pool = 'абвгдеёжзийклмноөпрстуүфхцчшыьэюя'.split('').filter((c) => !chars.includes(c.toLowerCase()) && !chars.includes(c));
+      return { t: 'spell', q: 'キリル文字でつづろう', main: o.ja, reading: o.rom, cls: 'cyr', words: shuffle([...chars, ...sampleN(pool, 2)]), a, ex: `${o.t}（${o.rom}）＝ ${o.ja}` };
     }
     if (type === 'spell') type = unit.reading ? 'w2r' : 'j2t';
     if (unit.reading) {
@@ -469,13 +546,14 @@
     x._item = `${course.id}.${unit.id}.c${i}`; return x;
   }
   // 今日の復習：期限が来た項目から問題を作る
-  function srsLesson(course) {
-    const keys = srsDue(course.id).slice(0, 12); const exs = [];
+  // quiet：音と長い入力がいらない問題だけにする（今日の5分用）
+  function srsLesson(course, keys = srsDue(course.id).slice(0, 12), quiet = false) {
+    const exs = [];
     for (const k of shuffle(keys)) {
       const [, uid, idx] = k.split('.'); const unit = course.units.find((u) => u.id === uid); if (!unit) continue;
       if (idx[0] === 'c') { const e = unit.curated && unit.curated[+idx.slice(1)]; if (e) exs.push(curatedEx(course, unit, e, +idx.slice(1))); continue; }
       const all = langItems(course, unit); const o = all[+idx]; if (!o) continue;
-      const types = unit.letters ? ['l2s', 's2l'] : unit.reading ? ['w2r', 'w2j'] : (course.id === 'en' ? ['j2t', 't2j', 'order', 'type'].concat(canSpeak() ? ['listen'] : []) : ['j2t', 't2j', 'order']);
+      const types = unit.letters ? ['l2s', 's2l'] : unit.reading ? ['w2r', 'w2j'] : (course.id === 'en' ? ['j2t', 't2j', 'order'].concat(quiet ? [] : ['type'], canSpeak() && !quiet ? ['listen'] : []) : ['j2t', 't2j', 'order']);
       exs.push(withItem(makeLangEx(course, unit, all, o, pick(types)), course, o));
     }
     return exs.filter(Boolean);
@@ -489,7 +567,15 @@
   }
 
   // ---------- 苦手リスト ----------
-  const exKey = (e) => [e.t, e.q, e.main || '', e.fen || '', e.tiles || '', e.hand || '', e.listen || '', e.a && e.t !== 'mc' ? e.a : ''].join('|') + (e._q ? '|' + e._q : '');
+  // 番号のある問題（_q）は番号で見分ける。文面を直しても同じ問題として扱える
+  function exKey(e) { return e._q ? 'q:' + e._q : [e.t, e.q, e.main || '', e.fen || '', e.tiles || '', e.hand || '', e.listen || '', e.a && e.t !== 'mc' ? e.a : ''].join('|'); }
+  // もう一度出すときは選択肢の並びを変える（場所で覚えないように）
+  function again(e) {
+    const re = JSON.parse(JSON.stringify(e));
+    if (re.t === 'mc') { const right = JSON.stringify(re.choices[re.a]); re.choices = shuffle(re.choices); re.a = re.choices.findIndex((c) => JSON.stringify(c) === right); }
+    if (re.t === 'order') re.words = shuffle(re.words);
+    return re;
+  }
   function addMistake(cid, e) {
     if (e.t === 'pairs') return;
     const bank = P.mistakes[cid] || (P.mistakes[cid] = []);
@@ -499,17 +585,20 @@
     else bank.push({ k, e: clean, n: 1, at: Date.now() });
     if (bank.length > 40) bank.splice(0, bank.length - 40);
   }
-  function removeMistake(cid, e) { const bank = P.mistakes[cid] || []; const k = exKey(e); const i = bank.findIndex((m) => m.k === k); if (i >= 0) bank.splice(i, 1); }
+  function removeMistake(cid, e) {
+    const bank = P.mistakes[cid] || []; const k = exKey(e); const i = bank.findIndex((m) => m.k === k); if (i < 0) return;
+    bank.splice(i, 1);
+    const sv = P.solved[cid] || (P.solved[cid] = {}); sv[hashOf(k)] = Date.now(); // 別の端末の古い記録と合わせたとき、復活させないための印
+    const ks = Object.keys(sv); if (ks.length > 150) for (const x of ks.sort((p, q) => sv[p] - sv[q]).slice(0, ks.length - 150)) delete sv[x];
+  }
 
   // ---------- 画面 ----------
   let view = { name: 'home' };
   const HASH = (v) => ({ home: 'home', course: 'course-' + v.cid, lesson: 'lesson', result: 'result', chess: 'chess', mjplay: 'mahjong', mjreview: 'mjreview', toeic: 'toeic', story: 'story' })[v.name] || 'home';
-  let expectHash = null;
   function go(v, nav) {
-    view = v; render(); window.scrollTo(0, 0);
+    stopSpeech(); view = v; render(); window.scrollTo(0, 0);
     if (nav === 'pop') return;
     const hsh = HASH(v); if (location.hash.slice(1) === hsh) return;
-    expectHash = hsh;
     try { if (nav === 'replace') location.replace('#' + hsh); else location.hash = hsh; } catch { /* 履歴が使えない環境 */ }
   }
   function navFromHash(name) {
@@ -520,10 +609,20 @@
     if (name === 'toeic') return go({ name: 'toeic' }, 'pop');
     if (name === 'story') return go(ST ? { name: 'story' } : { name: 'course', cid: 'mn' }, 'pop');
     if ((name === 'lesson' || name === 'result') && L) return go(L.back || { name: 'course', cid: L.cid }, 'pop');
+    if (name === 'lesson' && resumeLesson(lastPaused())) return; // レッスン中にページが開き直されたら、続きから
     return go({ name: 'home' }, 'pop');
   }
-  window.addEventListener('hashchange', () => { const name = location.hash.slice(1); if (name === expectHash) { expectHash = null; return; } expectHash = null; navFromHash(name); });
+  window.addEventListener('hashchange', () => { const name = location.hash.slice(1); if (name !== HASH(view)) navFromHash(name); }); // 自分で変えた分（いまの画面と同じ）は無視する
+  let lastView = '';
   function render() {
+    // 同じ画面の描き直し（音声やクラウドの準備ができた時など）では、開いていた説明を閉じず、位置も動かさない
+    const sig = view.name + '/' + (view.cid || ''); const same = sig === lastView && view.name !== 'lesson'; lastView = sig;
+    const open = same ? [...app.querySelectorAll('details[data-k]')].filter((d) => d.open).map((d) => d.dataset.k) : [], y = window.scrollY;
+    paintView();
+    if (open.length) app.querySelectorAll('details[data-k]').forEach((d) => { if (open.includes(d.dataset.k)) d.open = true; });
+    if (same && y) window.scrollTo(0, y);
+  }
+  function paintView() {
     app.replaceChildren();
     document.onkeydown = null;
     if (view.name === 'home') renderHome();
@@ -543,34 +642,35 @@
     return el;
   }
 
+  const shownCourses = () => COURSES.filter((c) => !P.hide[c.id]);
   function renderHome() {
     const st = streakNow(); const tx = P.daily[today()] || 0; const goalPct = Math.min(100, Math.round((tx / P.goal) * 100));
     const root = h('div', { class: 'wrap' });
     root.append(h('header', { class: 'brand' },
       h('div', { class: 'stamp', 'aria-hidden': 'true' }, '道'),
-      h('div', {}, h('h1', {}, 'よろず道場'), h('div', { class: 'tag' }, '英語・モンゴル語・チェス・麻雀')),
+      h('div', {}, h('h1', {}, 'よろず道場'), h('div', { class: 'tag' }, shownCourses().map((c) => c.name).join('・'))),
       h('div', { class: 'spacer' }),
       h('button', { class: 'icon-btn', 'aria-label': '設定', onclick: openSettings }, icon('gear'))));
+    root.append(dailyCard());
     root.append(h('section', { class: 'stats', 'aria-label': '今日の状況' },
       h('div', { class: 'stat streak' + (st ? '' : ' off') }, h('span', { class: 'lbl' }, '連続日数'), h('span', { class: 'val num' }, icon('flame'), st, h('small', {}, '日'))),
       h('div', { class: 'stat' }, h('span', { class: 'lbl' }, '今日のXP'), h('span', { class: 'val num' }, tx, h('small', {}, '/ ' + P.goal)), h('div', { class: 'goalbar' }, h('i', { style: `width:${goalPct}%` }))),
       h('div', { class: 'stat' }, h('span', { class: 'lbl' }, '合計XP'), h('span', { class: 'val num' }, icon('bolt'), P.xp.toLocaleString('ja-JP')))));
-    root.append(h('div', { class: 'sec-title' }, 'いちばんの目標'), toeicCard());
-    root.append(h('div', { class: 'sec-title' }, 'コース'));
+    root.append(toeicCard());
+    root.append(h('div', { class: 'sec-row' }, h('div', { class: 'sec-title' }, 'コース'), h('button', { class: 'linkbtn', onclick: openSettings }, '出す科目を選ぶ')));
     const grid = h('div', { class: 'courses' });
-    for (const c of COURSES) {
+    for (const c of shownCourses()) {
       const s = courseStats(c); const nx = nextLesson(c); const pct = Math.round((s.done / s.total) * 100);
-      const mistakes = (P.mistakes[c.id] || []).length;
+      const mistakes = (P.mistakes[c.id] || []).length, mid = pausedOf(c.id);
       grid.append(h('button', { class: 'ccard', onclick: () => go({ name: 'course', cid: c.id }) },
         courseIcon(c),
         h('div', { class: 'cbody' },
           h('div', { class: 'cname' }, c.name),
-          h('div', { class: 'csub' }, nx ? `次：${nx.u.level ? `【${nx.u.level}】` : ''}${nx.u.title} ・ ${nx.l.name}` : '全レッスン修了。復習とドリルで仕上げ'),
+          h('div', { class: 'csub' }, mid ? `途中：${mid.title}（残り${mid.queue.length}問）` : nx ? `次：${nx.u.level ? `【${nx.u.level}】` : ''}${nx.u.title} ・ ${nx.l.name}` : '全レッスン修了。復習とドリルで仕上げ'),
           h('div', { class: 'cprog' }, h('div', { class: 'bar' }, h('i', { style: `width:${pct}%;background:${ccolor(c.id)}` })), h('span', { class: 'num' }, `${s.done}/${s.total}`), srsDue(c.id).length ? h('span', { class: 'due' }, `復習 ${srsDue(c.id).length}`) : mistakes ? h('span', {}, `苦手 ${mistakes}`) : null))));
     }
     root.append(grid);
-    root.append(h('div', { class: 'sec-title' }, 'フリープレイ'));
-    root.append(playCards());
+    const plays = playCards(); if (plays) root.append(h('div', { class: 'sec-title' }, 'フリープレイ'), plays);
     root.append(h('div', { class: 'sec-title' }, '今週'));
     const wk = h('div', { class: 'week' });
     const vals = Array.from({ length: 7 }, (_, i) => { const d = daysAgo(6 - i); return { d, xp: P.daily[d] || 0 }; });
@@ -594,21 +694,24 @@
       h('button', { class: 'icon-btn', 'aria-label': 'ホームへ戻る', onclick: () => go({ name: 'home' }) }, icon('back')),
       h('h2', {}, c.name), h('span', { class: 'chip num' }, `${s.done}/${s.total}`)));
     const root = h('div', { class: 'wrap', style: cvars(c.id) });
+    const mid = pausedOf(c.id);
     const hero = h('section', { class: 'hero', style: `background:${cdeep(c.id)}` },
       h('p', {}, c.sub),
       h('div', { class: 'row' },
-        nx ? h('button', { class: 'hbtn', onclick: () => startLesson(c, nx.u, nx.l) }, icon('play'), '続きから') : null,
+        mid ? h('button', { class: 'hbtn', onclick: () => resumeLesson(c.id) }, icon('play'), `途中の「${mid.title}」を続ける（残り${mid.queue.length}問）`) : null,
+        nx ? h('button', { class: mid ? 'hbtn ghost' : 'hbtn', onclick: () => startLesson(c, nx.u, nx.l) }, icon('play'), mid ? '次のレッスン' : '続きから') : null,
         due ? h('button', { class: 'hbtn ghost', onclick: () => startSrs(c) }, icon('review'), `今日の復習（${Math.min(12, due)}）`) : null,
         bank.length ? h('button', { class: nx ? 'hbtn ghost' : 'hbtn', onclick: () => startReview(c) }, icon('review'), `苦手を復習（${bank.length}）`) : null,
         c.id === 'ch' || c.id === 'mj' ? h('button', { class: 'hbtn ghost', onclick: () => go({ name: c.id === 'ch' ? 'chess' : 'mjplay' }) }, icon('loop'), c.id === 'ch' ? 'CPUと対局' : 'CPUと対局') : null,
         c.id === 'en' ? h('button', { class: 'hbtn ghost', onclick: () => go({ name: 'toeic' }) }, icon('bolt'), `TOEIC ${TS().target} へ`) : null));
     if (!nx && !bank.length) hero.append(h('p', {}, '全部修了。ドリル（∞）は何度でも新しい問題が出ます。'));
     root.append(hero);
+    if (c.id === 'mn' && mnByRussian()) root.append(h('p', { class: 'tnote left' }, 'この端末にはモンゴル語の声がないので、いちばん近いロシア語の声で代わりに読みます。ө と ү はロシア語にない音なので、特にずれます。発音の手本にはしないでください。'));
     let prevLv = null;
     c.units.forEach((u, ui) => {
       if (u.level && u.level !== prevLv) { prevLv = u.level; root.append(h('div', { class: 'lvl-h' }, h('b', {}, u.level), h('span', {}, (c.levels || {})[u.level] || ''))); }
       const sec = h('section', { class: 'unit' }, h('div', { class: 'unit-h' }, h('span', { class: 'no', style: `color:${ccolor(c.id)}` }, 'UNIT ' + (ui + 1)), h('h3', {}, u.title), h('p', {}, u.desc, u.needsAudio && !canSpeak() ? '（この環境では音声が出ないため、文字での確認になります）' : '')),
-        u.tip ? h('details', { class: 'tip' }, h('summary', {}, 'このユニットのポイント'), h('p', {}, u.tip)) : null);
+        u.tip ? h('details', { class: 'tip', 'data-k': c.id + '.' + u.id }, h('summary', {}, 'このユニットのポイント'), h('p', {}, u.tip)) : null);
       const path = h('div', { class: 'path' });
       lessonsOf(c, u).forEach((l, li) => {
         const k = keyOf(c, u, l); const n = timesDone(k); const isNext = nx && nx.u === u && nx.l === l;
@@ -628,24 +731,42 @@
 
   // ---------- レッスン進行 ----------
   let L = null;
+  function openLesson(exs, props) {
+    if (!exs.length) return false;
+    L = Object.assign({ cid: 'toeic', key: null, title: '', queue: exs.map((e, i) => Object.assign(e, { _uid: i, _tries: 0 })), uid: exs.length, total: exs.length, cleared: 0, wrong: new Set(), combo: 0, maxCombo: 0, tick: Date.now(), secs: 0, review: false, srsSeen: new Set() }, props);
+    go({ name: 'lesson' });
+    return true;
+  }
   function startLesson(course, unit, lesson) {
     if (lesson.story) { openStory(course, unit, lesson); return; }
-    const exs = buildLesson(course, unit, lesson);
-    L = { cid: course.id, key: keyOf(course, unit, lesson), title: lesson.name, unit, lesson, queue: exs.map((e, i) => Object.assign(e, { _uid: i, _tries: 0 })), total: exs.length, cleared: 0, wrong: new Set(), combo: 0, maxCombo: 0, t0: Date.now(), review: false, srsSeen: new Set() };
-    go({ name: 'lesson' });
+    const key = keyOf(course, unit, lesson); const pz = pausedOf(course.id);
+    if (pz && pz.key === key) { resumeLesson(course.id); return; }
+    openLesson(buildLesson(course, unit, lesson), { cid: course.id, key, title: lesson.name });
   }
-  function startSrs(course) {
-    const exs = srsLesson(course); if (!exs.length) return;
-    L = { cid: course.id, key: null, title: '今日の復習', queue: exs.map((e, i) => Object.assign(e, { _uid: i, _tries: 0 })), total: exs.length, cleared: 0, wrong: new Set(), combo: 0, maxCombo: 0, t0: Date.now(), review: true, srsSeen: new Set() };
-    go({ name: 'lesson' });
-  }
+  function startSrs(course) { openLesson(srsLesson(course), { cid: course.id, title: '今日の復習', review: true }); }
   function startReview(course) {
     const bank = P.mistakes[course.id] || [];
-    const exs = shuffle(bank.slice(-10)).map((m) => JSON.parse(JSON.stringify(m.e)));
-    if (!exs.length) return;
-    L = { cid: course.id, key: null, title: '苦手を復習', queue: exs.map((e, i) => Object.assign(e, { _uid: i, _tries: 0 })), total: exs.length, cleared: 0, wrong: new Set(), combo: 0, maxCombo: 0, t0: Date.now(), review: true, srsSeen: new Set() };
-    go({ name: 'lesson' });
+    openLesson(shuffle(bank.slice(-10)).map((m) => again(m.e)), { cid: course.id, title: '苦手を復習', review: true });
   }
+
+  // ---- 途中保存：1問答えるごとに残りの問題まで書いておき、閉じても続きから再開できる（科目ごとに1つ。模試は別枠） ----
+  const slotOf = (l) => (l.mock ? 'mock' : l.cid);
+  function pausedOf(slot) { const p = P.paused[slot]; return p && p.s && p.s.queue && p.s.queue.length && Date.now() - p.at < (slot === 'mock' ? 14 : 3) * 864e5 ? p.s : null; }
+  const lastPaused = () => Object.keys(P.paused).filter((k) => pausedOf(k)).sort((a, b) => P.paused[b].at - P.paused[a].at)[0];
+  function dropPaused(slot) { P.paused[slot] = { at: Date.now(), s: null }; }
+  function keepLesson() { // 1問ごとに呼ぶ
+    if (!L.queue.length) { recordFinish(); return; }
+    const s = Object.assign({}, L, { wrong: [...L.wrong], srsSeen: [...L.srsSeen] }); delete s.tick;
+    P.paused[slotOf(L)] = { at: Date.now(), s: JSON.parse(JSON.stringify(s)) };
+    save(true);
+  }
+  function resumeLesson(slot) {
+    const s = slot && pausedOf(slot); if (!s) return false;
+    L = JSON.parse(JSON.stringify(s)); L.wrong = new Set(s.wrong); L.srsSeen = new Set(s.srsSeen); L.tick = Date.now();
+    go({ name: 'lesson' }); return true;
+  }
+  // 1問にかけた時間（4分より長く手が止まっていた分は数えない）
+  function lapse() { const now = Date.now(); const dt = Math.min(240, Math.max(0, (now - L.tick) / 1000)); L.tick = now; L.secs += dt; return dt; }
 
   function renderLesson() {
     const ex = L.queue[0];
@@ -659,7 +780,8 @@
     const foot = h('footer', { class: 'lfoot' }); const fwrap = h('div', { class: 'wrap' }); foot.append(fwrap);
     const cta = h('button', { class: 'cta', disabled: true }, 'チェック');
     let phase = 'answer'; let ctrl = null;
-    const skip = h('button', { class: 'subtle', onclick: () => grade({ ok: false, answer: ctrl && ctrl.reveal ? ctrl.reveal() : null, ex: ex.ex, skipped: true }) }, 'わからない');
+    const skip = h('button', { class: L.check ? 'cta alt' : 'subtle' }, 'わからない');
+    skip.onclick = () => grade({ ok: false, answer: ctrl && ctrl.reveal ? ctrl.reveal() : null, ex: ex.ex, skipped: true });
     fwrap.append(cta, skip);
     const ctx = {
       ready: (on) => { if (phase === 'answer') cta.disabled = !on; },
@@ -668,15 +790,20 @@
     function grade(res) {
       if (phase !== 'answer') return;
       phase = 'feedback';
-      studyTick();
-      if (res.instant) { L.queue.shift(); L.cleared++; L.neutralN = (L.neutralN || 0) + 1; advance(); return; }
+      studyTick(lapse());
+      if (res.instant) { L.queue.shift(); L.cleared++; L.neutralN = (L.neutralN || 0) + 1; keepLesson(); advance(); return; }
       if (ctrl && ctrl.lock) ctrl.lock();
       const ok = !!res.ok;
+      if (L.check || L.mock) { // 実力チェックと模試は、1問ごとに答えを見せずに進む
+        const q = L.queue.shift(); L.cleared++;
+        if (L.check) checkAnswer(q, ok); else if (!ok) L.mock.miss.push(q._q);
+        keepLesson(); advance(); return;
+      }
       sfx(ok ? 'good' : 'bad');
       if (ex.sayAfter && ok && canSpeak(ex.lang || 'en')) speak(ex.sayAfter, false, ex.lang || 'en');
       fwrap.replaceChildren();
       foot.className = 'lfoot ' + (ok ? 'good' : 'bad');
-      fwrap.append(h('div', { class: 'fb-title' }, icon(ok ? 'check' : 'x'), ok ? pick(['正解！', 'いいね！', 'その通り！', '完璧！']) : res.skipped ? '答えはこちら' : 'おしい！'));
+      fwrap.append(h('div', { class: 'fb-title' }, icon(ok ? 'check' : 'x'), ok ? pick(['正解！', 'いいね！', 'その通り！', '完璧！']) : res.skipped || res.far ? '答えはこちら' : 'おしい！'));
       if (!ok && res.answer) fwrap.append(h('div', { class: 'fb-ans' }, '正解：', res.answer));
       if (res.note) fwrap.append(h('div', { class: 'fb-ans' }, res.note));
       if (res.detail) fwrap.append(res.detail);
@@ -685,26 +812,29 @@
       next.onclick = advance; fwrap.append(next); next.focus({ preventScroll: true });
       // 進捗の記録
       const cur = L.queue.shift();
-      if (cur._item && !res.neutral && !L.srsSeen.has(cur._item)) { L.srsSeen.add(cur._item); srsTouch(cur._item, ok); }
+      if (cur._item && !res.neutral && !L.srsSeen.has(cur._item)) { L.srsSeen.add(cur._item); if (cur._item.startsWith('tw.')) wordTouch(cur, ok); else srsTouch(cur._item, ok); }
       if (ok) {
         L.cleared++; L.combo++; L.maxCombo = Math.max(L.maxCombo, L.combo);
-        if (L.review) removeMistake(L.cid, cur);
+        if (!cur._tries) removeMistake(cur._bank || L.cid, cur);
+        if (L.mockRev && !cur._tries) mockRevDone(cur._q);
       } else {
         L.combo = 0; L.wrong.add(cur._uid);
-        if (!L.review && !res.noBank) addMistake(L.cid, cur);
+        if (!L.mockRev && !res.noBank && !cur._noBank) addMistake(cur._bank || L.cid, cur);
         cur._tries++;
-        if (cur._tries < 2 && !res.noRetry && !cur._noRetry) { const re = JSON.parse(JSON.stringify(cur)); if (re.t === 'mc') { const correct = re.choices[re.a]; re.choices = shuffle(re.choices); re.a = re.choices.findIndex((c) => JSON.stringify(c) === JSON.stringify(correct)); } if (re.t === 'order') re.words = shuffle(re.words); L.queue.push(re); }
+        if (cur._tries < 2 && !res.noRetry && !cur._noRetry) L.queue.push(again(cur));
         else L.cleared++;
       }
       pbar.style.width = `${(L.cleared / L.total) * 100}%`;
       combo.textContent = L.combo >= 3 ? `${L.combo}連続` : '';
+      keepLesson();
     }
-    function advance() { if (L.queue.length) render(); else finishLesson(); }
+    function advance() { stopSpeech(); if (L.queue.length) { render(); window.scrollTo(0, 0); } else finishLesson(); }
     cta.onclick = () => { if (phase === 'answer' && ctrl && ctrl.check) grade(ctrl.check()); };
     ctrl = mountExercise(ex, ctx, inner);
-    if (ctrl && ctrl.auto) { cta.hidden = true; }
+    if ((ctrl && ctrl.auto) || ex.quick) cta.hidden = true;
     if (ctrl && ctrl.ctaLabel) cta.textContent = ctrl.ctaLabel;
     if (ctrl && ctrl.noSkip) skip.hidden = true;
+    if (ctrl && ctrl.alt) { skip.hidden = false; skip.className = 'cta alt'; skip.textContent = ctrl.alt[0]; skip.onclick = ctrl.alt[1]; }
     document.onkeydown = (e) => {
       if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') && e.key !== 'Enter') return;
       if (e.key === 'Enter') {
@@ -723,21 +853,28 @@
     for (const k of Object.keys(P.daily)) if (k < daysAgo(60)) delete P.daily[k];
   }
 
-  function finishLesson() {
+  // 最後の問題に答えた時点で記録する（結果の画面を見る前に閉じても消えない）
+  function recordFinish() {
+    if (L.done) return; L.done = true;
     const graded = Math.max(1, L.total - (L.neutralN || 0));
-    const firstTry = graded - L.wrong.size; const acc = Math.max(0, Math.round((firstTry / graded) * 100));
+    const acc = Math.max(0, Math.round(((graded - L.wrong.size) / graded) * 100));
     if (L.menuKey) menuDone(L.menuKey); else if (L.cid === 'en' && L.key) menuDone('course');
-    const xp = 10 + (L.wrong.size === 0 ? 5 : 0) + (L.review ? 5 : 0);
+    if (L.check) saveCheck(); if (L.mock) saveMock();
+    const xp = 10 + (!L.check && !L.mock && L.wrong.size === 0 ? 5 : 0) + (L.review ? 5 : 0);
     awardXP(xp);
     if (L.key) { const r = P.lessons[L.key] || { n: 0, best: 0 }; r.n++; r.best = Math.max(r.best, acc); P.lessons[L.key] = r; }
-    save();
-    L.result = { xp, acc, secs: Math.round((Date.now() - L.t0) / 1000) };
-    sfx('done');
+    L.result = { xp, acc, secs: Math.round(L.secs) };
+    dropPaused(slotOf(L)); save();
+  }
+  function finishLesson() {
+    recordFinish(); sfx('done');
     go({ name: 'result' }, 'replace');
   }
 
   function renderResult() {
     if (L.mock) { renderMockResult(); return; }
+    if (L.check) { renderCheckResult(); return; }
+    if (L.menuKey === 'daily') { renderDailyResult(); return; }
     const r = L.result; const c = BY_ID[L.cid] || { id: 'toeic', name: 'TOEIC' };
     const mm = Math.floor(r.secs / 60), ss = String(r.secs % 60).padStart(2, '0');
     const nx = BY_ID[L.cid] ? nextLesson(c) : null;
@@ -753,6 +890,7 @@
       h('div', { class: 'rbtns' },
         nx && !L.review ? h('button', { class: 'cta', onclick: () => startLesson(c, nx.u, nx.l) }, '次のレッスンへ') : null,
         h('button', { class: nx && !L.review ? 'cta alt' : 'cta', onclick: () => go(L.back || { name: 'course', cid: c.id }) }, L.back ? 'TOEIC のページへ' : 'コースに戻る'),
+        L.cid === 'toeic' && L.mockRev && (TS().rev || { ids: [] }).ids.length ? h('p', { class: 'tnote' }, `まだ ${TS().rev.ids.length}問残っています。TOEIC のページからいつでも続けられます。`) : null,
         h('button', { class: 'cta alt', onclick: () => go({ name: 'home' }) }, 'ホーム')));
     app.append(root);
     document.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); root.querySelector('.cta').click(); } };
@@ -789,7 +927,7 @@
     if (ex.audio && canSpeak(ex.lang || 'en')) {
       const b = h('button', { class: 'say', 'aria-label': '発音を聞く', onclick: () => speak(ex.audio, false, ex.lang || 'en') }, icon('speaker'));
       wrap.append(b);
-      if (P.autoplay) setTimeout(() => speak(ex.audio, false, ex.lang || 'en'), 250);
+      if (P.autoplay) later(wrap, () => speak(ex.audio, false, ex.lang || 'en'));
     }
     wrap.append(h('div', { class: 'bubble' }, h('div', { class: 'main ' + (ex.mainCls || '') }, ex.main), ex.reading && (P.reading || ex.showReading) ? h('div', { class: 'reading' }, ex.reading) : null));
     return wrap;
@@ -801,8 +939,7 @@
       host.append(h('div', { class: 'listen-big' },
         h('button', { class: 'main-say', 'aria-label': 'もう一度聞く', onclick: () => speak(ex.listen) }, icon('speaker')),
         h('button', { class: 'slow', 'aria-label': 'ゆっくり聞く', onclick: () => speak(ex.listen, true) }, 'ゆっくり')));
-      setTimeout(() => speak(ex.listen), 250);
-      const lb = host.lastChild;
+      const lb = host.lastChild; later(lb, () => speak(ex.listen));
       const noSound = h('button', { class: 'subtle', style: 'display:block;margin:-10px auto 14px' }, '音が出ない？ 文字で見る');
       noSound.onclick = () => { lb.replaceWith(promptEl({ main: ex.listen, mainCls: 'en' })); noSound.remove(); };
       host.append(noSound);
@@ -813,7 +950,7 @@
     const list = h('div', { class: 'choices' + (isTileGrid ? ' grid' : '') });
     let sel = -1;
     ex.choices.forEach((c, i) => {
-      list.append(h('button', { class: 'choice', onclick: () => { sel = i; [...list.children].forEach((x, j) => x.classList.toggle('sel', j === i)); ctx.ready(true); } }, h('span', { class: 'kbd' }, ex.letters ? 'ABCD'[i] : i + 1), choiceBody(c)));
+      list.append(h('button', { class: 'choice', onclick: () => { if (ex.quick) { ctx.finish({ ok: i === ex.a }); return; } sel = i; [...list.children].forEach((x, j) => x.classList.toggle('sel', j === i)); ctx.ready(true); } }, h('span', { class: 'kbd' }, ex.letters ? 'ABCD'[i] : i + 1), choiceBody(c)));
     });
     host.append(list);
     return {
@@ -831,6 +968,35 @@
     .replace(/\b(\w+)'re\b/g, '$1 are').replace(/\b(\w+)'ll\b/g, '$1 will').replace(/\b(\w+)'ve\b/g, '$1 have').replace(/\b(\w+)'d\b/g, '$1 would')
     .replace(/\blet's\b/g, 'let us').replace(/\b(it|that|what|how|there|he|she|who|where)'s\b/g, '$1 is').replace(/\bcan not\b/g, 'cannot');
   function lev(a, b) { const m = a.length, n = b.length; const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
+  const NUMS = Object.fromEntries(['zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ').map((w, i) => [w, i]),
+    'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ').map((w, i) => [w, (i + 2) * 10]),
+    'first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth'.split(' ').map((w, i) => [w, i + 1]),
+    [['twentieth', 20], ['thirtieth', 30]]].flat());
+  // 文を「同じとみなす単位」に分ける。t＝そろえた語、w＝元の語の番号（正解の表示で使う）
+  function plainWords(str) {
+    const a = [];
+    String(str).split(/\s+/).filter(Boolean).forEach((raw, i) => {
+      const x = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’‘`]/g, "'").replace(/([ap])\.m\.?/g, '$1m').replace(/\be-mail/g, 'email')
+        .replace(/(\d),(\d{3})\b/g, '$1$2').replace(/(\d)(?:st|nd|rd|th)\b/g, '$1').replace(/(\d)(am|pm)\b/g, '$1 $2').replace(/[^a-z0-9']+/g, ' ').trim();
+      for (const t of expand(x).split(' ')) if (t) a.push({ t, w: [i] });
+    });
+    const out = []; const at = (i) => (a[i] ? a[i].t : ''); const word = (i) => (at(i) in NUMS ? NUMS[at(i)] : null);
+    const under100 = (i) => { const v = word(i) ?? (/^\d{1,2}$/.test(at(i)) ? +at(i) : null); if (v == null) return null; const u = word(i + 1); return at(i) in NUMS && v >= 20 && v % 10 === 0 && u >= 1 && u <= 9 ? [v + u, i + 2] : [v, i + 1]; };
+    const num = (i) => { // two hundred and fifty → 250
+      const n = under100(i); if (!n) return null; let [v, e] = n; const next = (j, f) => f(at(j) === 'and' ? j + 1 : j);
+      if (at(e) === 'hundred') { const r = next(++e, under100); v *= 100; if (r) { v += r[0]; e = r[1]; } }
+      if (at(e) === 'thousand') { const r = next(++e, num); v *= 1000; if (r && r[0] < 1000) { v += r[0]; e = r[1]; } }
+      return [v, e];
+    };
+    for (let i = 0; i < a.length;) {
+      let end = i + 1, t = a[i].t; const n = num(i), two = t + ' ' + at(i + 1);
+      if (n) { t = String(n[0]); end = n[1]; }
+      else if (two === 'e mail' || two === 'p m' || two === 'a m' || two === 'can not') { t = two.replace(' ', ''); end = i + 2; }
+      out.push({ t, w: a.slice(i, end).flatMap((x) => x.w) }); i = end;
+    }
+    return out;
+  }
+  const plain = (str) => plainWords(str).map((x) => x.t).join(' ');
   function rOrder(ex, ctx, host) {
     host.append(promptEl({ main: ex.main, reading: ex.t === 'spell' && P.reading ? 'ヒント：' + ex.reading : null }));
     const sep = ex.t === 'spell' ? '' : ' ';
@@ -865,7 +1031,7 @@
     host.append(ta);
     setTimeout(() => ta.focus({ preventScroll: true }), 50);
     function check() {
-      const a = expand(norm(ta.value)), b = expand(norm(ex.a));
+      const a = plain(ta.value), b = plain(ex.a);
       if (a === b) return { ok: true };
       if (b.length > 8 && lev(a, b) <= 1) return { ok: true, note: '小さなタイプミスがあります：' + ex.a };
       return { ok: false, answer: ex.a };
@@ -960,7 +1126,7 @@
     return wrap;
   }
   function similarity(a, b) {
-    const A = expand(norm(a)).split(' ').filter(Boolean), Bw = expand(norm(b)).split(' ').filter(Boolean);
+    const A = plainWords(a).map((x) => x.t), Bw = plainWords(b).map((x) => x.t);
     if (!Bw.length || !A.length) return 0;
     const dp = Array.from({ length: A.length + 1 }, () => new Array(Bw.length + 1).fill(0));
     for (let i = 1; i <= A.length; i++) for (let j = 1; j <= Bw.length; j++) dp[i][j] = A[i - 1] === Bw[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
@@ -1167,22 +1333,24 @@
   function openSettings() {
     const bg = h('div', { class: 'sheet-bg', onclick: (e) => { if (e.target === bg) close(); } });
     const close = () => { bg.remove(); render(); };
-    const sw = (key) => { const b = h('button', { class: 'switch' + (P[key] ? ' on' : ''), role: 'switch', 'aria-checked': String(!!P[key]) }); b.onclick = () => { P[key] = !P[key]; b.classList.toggle('on', P[key]); b.setAttribute('aria-checked', String(P[key])); save(); }; return b; };
+    const sw = (key) => { const b = h('button', { class: 'switch' + (P[key] ? ' on' : ''), role: 'switch', 'aria-checked': String(!!P[key]) }); b.onclick = () => { P[key] = !P[key]; b.classList.toggle('on', P[key]); b.setAttribute('aria-checked', String(P[key])); saveSet(); }; return b; };
     const seg = h('div', { class: 'seg', role: 'group', 'aria-label': '1日の目標XP' });
-    [10, 20, 30, 50].forEach((v) => { const b = h('button', { class: P.goal === v ? 'on' : '' }, v); b.onclick = () => { P.goal = v; [...seg.children].forEach((x) => x.classList.toggle('on', x === b)); save(); }; seg.append(b); });
+    [10, 20, 30, 50].forEach((v) => { const b = h('button', { class: P.goal === v ? 'on' : '' }, v); b.onclick = () => { P.goal = v; [...seg.children].forEach((x) => x.classList.toggle('on', x === b)); saveSet(); }; seg.append(b); });
     let armed = false;
     const reset = h('button', { class: 'danger' }, '進捗をリセット');
-    reset.onclick = () => { if (!armed) { armed = true; reset.textContent = 'もう一度押すと全部消えます'; return; } const keep = { goal: P.goal, sound: P.sound, reading: P.reading, autoplay: P.autoplay }; P = Object.assign(blank(), keep); save(); close(); };
+    reset.onclick = () => { if (!armed) { armed = true; reset.textContent = 'もう一度押すと全部消えます'; return; } P = normalize({ goal: P.goal, sound: P.sound, reading: P.reading, autoplay: P.autoplay, hide: P.hide, resetAt: Date.now() }); L = null; save(); close(); };
     const syncEl = h('span', { 'data-sync': '' }); paintSync(syncEl);
+    const subj = h('div', { class: 'subj' }, ...COURSES.filter((c) => c.id !== 'en').map((c) => { const b = h('button', { class: 'chip tog' + (P.hide[c.id] ? '' : ' on'), 'aria-pressed': String(!P.hide[c.id]) }, c.name); b.onclick = () => { if (P.hide[c.id]) delete P.hide[c.id]; else P.hide[c.id] = 1; b.classList.toggle('on', !P.hide[c.id]); b.setAttribute('aria-pressed', String(!P.hide[c.id])); saveSet(); }; return b; }));
     const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-label': '設定' },
       h('div', { class: 'srow' }, h('h3', {}, '設定'), h('button', { class: 'icon-btn', 'aria-label': '閉じる', onclick: close }, icon('close'))),
+      h('div', { class: 'srow wrapr' }, h('div', { class: 'sl' }, h('b', {}, 'ホームに出す科目'), h('small', {}, '隠しても記録は消えない。英語は常に表示')), subj),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '1日の目標'), h('small', {}, 'レッスン1回で10〜20XP')), seg),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '効果音'), h('small', {}, '正解・不正解の音')), sw('sound')),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '英語の自動読み上げ'), h('small', {}, canSpeak() ? '問題が出たら発音を流す' : 'この環境では音声が使えません')), sw('autoplay')),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'モンゴル語の読みを表示'), h('small', {}, 'ローマ字とカナ（目安）')), sw('reading')),
-      (() => { const pv = h('small', { class: 'cyr' }, P.mnCyr || '物語と自己紹介で使う'); const inp = h('input', { class: 'tin', type: 'text', value: P.mnName || '', placeholder: 'ひらがな', 'aria-label': 'モンゴル語での名前（ひらがな）' }); inp.addEventListener('input', () => { pv.textContent = kana2cyr(inp.value) || 'ひらがなかカタカナで'; }); inp.addEventListener('change', () => { if (inp.value.trim() && setMnName(inp.value)) pv.textContent = P.mnCyr; }); return h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'モンゴル語での名前'), pv), inp); })(),
-      h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '麻雀の卓を3Dで表示'), h('small', {}, '牌・山・河を立体で。重い端末ではオフに')), (() => { const b = h('button', { class: 'switch' + (P.mj3d !== false ? ' on' : ''), role: 'switch', 'aria-checked': String(P.mj3d !== false) }); b.onclick = () => { P.mj3d = P.mj3d === false; b.classList.toggle('on', P.mj3d !== false); b.setAttribute('aria-checked', String(P.mj3d !== false)); if (P.mj3d) Mahjong3D.prepare(); save(); }; return b; })()),
-      h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'チェス盤を3Dで表示'), h('small', {}, '立体の駒と盤。重い端末ではオフに')), (() => { const b = h('button', { class: 'switch' + (P.board3d !== false ? ' on' : ''), role: 'switch', 'aria-checked': String(P.board3d !== false) }); b.onclick = () => { P.board3d = P.board3d === false; b.classList.toggle('on', P.board3d !== false); b.setAttribute('aria-checked', String(P.board3d !== false)); if (P.board3d) Chess3D.load(); save(); }; return b; })()),
+      (() => { const pv = h('small', { class: P.mnCyr ? 'cyr' : null }, P.mnCyr || '物語と自己紹介で使う'); const inp = h('input', { class: 'tin', type: 'text', value: P.mnName || '', placeholder: 'ひらがな', 'aria-label': 'モンゴル語での名前（ひらがな）' }); inp.addEventListener('input', () => { const c = kana2cyr(inp.value); pv.className = c ? 'cyr' : ''; pv.textContent = c || 'ひらがなかカタカナで'; }); inp.addEventListener('change', () => { if (inp.value.trim() && setMnName(inp.value)) pv.textContent = P.mnCyr; }); return h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'モンゴル語での名前'), pv), inp); })(),
+      h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '麻雀の卓を3Dで表示'), h('small', {}, '牌・山・河を立体で。重い端末ではオフに')), (() => { const b = h('button', { class: 'switch' + (P.mj3d !== false ? ' on' : ''), role: 'switch', 'aria-checked': String(P.mj3d !== false) }); b.onclick = () => { P.mj3d = P.mj3d === false; b.classList.toggle('on', P.mj3d !== false); b.setAttribute('aria-checked', String(P.mj3d !== false)); if (P.mj3d) Mahjong3D.prepare(); saveSet(); }; return b; })()),
+      h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'チェス盤を3Dで表示'), h('small', {}, '立体の駒と盤。重い端末ではオフに')), (() => { const b = h('button', { class: 'switch' + (P.board3d !== false ? ' on' : ''), role: 'switch', 'aria-checked': String(P.board3d !== false) }); b.onclick = () => { P.board3d = P.board3d === false; b.classList.toggle('on', P.board3d !== false); b.setAttribute('aria-checked', String(P.board3d !== false)); if (P.board3d) Chess3D.load(); saveSet(); }; return b; })()),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '保存先'), syncEl)),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '最長連続'), h('small', { class: 'num' }, `${P.best}日`)), reset));
     bg.append(sheet); document.body.append(bg);
@@ -1200,7 +1368,8 @@
   render();
   if (location.hash.length > 1 && location.hash !== '#home') navFromHash(location.hash.slice(1));
   setTimeout(getSampler, 800);
-  speechReady.then(() => { if (view.name === 'toeic' || view.name === 'home') render(); });
+  const voices0 = [canSpeak(), canSpeak('mn')].join(); // 音声の有無が変わったときだけ描き直す
+  speechReady.then(() => { if ([canSpeak(), canSpeak('mn')].join() !== voices0 && quietView()) render(); });
   initSync();
   setTimeout(ensureChess, 1500);
 })();

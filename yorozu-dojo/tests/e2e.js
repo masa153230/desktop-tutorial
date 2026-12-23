@@ -1,0 +1,189 @@
+// ブラウザで通しの動作を確かめる：node e2e.js [名前の一部]
+// 途中保存・今日の5分・実力チェック・正答率・復習の量・模試・2台の端末・音声の停止・書き取りの採点
+const { chromium, device, cloud, answer, finish, reload } = require('./browser.js');
+const only = process.argv[2] || ''; let bad = 0, count = 0;
+const ok = (cond, name, more = '') => { count++; if (!cond) bad++; console.log(cond ? '  ok ' : '  NG ', name, cond ? '' : more); };
+const T = (page, f, arg) => page.evaluate(f, arg);
+const CHECKED = { band: 300, at: 1, skip: 1, r: [], miss: [] };
+const saved = (toeic = {}, rest = {}) => Object.assign({ v: 1, updatedAt: 1, toeic: Object.assign({ check: CHECKED }, toeic) }, rest);
+const day = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
+const tests = [];
+const test = (name, f) => tests.push([name, f]);
+
+test('実力チェック：帯を飛ばして始める', async (b) => {
+  const d = await device(b), p = d.page;
+  ok(/実力チェック/.test(await p.textContent('.five h2')), '初めて開くと実力チェックが出る');
+  await p.click('.five .cta'); ok(await p.locator('.lesson .choice').count() === 4, '1回押すと、すぐ1問目');
+  await finish(p, (i) => i < 10 || i === 11); // 300 と 450 は全問正解、600 は2問目だけ正解
+  const c = await T(p, () => window.__T.TS().check); ok(c.band === 600 && c.miss.length === 2, '2問わからなかった帯から始まる', JSON.stringify(c));
+  const w = await T(p, () => { const t = window.__T, f = t.freshWords(); return { first: f.slice(0, 2).map((x) => x.id).sort(), third: f[2].band, last: f[f.length - 1].band, known: t.wordCounts().known, learned: t.wordCounts().learned }; });
+  ok(JSON.stringify(w.first) === JSON.stringify([...c.miss].sort()) && w.third === 600 && w.last === 450, '間違えた語 → 600点の語 → 飛ばした帯、の順に出る', JSON.stringify(w));
+  ok(w.known === 11 && w.learned === 0, '正解した語は「もう知ってる」に入り、「覚えた」には数えない', JSON.stringify(w));
+  await p.click('.result .cta'); ok(await p.locator('.wcard').count() === 1, '続けて今日の5分に入れる');
+  ok(await T(p, () => window.__T.getL().queue.filter((e) => e._probe).length) === 2, '飛ばした帯から2語、抜き打ちが入る');
+  ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('実力チェック：全部わかる人・何もわからない人', async (b) => {
+  let d = await device(b); await d.page.click('.five .cta'); ok(await finish(d.page) === 30, '全問正解なら30問'); ok((await T(d.page, () => window.__T.TS().check)).all === true && /全部の帯を通過/.test(await d.page.textContent('.result h2')), '全部通過と出る'); await d.close();
+  d = await device(b); await d.page.click('.five .cta'); ok(await finish(d.page, () => false) === 2, '2問で終わる'); ok((await T(d.page, () => window.__T.TS().check.band)) === 300, 'いちばん下から'); await d.close();
+});
+
+test('今日の5分：流れと結果', async (b) => {
+  const due = Object.fromEntries(['meeting', 'office', 'price', 'open', 'help', 'buy', 'pay'].map((w) => ['tw.' + w, [2, day() - 1, 5]]));
+  const d = await device(b, { saved: saved({}, { srs: due }), tts: true }), p = d.page;
+  const plan = await T(p, () => { const x = window.__T.dailyPlan(); return { rev: x.rev.length, fresh: x.fresh.length, p5: x.p5 }; });
+  ok(plan.rev === 7 && plan.fresh === 5 && plan.p5 >= 4, '復習が先に入り、新しい単語は5つまで', JSON.stringify(plan));
+  await p.click('.five .cta'); const q = await T(p, () => window.__T.getL().queue.map((e) => (e.t === 'card' ? 'c' : e._p5 ? '5' : e._new ? 'n' : 'r')).join(''));
+  ok(/^r{4}c{5}5+n{5}5+r{3}$/.test(q), '復習 → カード → Part 5 → 新しい語の問題 → Part 5 → 復習', q);
+  ok(!(await T(p, () => window.__T.getL().queue.some((e) => e.listen || ['p2', 'dict', 'speak', 'type'].includes(e.t)))), '音や長い入力がいる問題は入らない');
+  await finish(p); ok(/今日の5分、おわり/.test(await p.textContent('.result h2')), '結果が出る');
+  await p.locator('.result .cta', { hasText: '今日はここまで' }).click(); ok(/終わった/.test(await p.textContent('.five h2')), 'ホームに「終わった」と出る');
+  const s = await T(p, () => { const t = window.__T; return { due: t.srsDue('tw').length, box: t.getP().srs['tw.meeting'][0], n: t.TS().newDay.n, daily: !!t.TS().days[t.today()].daily }; });
+  ok(s.due === 0 && s.box === 3 && s.n === 5 && s.daily, '復習が片付き、新しい語が数えられる', JSON.stringify(s));
+  ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('もう知ってる', async (b) => {
+  const d = await device(b, { saved: saved() }), p = d.page; await p.click('.five .cta');
+  const before = await T(p, () => { const L = window.__T.getL(); return { w: L.queue[0].w.id, total: L.total, n: L.queue.filter((e) => e._new).length }; });
+  await p.locator('.lfoot button', { hasText: 'もう知ってる' }).click();
+  const a = await T(p, (w) => { const t = window.__T, L = t.getL(); return { rec: t.getP().srs['tw.' + w], gap: t.getP().srs['tw.' + w][1] - t.dayNo(), now: L.queue[0].w && L.queue[0].w.id, total: L.total, n: L.queue.filter((e) => e._new).length, still: L.queue.some((e) => e._item === 'tw.' + w), dup: L.queue.filter((e) => e._new).map((e) => e._item).length === new Set(L.queue.filter((e) => e._new).map((e) => e._item)).size }; }, before.w);
+  ok(a.rec[3] === 'k' && a.gap === 35, '35日後に確かめる予定になる', JSON.stringify(a)); ok(!a.still && a.now !== before.w && a.total === before.total && a.n === before.n && a.dup, 'その語の問題は消え、次の新しい語で埋まる', JSON.stringify(a));
+  for (let i = 0; i < 12; i++) await p.locator('.lfoot button', { hasText: 'もう知ってる' }).click(); ok(await p.locator('.wcard').count() === 1, '続けて押しても崩れない');
+  await reload(p); ok(await p.locator('.wcard').count() === 1, '開き直しても、同じカードから続く');
+  await finish(p); ok(await T(p, () => window.__T.TS().newDay.n) === 8, '「知ってる」は1日の新しい単語に数えない'); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('途中で閉じても続きから', async (b) => {
+  const d = await device(b, { saved: saved(), hash: '#toeic' }), p = d.page;
+  await p.locator('.mrow').first().click(); for (let i = 0; i < 8; i++) await answer(p, i !== 6);
+  const s0 = await T(p, () => { const t = window.__T, L = t.getL(); return { left: L.queue.length, first: L.queue[0]._item, cleared: L.cleared, wrong: L.wrong.size, srs: Object.keys(t.getP().srs).length }; });
+  ok(s0.srs === 3, '答えた分はその場で保存される', JSON.stringify(s0));
+  await reload(p); const s1 = await T(p, () => { const L = window.__T.getL(); return L && { left: L.queue.length, first: L.queue[0]._item, cleared: L.cleared, wrong: L.wrong.size, srs: Object.keys(window.__T.getP().srs).length }; });
+  ok(JSON.stringify(s0) === JSON.stringify(s1), '開き直すと同じ問題から続く', JSON.stringify([s0, s1]));
+  await p.click('.lbar .icon-btn'); await p.goto(d.url.split('#')[0] + '#home'); await reload(p);
+  ok(/続きから/.test(await p.textContent('.five h2')) && /残り/.test(await p.textContent('.five p')), 'ホームにも続きのボタンが出る');
+  await p.click('.five .cta'); ok(await T(p, () => window.__T.getL().queue.length) === s0.left, 'ホームから再開できる'); await finish(p);
+  ok(await T(p, () => !window.__T.pausedOf('toeic') && window.__T.TS().days[window.__T.today()].words === 1), '終わると途中の記録は消え、メニューに印がつく');
+  // 科目ごとに別々に残る
+  await p.evaluate(() => window.__T.go({ name: 'course', cid: 'mn' })); await T(p, () => { const t = window.__T, c = t.BY_ID.mn, u = c.units.find((x) => x.items && !t.lessonsOf(c, x)[0].story); t.startLesson(c, u, t.lessonsOf(c, u)[0]); }); await answer(p); await answer(p); await p.click('.lbar .icon-btn');
+  await T(p, () => { window.__T.startDaily({ name: 'home' }); }); await answer(p); await p.click('.lbar .icon-btn');
+  ok(await T(p, () => !!window.__T.pausedOf('mn') && !!window.__T.pausedOf('toeic')), 'モンゴル語の途中と今日の5分の途中は、両方残る');
+  ok(/途中：/.test(await p.locator('.ccard', { hasText: 'モンゴル語' }).textContent()), 'ホームのモンゴル語にも途中と出る');
+  await T(p, () => window.__shiftDays(4)); await T(p, () => window.__T.render()); ok(await T(p, () => !window.__T.pausedOf('mn')), '3日たった途中の記録は出さない');
+  ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('最後の1問のあとで閉じても記録が残る', async (b) => {
+  const d = await device(b, { saved: saved(), hash: '#toeic' }), p = d.page; await T(p, () => window.__T.startPart('p5', { n: 3 }));
+  for (let i = 0; i < 2; i++) await answer(p); const a = await T(p, () => window.__T.getL().queue[0].a); await p.locator('.choices > .choice').nth(a).click(); await p.locator('.lfoot .cta').click(); // 答えただけで「つづける」は押さない
+  const x = await T(p, () => window.__T.getP().xp); await p.goto(d.url.split('#')[0] + '#home'); await reload(p);
+  ok(x > 0 && await T(p, () => window.__T.getP().xp) === x && !(await T(p, () => window.__T.pausedOf('toeic'))), 'XP が入り、途中扱いにならない'); await d.close();
+});
+
+test('正答率は最初の答えだけ', async (b) => {
+  const d = await device(b, { saved: saved(), hash: '#toeic' }), p = d.page; await T(p, () => window.__T.startPart('p5', { n: 10 }));
+  let i = 0; const seen = new Set(); while (await p.locator('.lesson').count()) { const u = await T(p, () => window.__T.getL().queue[0]._uid); const first = !seen.has(u); seen.add(u); await answer(p, !(first && i % 2)); if (first) i++; }
+  const s = await T(p, () => { const t = window.__T.TS(); return { h: Object.entries(t.hist).filter(([k]) => k.startsWith('p5')).map(([, v]) => v).join(''), miss: (window.__T.getP().mistakes.toeic || []).length, r: window.__T.getL().result.acc }; });
+  ok(s.h.length === 10 && [...s.h].filter((x) => x === '1').length === 5, '10問中5問正解なら50%（やり直しの正解は数えない）', JSON.stringify(s));
+  ok(s.miss === 5, 'やり直しで正解しても、苦手リストには残る', String(s.miss)); ok(s.r === 50, '結果の一発正解も50%', String(s.r)); await d.close();
+});
+
+test('新しい単語は本当に1日の上限まで・復習がたまると減る', async (b) => {
+  let d = await device(b, { saved: saved(), hash: '#toeic' }), p = d.page;
+  for (let i = 0; i < 3; i++) if (await T(p, () => window.__T.startWords(false))) await finish(p);
+  ok(await T(p, () => window.__T.TS().newDay.n) === 10, '3回続けてやっても合計10語', String(await T(p, () => window.__T.TS().newDay.n)));
+  await T(p, () => window.__shiftDays(1)); ok(await T(p, () => window.__T.newLeft()) === 10, '次の日はまた10語'); await d.close();
+  const pile = async (n) => { d = await device(b, { saved: saved() }); const r = await T(d.page, (k) => { const t = window.__T; for (const w of t.TD.words.slice(0, k)) t.getP().srs['tw.' + w.id] = [1, t.dayNo() - 1, 5]; t.render(); return { left: t.newLeft(), text: document.querySelector('.five p').textContent }; }, n); await d.close(); return r; };
+  const a = await pile(28), c = await pile(70); ok(a.left === 5 && /全部で28/.test(a.text) && /新しい単語 2 /.test(a.text), '1回で片づかない復習が8残るなら半分。待ち数もそのまま出す', JSON.stringify(a)); ok(c.left === 0 && /全部で70/.test(c.text) && !/新しい単語 \d/.test(c.text), '50残るなら新しい語は止める', JSON.stringify(c));
+});
+
+test('復習の間隔', async (b) => {
+  const d = await device(b, { saved: saved() }), p = d.page;
+  const r = await T(p, () => { const t = window.__T, k = 'tw.meeting', out = []; const at = (n) => window.__shiftDays(n); let n = 0; t.srsTouch(k, true); out.push(t.getP().srs[k][1] - t.dayNo()); t.srsTouch(k, true); out.push(t.getP().srs[k][0]); for (let i = 0; i < 4; i++) { n += t.getP().srs[k][1] - t.dayNo(); at(n); t.srsTouch(k, true); out.push(t.getP().srs[k][1] - t.dayNo()); } t.srsTouch(k, false); out.push(t.getP().srs[k][1] - t.dayNo()); return out; });
+  ok(JSON.stringify(r) === '[1,1,4,12,35,90,1]', '1日 → 4日 → 12日 → 35日 → 90日。同じ日に2回正解しても延びず、間違えたら翌日', JSON.stringify(r)); await d.close();
+});
+
+test('ミニ模試：専用の問題・途中保存・点数', async (b) => {
+  const d = await device(b, { saved: saved(), hash: '#toeic', tts: 30 }), p = d.page;
+  const mix = await T(p, () => { const t = window.__T, out = []; for (const part of ['p2', 'p34', 'p5', 'p7']) for (let i = 0; i < 40; i++) for (const q of t.pickQs(part, 400)) if (t.RESERVED.has(q.id)) out.push(q.id); return { leak: new Set(out).size, n: t.RESERVED.size }; });
+  ok(mix.leak === 0 && mix.n === 87, '模試の問題は練習に出ない', JSON.stringify(mix));
+  await T(p, () => window.__T.startMock()); for (let i = 0; i < 18; i++) await answer(p, i % 3 !== 0);
+  const left = await T(p, () => window.__T.qLeft(window.__T.getL())); await p.goto(d.url.split('#')[0] + '#home'); await reload(p);
+  ok(new RegExp(`残り${left}問`).test(await p.textContent('.five')), 'ホームに途中の模試が出る', await p.textContent('.five'));
+  await p.locator('.five .linkbtn', { hasText: 'ミニ模試' }).click(); await finish(p, (i) => i % 3 !== 0);
+  const s = await T(p, () => { const t = window.__T.TS(), x = t.scores[t.scores.length - 1]; return { n: t.scores.length, L: x.l, R: x.r, form: x.form, lo: x.lo, mid: x.mid, hi: x.hi, rev: t.rev.ids.length }; });
+  ok(s.n === 1 && s.L[1] === 16 && s.R[1] === 22 && s.lo < s.mid && s.mid < s.hi, '38問ぶんの点が1件だけ残る', JSON.stringify(s));
+  await reload(p); ok(await T(p, () => window.__T.TS().scores.length) === 1, '結果の画面で開き直しても、点は二重に入らない');
+  await T(p, () => window.__T.startMockRev()); const m = await finish(p); ok(m >= s.rev && await T(p, () => window.__T.TS().rev.ids.length) === 0, '見直しで正解すると一覧から消える');
+  const forms = []; for (let i = 0; i < 3; i++) { await T(p, () => window.__T.startMock()); forms.push(await T(p, () => window.__T.getL().mock.form)); await finish(p); await T(p, (k) => window.__shiftDays(k), i + 1); }
+  ok(forms.join() === '1,2,0', '3回分を順番に使う', forms.join()); const avg = await T(p, () => window.__T.mockAvg()); ok(avg.n === 3 && avg.hi - avg.lo < s.hi - s.lo, '3回の平均は、幅が狭くなる', JSON.stringify([avg, s]));
+  ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('音の出ない環境', async (b) => {
+  const d = await device(b, { saved: saved(), hash: '#toeic', noVoice: true }), p = d.page; ok(!(await T(p, () => window.__T.canSpeak())), '音声なしを再現');
+  await T(p, () => window.__T.startMock()); await finish(p); ok(/音なし/.test(await p.textContent('.result h2')) && await T(p, () => window.__T.mockAvg()) === null, '模試は「音なし」と出て、平均には入らない');
+  await T(p, () => window.__T.startDaily({ name: 'home' })); await finish(p); ok(!(await p.locator('.result .cta', { hasText: '聞き取り' }).count()), '聞き取りは勧めない'); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('2台の端末を交互に使う', async (b) => {
+  const c = cloud(); const A = await device(b, { cloud: c, saved: saved() }), B = await device(b, { cloud: c });
+  await A.page.waitForTimeout(200); await T(B.page, () => location.reload()); await B.page.waitForTimeout(400);
+  const add = (p, ids) => T(p, (x) => { const t = window.__T; for (const id of x) t.addMistake('toeic', t.exById(id)); t.save(); }, ids); const list = (p) => T(p, () => window.__T.getP().mistakes.toeic.map((m) => m.e._q).sort());
+  await add(A.page, ['p5.11', 'p5.15']); await A.page.waitForTimeout(80); await T(B.page, () => { window.__T.Sync.seenAt = 0; }); await add(B.page, ['p5.18']); // B は A の記録をまだ見ていない（前に読んでから30秒以上たっている）
+  await B.page.waitForTimeout(200); ok((await list(B.page)).join() === 'p5.11,p5.15,p5.18', '後から書いた端末でも、先の端末の苦手が残る', (await list(B.page)).join());
+  await add(A.page, ['p5.20']); await add(B.page, ['p5.27']); await A.page.waitForTimeout(150); await reload(A.page, 300); await reload(B.page, 300); // ほぼ同時に書いて、片方が上書きした場合
+  ok((await list(A.page)).length === 5 && (await list(B.page)).length === 5, 'ほぼ同時に使っても、開き直せばそろう', JSON.stringify([await list(A.page), await list(B.page)]));
+  // 復習で消したものは復活しない
+  await reload(A.page, 300); await T(A.page, () => { window.__T.startToeicReview(); }); await finish(A.page); await A.page.waitForTimeout(100); ok(!(await list(A.page)).length, 'A で全部克服'); await T(B.page, () => { window.__T.Sync.seenAt = 0; window.__T.save(); }); await B.page.waitForTimeout(200); ok(!(await list(B.page)).length, 'B の古い記録で復活しない', (await list(B.page)).join());
+  // 設定・途中のレッスン・正答率も両方で合う
+  await T(A.page, () => { const t = window.__T; t.TS().exam = '2027-06-20'; t.TS().setAt = Date.now(); t.histPush('p2', true); t.save(); }); await A.page.waitForTimeout(80); await T(B.page, () => { const t = window.__T; t.histPush('p7', true); t.startDaily({ name: 'home' }); }); await answer(B.page); await T(B.page, () => { window.__T.Sync.seenAt = 0; window.__T.save(); }); await B.page.waitForTimeout(200); await A.page.goto(A.url.split('#')[0] + '#home'); await reload(A.page, 300);
+  const x = await T(A.page, () => { const t = window.__T, s = t.TS(); return { exam: s.exam, p2: (s.hist.p2 || '').length, p7: (s.hist.p7 || '').length, card: document.querySelector('.five h2').textContent }; }); ok(x.exam === '2027-06-20' && x.p2 === 1 && x.p7 === 1 && x.card === '続きから', '受験日・正答率・途中のレッスンが両方の端末にそろう', JSON.stringify(x));
+  const w = c.writes; await A.page.waitForTimeout(400); ok(c.writes === w, '何もしていない間は書きこまない', String(c.writes - w)); ok(![...A.errs, ...B.errs].length, 'エラーなし', [...A.errs, ...B.errs].join(' / ')); await A.close(); await B.close();
+});
+
+test('新しい端末で、クラウドを読み終える前に始める', async (b) => {
+  const c = cloud(); const A = await device(b, { cloud: c, saved: saved({ check: { at: 9, band: 600, r: [[5, 5]], miss: [] } }) }); await A.page.waitForTimeout(200); await A.close(); c.delay = 900;
+  const d = await device(b, { cloud: c, wait: 50 }); await d.page.click('.five .cta'); await d.page.waitForTimeout(1500); ok((await T(d.page, () => window.__T.getL().title)) === '今日の5分' && await T(d.page, () => window.__T.TS().check.band) === 600, '読み終えてから、前の続きで始まる', await T(d.page, () => window.__T.getL() && window.__T.getL().title)); await d.close();
+});
+
+test('クラウドが使えないとき', async (b) => {
+  const c = cloud(); c.fail = 'unavailable'; const d = await device(b, { cloud: c, saved: saved() }), p = d.page; await p.click('.five .cta'); await answer(p); await answer(p); await p.waitForTimeout(100); ok(await T(p, () => JSON.parse(localStorage.getItem('yorozu-dojo-v1')).paused.toeic.s.cleared) === 2, '端末には残る'); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('音声：抜けたら止まる・勝手に鳴らない', async (b) => {
+  const d = await device(b, { saved: saved(), hash: '#toeic', tts: 4000 }), p = d.page; const playing = () => T(p, () => window.__playing());
+  await T(p, () => window.__T.startPart('p34', { n: 1 })); await p.click('.tplay'); await p.waitForTimeout(60); ok(await playing() && /止める/.test(await p.textContent('.tplay')), '再生中は「止める」になる'); await p.click('.tplay'); await p.waitForTimeout(60); ok(!(await playing()) && /もう一度/.test(await p.textContent('.tplay')), '押すと止まる');
+  await p.click('.tplay'); await p.waitForTimeout(60); await p.click('.lbar .icon-btn'); await p.waitForTimeout(60); ok(!(await playing()), '× で抜けると止まる');
+  await T(p, () => window.__T.startPart('p2', { n: 3 })); await p.waitForTimeout(400); ok(await playing(), 'Part 2 は自動で流れる'); await answer(p); await p.waitForTimeout(60); const n0 = await T(p, () => window.__spoken.length); ok(!(await playing()), '次の問題に進むと、前の音は止まる'); await p.click('.lbar .icon-btn'); await p.waitForTimeout(500); ok(await T(p, () => window.__spoken.length) === n0 && !(await playing()), '画面を出たあとで鳴り出さない');
+  await T(p, () => window.__T.startMock()); await p.waitForTimeout(60); if (!(await playing())) await p.waitForTimeout(400); ok(/再生中/.test(await p.textContent('.tplay')), '模試は1回だけ流れる'); await d.close();
+});
+
+test('文法レッスンが勝手に閉じない・START が読める', async (b) => {
+  const d = await device(b, { saved: saved(), hash: '#toeic' }), p = d.page; await p.locator('.fold > summary', { hasText: '文法レッスン' }).click(); await p.locator('.gles summary').nth(2).click(); await p.evaluate(() => window.scrollTo(0, 900)); const y = await T(p, () => window.scrollY); await T(p, () => window.__T.render());
+  ok(await p.locator('.gles[open]').count() === 1 && await p.locator('.fold[open]').count() === 1 && await T(p, () => window.scrollY) === y, '描き直しても開いたまま、位置もそのまま');
+  await T(p, () => window.__T.go({ name: 'course', cid: 'en' })); const col = await T(p, () => { const s = getComputedStyle(document.querySelector('.start-tag')); return [s.color, s.backgroundColor]; }); ok(col[0] === 'rgb(255, 255, 255)', '明るいテーマでも START は白い字', col.join(' on ')); await d.close();
+});
+
+test('科目を隠す', async (b) => {
+  const d = await device(b, { saved: saved() }), p = d.page; await p.locator('.linkbtn', { hasText: '出す科目' }).click(); for (const n of ['チェス', '麻雀']) await p.locator('.subj .chip', { hasText: n }).click(); await p.locator('.sheet .icon-btn').click();
+  ok(await p.locator('.ccard').count() === 2 && !(await p.locator('.playcards').count()), '隠した科目とフリープレイがホームから消える'); await reload(p); ok(await p.locator('.ccard').count() === 2, '開き直しても隠れたまま'); await d.close();
+});
+
+test('書き取り・英作文の採点', async (b) => {
+  const d = await device(b, { saved: saved() }), p = d.page; const diff = (a, r) => T(p, ([x, y]) => { const z = window.__T.dictDiff(x, y); return z.right === z.n; }, [a, r]); const same = (a, r) => T(p, ([x, y]) => window.__T.plain(x) === window.__T.plain(y), [a, r]);
+  for (const [a, r, w] of [['The contract expires on March 31', 'The contract expires on March 31.', true], ['the contract expires on march thirty first', 'The contract expires on March 31.', true], ['please send your resume by email', 'Please send your résumé by e-mail.', true], ['please send your résumé by e-mail', 'Please send your résumé by e-mail.', true], ['mr chen is available on friday', 'Mr. Chen is available on Friday.', true], ['mister chan is available on friday', 'Mr. Chen is available on Friday.', true], ['it starts at 9 am', "It starts at nine a.m.", true], ['the meeting starts at ten', 'The meeting starts at two.', false], ['she work here', 'She works here every day.', false], ["i cannot come", "I can't come.", true], ['fulltime employees get a discount', 'Full-time employees get a discount.', true], ['he has 15 years of experience', 'He has 50 years of experience.', false]]) ok(await diff(a, r) === w, `書き取り「${a}」→ ${w ? '○' : '×'}`);
+  for (const [a, r, w] of [["I'm a student", 'I am a student.', true], ['two hundred and fifty dollars', '250 dollars', true], ['he go to school', 'He goes to school.', false]]) ok(await same(a, r) === w, `英作文「${a}」→ ${w ? '○' : '×'}`); await d.close();
+});
+
+test('進捗のリセット', async (b) => {
+  const c = cloud(); const d = await device(b, { cloud: c, saved: saved({}, { xp: 500 }) }), p = d.page; await p.waitForTimeout(150); await T(p, () => window.__T.openSettings()); await p.click('.danger'); await p.click('.danger'); await p.waitForTimeout(200); await reload(p, 300); ok(await T(p, () => window.__T.getP().xp) === 0, 'クラウドの古い記録で復活しない'); await d.close();
+});
+
+(async () => {
+  const b = await chromium.launch();
+  for (const [name, f] of tests) { if (only && !name.includes(only)) continue; console.log('■', name); try { await f(b); } catch (e) { bad++; console.log('  NG  途中で止まった：', e.message.split('\n').slice(0, 3).join(' / ')); } }
+  await b.close(); console.log(bad ? `\n${bad} 件の失敗（全${count}件）` : `\n全${count}件 OK`); process.exit(bad ? 1 : 0);
+})();

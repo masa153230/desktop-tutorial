@@ -27,6 +27,20 @@ for (const s of T.p7) for (const d of s.docs) if (!(d.body || d.lines)) fail('�
 const qids = [...T.p5, ...T.p2, ...T.p34, ...T.p7].map((q) => q.id); if (new Set(qids).size !== qids.length) fail('問題 id の重複');
 for (const g of T.grammar) if (!g.title || !g.body || !g.body.length || !g.tag) fail('文法レッスン ' + g.title);
 const tags = new Set(T.p5.map((q) => q.tag).filter(Boolean)); for (const g of T.grammar) if (!tags.has(g.tag)) fail('文法レッスンに対応する Part 5 がない ' + g.tag);
+// 同じ単語が綴り違いで2回出ていないか（名詞の résumé と動詞の resume のように、品詞が違うものは別の語）
+const flat = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''); const seen = new Map();
+for (const w of T.words) { const k = flat(w.id) + w.pos; if (seen.has(k)) fail(`単語の重複 ${seen.get(k)} と ${w.id}`); seen.set(k, w.id); }
+// ミニ模試：3回分とも同じ構成で、問題は練習とも他の回とも重ならない
+const used = new Set(); if (T.mock.length !== 3) fail('模試の回数 ' + T.mock.length);
+for (const [i, f] of T.mock.entries()) {
+  const get = (part) => f[part].map((id) => { const q = T[part].find((x) => x.id === id); if (!q) fail(`模試${i}: 無い問題 ${id}`); if (used.has(id)) fail(`模試${i}: 重複 ${id}`); used.add(id); return q; }).filter(Boolean);
+  const p2 = get('p2'), p34 = get('p34'), p5 = get('p5'), p7 = get('p7'), n = (l) => l.reduce((a, x) => a + x.qs.length, 0);
+  if (p2.length !== 10 || p34.length !== 2 || p5.length !== 15 || p7.length !== 2 || p2.length + n(p34) !== 16 || p5.length + n(p7) !== 22) fail(`模試${i}: 問題数`);
+  if (new Set(p34.map((x) => x.kind)).size !== 2) fail(`模試${i}: 会話と説明文が1つずつでない`);
+}
+// 模試の問題とそっくりな問題が練習に残っていないか（練習で答えを覚えてしまう）
+const bag = (x) => new Set(x.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter((w) => w.length > 2)), like = (a, b) => { const n = [...a].filter((x) => b.has(x)).length; return n / (a.size + b.size - n); };
+for (const [part, th] of [['p5', 0.55], ['p2', 0.6]]) { const l = T[part].map((q) => [q, bag(q.q)]); for (const [a, x] of l) if (used.has(a.id)) for (const [b, y] of l) if (a !== b && like(x, y) >= th) fail(`模試の ${a.id} とそっくり：${b.id}`); }
 const cats = {}; for (const q of T.p5) cats[q.cat] = (cats[q.cat] || 0) + 1;
 console.log('単語', T.words.length, bands, '/ Part5', T.p5.length, cats, '/ Part2', T.p2.length, '/ Part3・4', T.p34.length, 'セット', T.p34.reduce((a, s) => a + s.qs.length, 0), '問 / Part7', T.p7.length, '文書', T.p7.reduce((a, s) => a + s.qs.length, 0), '問 / 文法レッスン', T.grammar.length);
 console.log(bad ? `NG ${bad}件` : 'toeic data OK');

@@ -5,15 +5,17 @@
     if (k === 'chess') { const s = P.stats.chess || (P.stats.chess = {}); for (const l of [1, 2, 3, 4, 5]) s[l] = s[l] || { w: 0, d: 0, l: 0 }; return s; }
     return P.stats.mj || (P.stats.mj = { games: 0, ranks: [0, 0, 0, 0], agari: 0, houju: 0, hands: 0, best: null, pt: 0 });
   }
+  const playSet = (k, v) => { P.play = P.play || {}; P.play[k] = v; P.playAt = P.playAt || {}; P.playAt[k] = Date.now(); };
   function playCards() {
+    if (P.hide.ch && P.hide.mj) return null;
     const cs = statsOf('chess'); const ms = statsOf('mj');
     const lv = [1, 2, 3, 4, 5]; const w = lv.reduce((a, l) => a + cs[l].w, 0), all = lv.reduce((a, l) => a + cs[l].w + cs[l].d + cs[l].l, 0);
     const resume = P.play && P.play.chess;
     return h('div', { class: 'playcards' },
-      h('button', { class: 'pcard', style: `background:${cdeep('ch')}`, onclick: () => go({ name: 'chess' }) },
+      P.hide.ch ? null : h('button', { class: 'pcard', style: `background:${cdeep('ch')}`, onclick: () => go({ name: 'chess' }) },
         h('span', { class: 'big' }, '♞︎'), h('b', {}, 'チェス対局'),
         h('span', {}, resume ? `対局の途中（${CLEVELS[resume.level - 1].name}）` : all ? `${all}局 ${w}勝` : 'CPU 5段階・対局後に解析')),
-      h('button', { class: 'pcard', style: `background:${cdeep('mj')}`, onclick: () => go({ name: 'mjplay' }) },
+      P.hide.mj ? null : h('button', { class: 'pcard', style: `background:${cdeep('mj')}`, onclick: () => go({ name: 'mjplay' }) },
         h('span', { class: 'big mjbig' }, '中'), h('b', {}, '麻雀 CPU3人'),
         h('span', {}, P.play && P.play.mj ? `途中の対局（${P.play.mj.kyoku}）` : ms.games ? `${ms.games}戦 トップ${ms.ranks[0]}回` : '鳴き・槓・赤ドラありの本ルール')));
   }
@@ -136,8 +138,7 @@
     persistChess(); render();
   }
   function persistChess() {
-    P.play = P.play || {};
-    P.play.chess = CP.game && !CP.over ? { moves: CP.game.history(), color: CP.color, level: CP.level, clock: CP.clock ? { w: CP.clock.w, b: CP.clock.b, inc: CP.clock.inc, label: CP.clock.label } : null } : null;
+    playSet('chess', CP.game && !CP.over ? { moves: CP.game.history(), color: CP.color, level: CP.level, clock: CP.clock ? { w: CP.clock.w, b: CP.clock.b, inc: CP.clock.inc, label: CP.clock.label } : null } : null);
     save();
   }
   function tickClock() {
@@ -403,7 +404,7 @@
     root.append(sw('aka', '赤ドラあり', '5萬・5筒・5索に1枚ずつ'));
     root.append(sw('reveal', '相手の手牌を見る', '練習用。CPUの狙いや待ちが分かる'));
     const saved = P.play && P.play.mj;
-    if (saved) root.append(h('button', { class: 'cta', onclick: () => startMJ(saved) }, `続きから（${saved.kyoku}・${saved.honba}本場・あなた ${fmt(saved.scores[0])}点）`), h('button', { class: 'cta alt', onclick: () => { P.play.mj = null; save(); startMJ(); } }, '新しく始める'));
+    if (saved) root.append(h('button', { class: 'cta', onclick: () => startMJ(saved) }, `続きから（${saved.kyoku}・${saved.honba}本場・あなた ${fmt(saved.scores[0])}点）`), h('button', { class: 'cta alt', onclick: () => { playSet('mj', null); save(); startMJ(); } }, '新しく始める'));
     else root.append(h('button', { class: 'cta', onclick: () => startMJ() }, '対局をはじめる'));
     if (st.games) {
       const avg = (st.ranks.reduce((a, n, i) => a + n * (i + 1), 0) / st.games).toFixed(2);
@@ -430,7 +431,7 @@
       hooks: {
         emit: (ev, seat) => {
           if (MP.g !== g || ev === 'result') return;
-          if (ev === 'start') { P.play = P.play || {}; P.play.mj = Object.assign(g.snapshot(), { log: MP.log }); save(); }
+          if (ev === 'start') { playSet('mj', Object.assign(g.snapshot(), { log: MP.log })); save(); }
           let text = null;
           if (ev === 'discard') { const rv = g.players[seat].river[g.players[seat].river.length - 1]; if (rv && rv.riichi) { text = 'リーチ'; if (seat === 0 && MP.log) MP.log.riichi++; } if (seat !== 0) sfx('tile'); }
           if (ev === 'call') { const m = g.players[seat].melds[g.players[seat].melds.length - 1]; text = { chi: 'チー', pon: 'ポン', minkan: 'カン' }[m.kind]; sfx('tile'); if (seat === 0 && MP.log) MP.log.calls++; }
@@ -459,13 +460,13 @@
   }
   function quitMJ() {
     const g = MP.g; if (g) { g.aborted = true; const r = MP.ui.resolve; MP.ui = { kind: 'idle' }; if (r) r(null); }
-    MP.g = null; if (P.play) P.play.mj = null; save(); go({ name: 'home' });
+    MP.g = null; playSet('mj', null); save(); go({ name: 'home' });
   }
   function finishMJ(g, r) {
     const st = statsOf('mj'); const rank = r.rank.indexOf(0);
     st.games++; st.ranks[rank]++; st.agari += g.stats.agari[0]; st.houju += g.stats.houju[0]; st.hands += g.stats.hands; st.pt = Math.round(((st.pt || 0) + r.pts[0]) * 10) / 10;
     const xp = g.rules.length === 'single' ? [15, 10, 8, 6][rank] : g.rules.length === 'hanchan' ? [50, 35, 25, 15][rank] : [30, 20, 15, 10][rank];
-    r.xp = xp; awardXP(xp); if (P.play) P.play.mj = null; MP.review = MP.log; save();
+    r.xp = xp; awardXP(xp); playSet('mj', null); MP.review = MP.log; save();
   }
   // ---- 振り返り（麻雀）：自分の判断を記録して、終局後にまとめて見せる ----
   const newLog = () => ({ eff: 0, match: 0, misses: [], defTurns: 0, foldOK: 0, pushes: [], dealins: [], wins: [], riichi: 0, calls: 0 });

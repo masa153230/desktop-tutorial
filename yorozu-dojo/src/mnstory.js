@@ -37,7 +37,7 @@
   const fillName = (s) => (typeof s === 'string' ? s.replaceAll('{name}', mnProf().name).replaceAll('{cyr}', mnProf().cyr) : s);
   function setMnName(kana) {
     const cyr = kana2cyr(kana); if (!cyr) return false;
-    P.mnName = kana.trim(); P.mnCyr = cyr; P.mnNameAsked = 1; save(); return true;
+    P.mnName = kana.trim(); P.mnCyr = cyr; P.mnNameAsked = 1; saveSet(); return true;
   }
 
   // ---- 章 → モンゴル語コースの先頭のユニット ----
@@ -122,7 +122,7 @@
     const root = h('div', { class: 'wrap st-wrap', style: cvars('mn') },
       h('div', { class: 'st-scene' }, sceneCv, h('div', { class: 'st-place' }, placeB, placeS)), box);
     app.append(bar, root);
-    const next = () => { if (ST.phase !== 'lines') return; if (ST.i < ST.lines.length - 1) ST.i++; else ST.phase = 'end'; paint(); };
+    const next = () => { if (ST.phase !== 'lines') return; stopSpeech(); if (ST.i < ST.lines.length - 1) ST.i++; else ST.phase = 'end'; paint(); };
     function setPlace() {
       const cur = ST.phase === 'lines' ? ST.lines[ST.i] : null;
       const [a, b] = cur && STORY_PLACE[cur.scene] ? STORY_PLACE[cur.scene] : [ch.place, ch.placeMn];
@@ -138,9 +138,9 @@
         const ok = h('button', { class: 'cta' }, 'この名前で旅に出る');
         ok.onclick = () => { if (setMnName(inp.value)) { ST.phase = 'lines'; paint(); } else msg.textContent = 'ひらがなかカタカナで入れてください'; };
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok.click(); });
-        const later = h('button', { class: 'cta alt' }, 'あとで（「あなた」で進む）');
-        later.onclick = () => { P.mnNameAsked = 1; save(); ST.phase = 'lines'; paint(); };
-        box.append(h('div', { class: 'st-card' }, h('b', {}, 'あなたの名前を教えてください'), h('small', { class: 'note' }, 'キリル文字にして、物語と自己紹介の問題で使います（設定で変えられます）。'), inp, pv, msg, ok, later));
+        const pass = h('button', { class: 'cta alt' }, 'あとで（「あなた」で進む）');
+        pass.onclick = () => { P.mnNameAsked = 1; saveSet(); ST.phase = 'lines'; paint(); };
+        box.append(h('div', { class: 'st-card' }, h('b', {}, 'あなたの名前を教えてください'), h('small', { class: 'note' }, 'キリル文字にして、物語と自己紹介の問題で使います（設定で変えられます）。'), inp, pv, msg, ok, pass));
         setTimeout(() => inp.focus(), 60);
         return;
       }
@@ -159,7 +159,7 @@
           if (m) {
             const say = canSpeak('mn') ? h('button', { class: 'mini-say', 'aria-label': 'モンゴル語を聞く', onclick: (e) => { e.stopPropagation(); speak(m, false, 'mn'); if (ST.bust) ST.bust.until = performance.now() + 1600; } }, icon('speaker')) : null;
             dlg.append(h('div', { class: 'st-mn cyr', lang: 'mn' }, m, say));
-            if (P.autoplay && canSpeak('mn')) setTimeout(() => speak(m, false, 'mn'), 200);
+            if (P.autoplay && canSpeak('mn')) later(dlg, () => speak(m, false, 'mn'), 200);
           }
           if (j) dlg.append(h('p', { class: 'st-ja' }, j));
         }

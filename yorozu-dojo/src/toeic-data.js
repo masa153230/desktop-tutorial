@@ -68,7 +68,7 @@ staff|名|職員・スタッフ|Our *staff* will greet you at the entrance.|入�
 position|名|職・地位|The *position* requires three years of experience.|その職には3年の経験が必要だ。
 experience|名|経験|Do you have any sales *experience*?|営業の経験はありますか？
 interview|名|面接|I have a job *interview* tomorrow.|明日、就職の面接がある。
-resume|名|履歴書|Please send your *resume* by e-mail.|履歴書をメールで送ってください。
+résumé|名|履歴書|Please send your *résumé* by e-mail.|履歴書をメールで送ってください。
 salary|名|給料|The *salary* depends on experience.|給料は経験によって決まる。
 budget|名|予算|We are over *budget* this month.|今月は予算オーバーだ。
 cost|名|費用|The *cost* of materials has risen.|材料費が上がった。
@@ -438,7 +438,7 @@ notwithstanding|前|〜にもかかわらず|*Notwithstanding* the delay, the pr
 1|rel|This is the book ------- I told you about.|that;who;what;where|先行詞が物で、about の目的語が欠けている → that（which も可）。what は前に名詞を置けない。
 2|pos|The new policy will ------- affect small businesses.|significantly;significant;significance;signify|助動詞 will と動詞 affect の間は副詞。
 2|pos|We appreciate your ------- in this matter.|cooperation;cooperate;cooperative;cooperatively|所有格 your のあとは名詞。
-2|pos|Applicants should have strong ------- skills.|communication;communicate;communicative;communicated|名詞＋名詞の複合名詞 communication skills（伝える力）。
+2|pos|All visitors must complete a ------- form at the front desk.|registration;register;registered;registers|名詞＋名詞の複合名詞 registration form（受付用紙・登録用紙）。registered は「登録済みの」で、用紙を説明する語としては合わない。
 2|pos|The results were ------- better than expected.|considerably;considerable;consider;consideration|比較級 better を修飾するのは副詞。considerably better＝かなり良い。
 2|pos|Ms. Patel gave a very ------- presentation.|informative;inform;information;informatively|very＋形容詞＋名詞。informative＝有益な。
 2|pos|The factory has become more ------- since the upgrade.|productive;product;production;productively|become のあとは形容詞（補語）。more productive。
@@ -454,7 +454,7 @@ notwithstanding|前|〜にもかかわらず|*Notwithstanding* the delay, the pr
 2|verb|The proposal ------- now by the board.|is being reviewed;is reviewing;reviews;has reviewed|now＋「検討されている」→ 進行形の受動態 is being reviewed。
 2|verb|Neither the manager nor the employees ------- aware of the change.|were;was;is;has been|neither A nor B は B（the employees＝複数）に動詞を合わせる。
 2|prep|------- the heavy rain, the event was held as planned.|Despite;Although;Even though;Because|後ろが名詞句 → 前置詞 Despite。Although・Even though・Because は接続詞。
-2|prep|The office will be closed ------- the renovation.|during;while;for;since|後ろが名詞 the renovation → 前置詞 during。while は接続詞。
+2|prep|Please use the side entrance ------- the renovation of the lobby.|during;while;when;because|後ろが名詞のかたまり（the renovation of the lobby）→ 前置詞 during。while・when・because は接続詞で、後ろに主語＋動詞が必要。
 2|prep|Please contact us ------- you have any questions.|if;unless;whether;despite|「質問があれば連絡を」→ if。unless は「〜しない限り」。
 2|prep|You cannot enter the lab ------- you have a permit.|unless;if;because;so that|「許可証を持っていない限り入れない」→ unless。
 2|prep|The package should arrive ------- three business days.|within;among;between;along|「〜以内に」within＋期間。
@@ -495,7 +495,7 @@ notwithstanding|前|〜にもかかわらず|*Notwithstanding* the delay, the pr
 3|verb|The number of applicants ------- increased this year.|has;have;are;were|The number of〜（〜の数）は単数扱い。a number of〜（多くの〜）は複数扱い。
 3|verb|It is essential that every participant ------- the safety rules.|follow;follows;followed;will follow|essential・important that の節は動詞の原形。
 3|verb|The shipment is expected ------- by Thursday.|to arrive;arriving;arrive;arrived|be expected to do＝〜する見込みだ。
-3|verb|Ms. Brown had her assistant ------- the documents.|prepare;prepared;to prepare;preparing|have＋人＋動詞の原形＝人に〜してもらう。
+3|verb|Ms. Brown had her assistant ------- the documents.|prepare;prepares;prepared;to prepare|have＋人＋動詞の原形＝人に〜してもらう。had（過去）に引っぱられて prepared を選ばないこと。
 3|verb|Having ------- the report, Mr. Lee sent it to his manager.|completed;complete;completing;to complete|Having＋過去分詞（完了の分詞構文）＝〜し終えてから。
 3|prep|The event will proceed as planned ------- the weather.|regardless of;in spite;even if;whereas|後ろが名詞 → 前置詞句 regardless of（〜に関係なく）。in spite は of が必要。even if・whereas は接続詞。
 3|prep|------- the merger, the company will be renamed.|Following;Followed;To follow;Follow|following＝〜の後に（前置詞として使う）。Following the merger＝合併後に。
@@ -817,6 +817,12 @@ notwithstanding|前|〜にもかかわらず|*Notwithstanding* the delay, the pr
     X.P7.forEach((o, i) => p7.push({ id: 'p7.x' + i, lv: lv3(o.lv), label: o.title, docs: [{ kind: kindOf(o.title), title: '', body: o.text, pre: true }], ja: '', qs: o.qs.map((q) => ({ q: q.q, choices: firstOf(q.c, q.a) })), ex: exOf(o.qs) }));
     grammar = X.LESSONS.map((g) => Object.assign({}, g, { cat: TAGCAT[g.tag] || null }));
   }
-  return { words, p5, p2, p34, p7, grammar };
+  // ---- ミニ模試：練習には出さない専用の問題。3回分とも同じ構成（Part 2＝10問、会話と説明文を1つずつ、Part 5＝15問、文書2つ） ----
+  const mock = [
+    { p2: 'p2.2 p2.7 x2.15 p2.22 p2.24 x2.30 x2.34 p2.35 p2.45 x2.39', p34: 'p34.c3 p34.t2', p5: 'p5.0 p5.3 p5.7 p5.12 p5.17 p5.26 p5.34 p5.49 p5.55 p5.57 p5.72 p5.78 p5.87 p5.99 p5.107', p7: 'p7.r4 p7.x6' },
+    { p2: 'p2.6 p2.13 x2.11 p2.23 p2.28 p2.29 x2.31 p2.42 p2.46 x2.36', p34: 'p34.c5 p34.t3', p5: 'p5.2 p5.5 p5.9 p5.13 p5.22 p5.29 p5.37 p5.46 p5.60 p5.65 p5.76 p5.80 p5.90 p5.94 p5.101', p7: 'p7.r5 p7.r8' },
+    { p2: 'p2.10 p2.14 x2.5 p2.27 p2.30 x2.24 x2.33 p2.39 p2.43 x2.42', p34: 'p34.x5 p34.x4', p5: 'p5.4 p5.6 p5.10 p5.14 p5.24 p5.31 p5.39 p5.47 p5.51 p5.63 p5.77 p5.83 p5.93 p5.96 p5.104', p7: 'p7.x2 p7.r10' },
+  ].map((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.split(' ')])));
+  return { words, p5, p2, p34, p7, grammar, mock };
 })();
 if (typeof module !== 'undefined') module.exports = TOEIC_DATA;

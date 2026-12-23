@@ -383,7 +383,6 @@ supervisor|n|上司、監督者|ask your supervisor
 candidate|n|候補者|a job candidate
 applicant|n|応募者|qualified applicants
 position|n|職、地位、位置|apply for a position
-résumé|n|履歴書|submit a résumé
 reference|n|参照、推薦状|a letter of reference
 workshop|n|研修会、講習会|attend a workshop
 conference|n|会議、協議会|an international conference
@@ -413,7 +412,6 @@ lease|n|賃貸借契約|sign a lease
 renovation|n|改装|closed for renovation
 construction|n|建設、工事|under construction
 maintenance|n|保守、整備|routine maintenance
-directions|n|道順、指示|give directions
 instructions|n|説明書、使用法|follow the instructions
 permission|n|許可|ask for permission
 policy|n|方針、規定|a refund policy
@@ -499,7 +497,6 @@ collaborate|v|協力する、共同で取り組む|collaborate with partners
 comply|v|（規則に）従う|comply with regulations
 delegate|v|（権限・仕事を）任せる|delegate tasks
 demonstrate|v|実演する、示す|demonstrate a product
-dispose|v|処分する（of と共に）|dispose of waste
 distribute|v|配布する、流通させる|distribute flyers
 enhance|v|高める、向上させる|enhance quality
 enroll|v|入学する、登録する|enroll in a course
@@ -536,7 +533,6 @@ reschedule|v|予定を変更する|reschedule the appointment
 specialize|v|専門にする|specialize in tax law
 supervise|v|監督する|supervise the staff
 acquisition|n|買収、取得|a corporate acquisition
-amenity|n|（ホテルなどの）設備、アメニティ|hotel amenities
 attendance|n|出席（者数）|attendance at the event
 capacity|n|収容能力、容量|seating capacity
 compensation|n|報酬、補償|a compensation package
@@ -545,7 +541,6 @@ contractor|n|請負業者|a building contractor
 coverage|n|報道、（保険の）補償範囲|insurance coverage
 credentials|n|資格証明、経歴|professional credentials
 demand|n|需要|high demand
-dimensions|n|寸法|the dimensions of the room
 expertise|n|専門知識|technical expertise
 initiative|n|新たな取り組み、主導権|a new initiative
 installment|n|分割払い（の1回分）|pay in installments
@@ -616,7 +611,6 @@ as long as|c|〜する限り、〜しさえすれば|as long as you need
 once|c|いったん〜すると|once you arrive
 `;
 VOCAB[5] = `
-adhere|v|（規則に）従う、固執する|adhere to the guidelines
 alleviate|v|和らげる、軽減する|alleviate traffic congestion
 amend|v|修正する|amend the contract
 ascertain|v|確かめる|ascertain the cause
@@ -780,8 +774,6 @@ inclement|a|（天候が）荒れた|inclement weather
 lenient|a|寛大な、甘い|a lenient policy
 prudent|a|慎重な、賢明な|a prudent decision
 judicious|a|賢明な、思慮深い|judicious use of funds
-contingent|a|（〜を）条件とする、次第である|contingent on approval
-commensurate|a|相応の、釣り合った|salary commensurate with experience
 amenable|a|受け入れる用意がある、従順な|amenable to changes
 ample|a|十分な、たっぷりの|ample parking
 arbitrary|a|任意の、独断的な|an arbitrary decision

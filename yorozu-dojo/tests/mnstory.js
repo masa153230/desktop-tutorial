@@ -25,6 +25,11 @@ for (const [ci, ch] of S.CHAPTERS.entries()) {
   }
   if (!ch.tip || ch.tip.length !== 2 || !ch.reward || ch.reward.length !== 2) fail(`${ch.id}: ポイント・ごほうび`);
 }
+// 同じ言葉の読みが、コースと物語で食い違っていないか
+const course = require('../src/content.js'), read = new Map(); const mnc = (course.courses || course.CONTENT.courses).find((c) => c.id === 'mn');
+const note = (t, rom, kana, where) => { const k = t.toLowerCase().replace(/[.?!,]/g, '').trim(), v = `${rom}/${kana}`; if (read.has(k) && read.get(k)[0] !== v) fail(`読みの食い違い ${t}: ${read.get(k).join(' ')} と ${v} ${where}`); else read.set(k, [v, where]); };
+for (const u of mnc.units) if (!u.letters) for (const it of u.items || []) if (it[2] && it[3]) note(it[0], it[2], it[3], u.id);
+for (const ch of S.CHAPTERS) if (ch.kind !== 'letter') for (const it of ch.items) note(it.mn, it.rom, it.kana, ch.id);
 console.log(`章 ${S.CHAPTERS.length}・項目 ${items}・受け答え ${replies}`);
 console.log(bad ? `NG ${bad}件` : 'mn story OK');
 process.exit(bad ? 1 : 0);
