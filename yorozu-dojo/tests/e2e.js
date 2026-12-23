@@ -1,6 +1,6 @@
 // ブラウザで通しの動作を確かめる：node e2e.js [名前の一部]
 // 途中保存・今日の5分・実力チェック・正答率・復習の量・模試・2台の端末・音声の停止・書き取りの採点
-const { chromium, device, cloud, answer, finish, reload } = require('./browser.js');
+const { chromium, device, cloud, answer, finish, reload, heard } = require('./browser.js');
 const only = process.argv[2] || ''; let bad = 0, count = 0;
 const ok = (cond, name, more = '') => { count++; if (!cond) bad++; console.log(cond ? '  ok ' : '  NG ', name, cond ? '' : more); };
 const T = (page, f, arg) => page.evaluate(f, arg);
@@ -163,6 +163,74 @@ test('音声：抜けたら止まる・勝手に鳴らない', async (b) => {
   await p.click('.tplay'); await p.waitForTimeout(60); await p.click('.lbar .icon-btn'); await p.waitForTimeout(60); ok(!(await playing()), '× で抜けると止まる');
   await T(p, () => window.__T.startPart('p2', { n: 3 })); await p.waitForTimeout(400); ok(await playing(), 'Part 2 は自動で流れる'); await answer(p); await p.waitForTimeout(60); const n0 = await T(p, () => window.__spoken.length); ok(!(await playing()), '次の問題に進むと、前の音は止まる'); await p.click('.lbar .icon-btn'); await p.waitForTimeout(500); ok(await T(p, () => window.__spoken.length) === n0 && !(await playing()), '画面を出たあとで鳴り出さない');
   await T(p, () => window.__T.startMock()); await p.waitForTimeout(60); if (!(await playing())) await p.waitForTimeout(400); ok(/再生中/.test(await p.textContent('.tplay')), '模試は1回だけ流れる'); await d.close();
+});
+
+// ここから録音。noVoice は、録音のほかに声がないスマホの代わり
+const until = async (page, f, arg, ms = 8000) => { await page.waitForFunction(f, arg, { timeout: ms }).catch(() => {}); };
+const texts = (l) => l.flatMap((x) => x.clips.map((c) => c.text));
+const sounded = (p) => until(p, () => window.__plays.some((x) => !x.blob || x.blob.size > 1000)); // はじめのひと押しで鳴らす無音は数えない
+const idle = (p) => sounded(p).then(() => until(p, () => !document.querySelector('.tplay.on')));
+test('録音：ひと押しで始めて、そのまま自動で鳴る', async (b) => {
+  const d = await device(b, { saved: saved(), clips: true, noVoice: true }), p = d.page; ok(await T(p, () => window.__T.canSpeak()), '端末に声がなくても、音声ありの画面になる');
+  await p.click('.five .cta'); const w = await p.textContent('.wcard .ww'); await sounded(p); let h = await heard(p);
+  ok(h.length === 1 && texts(h).join() === w && !(await T(p, () => window.__blocked)), '「今日の5分」を押しただけで、最初の単語が鳴る', JSON.stringify([w, h]));
+  await p.click('.wcard .mini-say'); await sounded(p); h = await heard(p); ok(texts(h).join() === (await p.textContent('.wcard .wex')).trim(), '例文のボタンで、その例文が鳴る', JSON.stringify(h)); await d.close();
+  const e = await device(b, { saved: saved(), clips: true, tts: 60 }), q = e.page; await q.click('.five .cta'); await sounded(q); ok(texts(await heard(q)).length === 1 && await T(q, () => window.__spoken.length) === 0, 'Claude の声がある環境でも、録音を先に使う');
+  await q.click('.lbar .icon-btn'); await T(q, () => window.__T.openSettings()); ok(/いまの音：録音/.test(await q.textContent('.sheet')), '設定に、いまの音の種類が出る'); ok(!d.errs.length && !e.errs.length, 'エラーなし', d.errs.concat(e.errs).join(' / ')); await e.close();
+});
+
+test('録音：Part 2・会話・書き取り・模試', async (b) => {
+  const d = await device(b, { saved: saved({ rate: 0.9 }), hash: '#toeic', clips: true, noVoice: true }), p = d.page; const tile = p.locator('.ptile', { hasText: 'Part 2' }); if (!(await tile.isVisible())) await p.locator('.fold', { has: tile }).locator('summary').first().click(); await tile.click(); await idle(p); let q = await T(p, () => window.__T.getL().queue[0]), h = (await heard(p)).pop();
+  ok(q.t === 'p2' && !(await T(p, () => window.__blocked)), 'TOEIC のページから始めても、押したのは1回だけで流れる');
+  ok(h && texts([h]).join('|') === [q.qtext, 'A', q.choices[0], 'B', q.choices[1], 'C', q.choices[2]].join('|'), '問い → A → B → C が、画面の順番どおりに流れる', JSON.stringify([q.qtext, q.choices, h]));
+  ok(h && h.clips.every((c) => c.packs.includes(q._q)) && Math.abs(h.rate - 0.9) < 0.001, 'その問題の録音だけを、設定した速さで使う', JSON.stringify(h)); ok(/もう一度/.test(await p.textContent('.tplay')), '終わると「もう一度」になる');
+  await answer(p); await sounded(p); ok((await heard(p)).length === 1, '2問目からは、押さなくても流れる');
+  await p.click('.lbar .icon-btn'); await p.waitForTimeout(100); ok(await T(p, () => window.__audio.paused), '× で抜けると止まる'); await T(p, () => { window.__plays.length = 0; });
+  await T(p, () => window.__T.startPart('p34', { n: 1 })); await p.click('.tplay'); await idle(p); q = await T(p, () => window.__T.getL().queue[0].set); h = (await heard(p)).pop(); ok(h && texts([h]).join('|') === q.lines.map((l) => l[1]).join('|') && h.clips.every((c) => c.packs.includes(q.id)), 'Part 3・4 は、せりふの順に流れる', JSON.stringify([q.id, h]));
+  await p.click('.lbar .icon-btn'); await T(p, () => window.__T.startDict(false)); await sounded(p); const t = await T(p, () => window.__T.getL().queue[0].text); h = await heard(p); await p.click('.listen-big .slow'); await sounded(p); const s = await heard(p); ok(texts(h).join() === t && texts(s).join() === t && s[0].rate === 0.75, '書き取りは自動で流れ、「ゆっくり」は遅くなる', JSON.stringify([t, h, s]));
+  await p.click('.lbar .icon-btn'); await T(p, () => window.__T.startMock()); await idle(p); ok(await p.locator('.tplay[disabled]').count() === 1 && /1回だけ/.test(await p.textContent('.tplay')) && (await heard(p)).length === 1, '模試は1回だけ流れて、押せなくなる'); ok(await T(p, () => window.__T.getL().mock.mute) === 0, '模試は音ありの点として扱う'); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('録音：読めないとき・鳴らせないとき', async (b) => {
+  let d = await device(b, { saved: saved(), hash: '#toeic', clips: /./, noVoice: true }), p = d.page; await until(p, () => !window.__T.canSpeak()); await T(p, () => window.__T.startPart('p2', { n: 1 })); ok(!(await p.locator('.tplay').count()) && /音声が出ない/.test(await p.textContent('.lesson')), 'どのファイルも読めなければ、鳴らないボタンを出さず、文字で出す'); await d.close();
+  d = await device(b, { saved: saved(), hash: '#toeic', clips: /audio\/[px]/, noVoice: true }); p = d.page; await T(p, () => window.__T.startPart('p2', { n: 1 })); ok(!(await p.locator('.lesson .script').count()), 'はじめは文字を見せない'); await until(p, () => /再生|もう一度/.test(document.querySelector('.tplay').textContent)); await p.click('.tplay'); await p.locator('.lesson .subtle', { hasText: '文字で読む' }).click(); ok(await p.locator('.lesson .script').count() === 1 && await p.locator('.abc .choice').count() === 3, '1つだけ読めないときは、「文字で読む」が出て先へ進める');
+  await p.click('.lbar .icon-btn'); await T(p, () => window.__T.startMock()); await p.click('.tplay'); await p.waitForTimeout(150); ok(!(await p.locator('.tplay[disabled]').count()), '模試で鳴らなかったら、再生ずみにしない'); await p.locator('.lesson .subtle', { hasText: '文字で読む' }).click(); ok(await T(p, () => window.__T.getL().mock.mute) === 1, '模試で文字を読んだら、音なしの点として扱う'); await d.close();
+  d = await device(b, { saved: saved(), hash: '#toeic', clips: true, noVoice: true }); p = d.page; await T(p, () => window.__T.startPart('p2', { n: 1 })); await until(p, () => window.__blocked > 1); await p.waitForTimeout(100); ok(!(await p.locator('.lesson .subtle', { hasText: '文字で読む' }).count()) && (await p.textContent('.tplay')) === '再生', '自動再生を端末に止められただけなら、故障あつかいにせず「再生」を待つ'); await p.click('.tplay'); await sounded(p); ok((await heard(p)).length === 1, '押せば鳴る'); await d.close();
+  d = await device(b, { saved: saved(), hash: '#toeic', clips: true, noVoice: true, noBlob: true }); p = d.page; await T(p, () => window.__T.startPart('p2', { n: 1 })); await p.click('.tplay'); await idle(p); const h = await heard(p); ok(h.length === 1 && h[0].data && h[0].clips.length === 7, 'blob: を鳴らせない環境では、別の渡し方でもう一度ためす', JSON.stringify(h)); await d.close();
+  let down = true; d = await device(b, { saved: saved(), clips: { test: () => down }, noVoice: true }); p = d.page; await until(p, () => !window.__T.canSpeak()); const off = await T(p, () => window.__T.canSpeak()); down = false; await until(p, () => window.__T.canSpeak()); ok(!off && await T(p, () => window.__T.canSpeak()), '電波が戻れば、音ありに戻る'); await d.close();
+});
+
+test('録音：待たせるとき・だめなときは、黙っていない', async (b) => {
+  let down = true; const d = await device(b, { saved: saved(), clips: { test: (f) => down && /audio\/[we]\d/.test(f) }, noVoice: true }), p = d.page; const toast = p.locator('.toast'); await p.click('.five .cta');
+  await until(p, () => document.querySelector('.toast')); ok(await toast.count() === 1 && /電波/.test(await toast.textContent()), '単語の録音を読めないと、理由を短く出す'); await until(p, () => !document.querySelector('.toast')); ok(!(await toast.count()), '数秒で消える');
+  await p.click('.wcard .say'); await until(p, () => document.querySelector('.toast')); ok(await toast.count() === 1, '押すたびに知らせる'); down = false; await T(p, () => { window.__plays.length = 0; }); await p.click('.wcard .say'); await sounded(p); ok(texts(await heard(p)).join() === await p.textContent('.wcard .ww'), '電波が戻れば、押し直すだけで鳴る');
+  await p.route(/audio\/e\d/, async (r) => { await new Promise((f) => { setTimeout(f, 900); }); await r.fallback(); }); await p.click('.wcard .mini-say'); await until(p, () => document.body.classList.contains('sound-wait')); ok(await T(p, () => getComputedStyle(document.querySelector('.wcard .mini-say')).opacity) === '0.45', '読み込みを待つあいだは、ボタンを薄くする'); await sounded(p); ok(!(await T(p, () => document.body.classList.contains('sound-wait'))) && (await heard(p)).length === 1, '読み込めたら、そのまま鳴る'); await d.close();
+});
+
+test('録音：録音のない問題', async (b) => {
+  let d, p; const ai = { id: 'ai34.x', lv: 1, kind: 'conv', title: 'AI作成の会話', lines: [['M', 'This line has no recording.'], ['W', 'Neither does this one.']], ja: '訳', qs: [{ q: 'Who?', choices: ['a', 'b', 'c', 'd'] }], ex: '', ai: true };
+  const play = (p2) => T(p2, (s) => { const t = window.__T; t.openLesson([t.setEx(s, 'p34')], { title: 'AI' }); }, ai);
+  d = await device(b, { saved: saved(), hash: '#toeic', clips: true, noVoice: true }); await play(d.page); ok(!(await d.page.locator('.tplay').count()) && await d.page.locator('.lesson .script').count() === 1, 'Claude が作った問題は録音がないので、声がなければ文字で出す'); await d.close();
+  d = await device(b, { saved: saved(), hash: '#toeic', clips: true, tts: 30 }); await play(d.page); await d.page.click('.tplay'); await d.page.waitForTimeout(200); ok(await T(d.page, () => window.__spoken.length) === 1 && !(await heard(d.page)).length, '声があれば、Claude の声で読む'); await d.close();
+  d = await device(b, { saved: saved(), hash: '#toeic', clips: true, deadVoice: true }); p = d.page; await play(p); await p.click('.tplay'); await until(p, () => !document.querySelector('.tplay.on')); ok(await T(p, () => window.__asked) === 2 && await p.locator('.lesson .subtle', { hasText: '文字で読む' }).count() === 1, '端末の声が黙ったままなら、4秒で見切って「文字で読む」を出す'); await p.click('.lbar .icon-btn'); await play(p); ok(!(await p.locator('.tplay').count()) && await p.locator('.lesson .script').count() === 1 && await T(p, () => window.__T.canSpeak()), '次からは、はじめから文字で出す（録音のある問題は音のまま）'); await d.close();
+});
+
+test('録音：アプリが読む文に抜けがない', async (b) => {
+  const d = await device(b, { saved: saved(), hash: '#toeic', clips: true, noVoice: true }), p = d.page;
+  const r = await T(p, () => {
+    const t = window.__T, miss = new Set(); let n = 0; t.Speech.dict = {}; // 発話の問題も作らせる
+    const see = (e) => { if (!e) return; for (const l of t.soundsOf(e)) { n++; if (!t.clipHas([l])) miss.add(l.text); } };
+    const en = t.COURSES.find((c) => c.id === 'en');
+    for (let k = 0; k < 6; k++) {
+      for (const u of en.units) for (const l of t.lessonsOf(en, u)) if (!l.story) (t.buildLesson(en, u, l) || []).forEach(see);
+      t.srsLesson(en, en.units.flatMap((u) => (u.items || []).map((_, i) => `en.${u.id}.${i}`))).forEach(see);
+    }
+    for (const w of t.TD.words) ['card', 'listen', 'm2w', 'cloze', 'w2m'].forEach((k) => see(t.wordEx(w, k)));
+    t.TD.p2.forEach((q) => see(t.p2Ex(q))); t.TD.p34.forEach((s) => see(t.setEx(s, 'p34'))); const dp = t.dictPool(); [...dp.words, ...dp.talk].forEach((x) => see({ t: 'dict', text: x.text }));
+    for (const g of t.TD.grammar) for (const [x] of g.ex || []) { n++; if (!t.clipHas([{ text: x }])) miss.add(x); }
+    return { n, miss: [...miss] };
+  });
+  ok(r.n > 5000 && !r.miss.length, `単語・コース・TOEIC の全部（のべ${r.n}文）に録音がある`, JSON.stringify(r.miss.slice(0, 8))); await d.close();
 });
 
 test('文法レッスンが勝手に閉じない・START が読める', async (b) => {

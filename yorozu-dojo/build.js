@@ -2,12 +2,12 @@
 const fs = require('fs');
 const p = (f) => fs.readFileSync(__dirname + '/src/' + f, 'utf8');
 const put = (s, mark, f) => { if (!s.includes(mark)) throw new Error('目印がない: ' + mark); return s.replace(mark, () => p(f)); };
-const app = [['  /*__PLAY__*/', 'play.js'], ['  /*__TOEIC__*/', 'toeic.js'], ['  /*__MNSTORY__*/', 'mnstory.js']].reduce((s, [mark, f]) => put(s, mark, f), p('app.js'));
+const app = [['  /*__CLIPS__*/', 'clips.js'], ['  /*__PLAY__*/', 'play.js'], ['  /*__TOEIC__*/', 'toeic.js'], ['  /*__MNSTORY__*/', 'mnstory.js']].reduce((s, [mark, f]) => put(s, mark, f), p('app.js'));
 const wrap = (name, files, names) => `const ${name} = (() => {\n${files.map(p).join('\n')}\nreturn { ${names} };\n})();`;
 const scripts = [
   wrap('TOEIC_EXTRA', ['toeic-extra/vocab.js', 'toeic-extra/drills.js'], 'VOCAB, LESSONS, P5, P2, P34, P7'),
   wrap('MN_STORY', ['mn-story/data.js'], 'PEOPLE, LETTER, CHAPTERS, PROLOGUE, PRAISE') + '\n' + wrap('MN_ART', ['mn-story/art.js'], 'drawScene, drawBust, drawCount'),
-  ...['content.js', 'toeic-data.js', 'mahjong.js', 'mjgame.js', 'chessai.js', 'board3d.js', 'mj3d.js'].map(p),
+  ...['audio-index.js', 'content.js', 'toeic-data.js', 'mahjong.js', 'mjgame.js', 'chessai.js', 'board3d.js', 'mj3d.js'].map(p),
   app,
 ];
 for (const s of scripts) if (s.includes('</script')) throw new Error('スクリプトの中に </script がある');

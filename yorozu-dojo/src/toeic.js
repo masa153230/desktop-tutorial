@@ -88,19 +88,25 @@
       try {
         speechSynthesis.cancel();
         const vs = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
-        let left = lines.length;
+        let left = lines.length, begun = false, bad = false; const turn = ++Speech.turn;
+        const fin = (ok) => { clearTimeout(dead); res(ok); };
+        // 機能があるふりをして、何も鳴らさない環境がある。4秒たっても始まらなければ、声なしとして扱う
+        const dead = setTimeout(() => { if (begun) return; if (turn === Speech.turn) { Speech.web = false; try { speechSynthesis.cancel(); } catch { /* なし */ } } res(false); }, 4000);
         for (const ln of lines) {
           const u = new SpeechSynthesisUtterance(ln.text); u.lang = 'en-US';
           const v = vs.length ? vs[Math.max(0, VOICES.indexOf(ln.voice)) % vs.length] : null;
           if (v) { u.voice = v; u.lang = v.lang; }
           u.rate = 0.95 * rate;
-          u.onend = u.onerror = () => { if (--left === 0) res(true); };
+          u.onstart = () => { begun = true; };
+          u.onend = () => { if (--left === 0) fin(!bad); };
+          u.onerror = () => { bad = true; if (--left === 0) fin(false); };
           speechSynthesis.speak(u);
         }
       } catch { res(false); }
     });
   }
   async function sayLines(lines, rate = TS().rate) {
+    if (clipHas(lines)) { const r = await clipPlay(lines, rate); if (r !== null) return r; if (!liveVoice()) { noSound(); return false; } } else clipStop();
     if (Speech.off) return false;
     if (Speech.tts) {
       try { await Speech.tts.speak(lines.map((l) => ({ text: l.text, voice: l.voice, rate, language: 'en' }))); return true; }
@@ -113,18 +119,21 @@
     }
     return webLines(lines, rate);
   }
-  // 再生中にもう一度押すと止まる。once（模試）は本番と同じで1回しか流れない
-  function playBtn(lines, once) {
+  // Part 2 は問いと3つの答え、Part 3・4 は会話のせりふ。id は録音の束、clip は切り出す文、gap は前の間（ミリ秒）
+  const p2Lines = (ex) => [{ text: ex.qtext, voice: ex.voices[0], id: ex._q }, ...ex.choices.map((c, i) => ({ text: 'ABC'[i] + '. ' + c, voice: ex.voices[1], id: ex._q, clip: ['ABC'[i], c], gap: i ? 700 : 900 }))];
+  const setLines = (s) => s.lines.map(([sp, text]) => ({ text, voice: VOICE_OF[sp] || 'buttery', id: s.id }));
+  // 再生中にもう一度押すと止まる。once（模試）は本番と同じで1回しか流れない。鳴らなかったときは failed を呼ぶ
+  function playBtn(lines, once, failed) {
     let plays = 0, heard = false, run = 0; const label = h('span', {}, '再生');
     const b = h('button', { class: 'tplay' }, icon('speaker'), label);
-    const idle = () => { run++; b.classList.remove('on'); label.textContent = once && heard ? '再生ずみ（1回だけ）' : 'もう一度'; b.disabled = !!once && heard; };
+    const idle = () => { run++; b.classList.remove('on'); label.textContent = once && heard ? '再生ずみ（1回だけ）' : plays ? 'もう一度' : '再生'; b.disabled = !!once && heard; };
     b.addEventListener('halt', idle); // stopSpeech() から届く
-    const play = async () => {
+    const play = async (pressed) => {
       const my = ++run; plays++; b.classList.add('on'); label.textContent = once ? '再生中…' : '止める';
       const ok = await sayLines(lines); if (my !== run) return;
-      heard = heard || ok; idle();
+      heard = heard || ok; if (!ok) { plays--; if (failed && (pressed || !Clips.held)) failed(); } idle();
     };
-    b.onclick = () => { if (!b.classList.contains('on')) play(); else if (!once) stopSpeech(); };
+    b.onclick = () => { if (!b.classList.contains('on')) play(true); else if (!once) stopSpeech(); };
     return { el: b, auto: () => { if (!run) play(); }, plays: () => plays };
   }
 
@@ -315,6 +324,7 @@
   }
   // 新しい端末では、クラウドの記録を読み終えるまで少しだけ待ってから問題を作る
   async function whenSynced(btn, fn) {
+    clipOpen();
     if (Sync.state === 'pending') { btn.disabled = true; btn.textContent = '読み込み中…'; await Promise.race([syncDone, new Promise((r) => { setTimeout(r, 2500); })]); }
     fn();
   }
@@ -375,12 +385,22 @@
     return { ctaLabel: '次へ（あとで問題に出る）', noSkip: true, alt: ['もう知ってる', () => knowWord(w)], check: () => ({ ok: true, neutral: true, instant: true }) };
   }
   function scriptEl(rows) { return h('div', { class: 'script' }, ...rows); }
+  // 再生ボタン。鳴らせなかったときだけ「文字で読む」を出す（いつも出すと、つい読んでしまう）
+  function playRow(lines, script, note) {
+    const row = h('div', { class: 'tplay-row' }); const box = h('div', {}, row);
+    const pb = playBtn(lines, !!L.mock, () => {
+      if (box.children.length > 1) return;
+      const b = h('button', { class: 'subtle', style: 'display:block;margin:-6px auto 14px' }, '音が出ない？ 文字で読む');
+      b.onclick = () => { stopSpeech(); if (L.mock) L.mock.mute = 1; box.replaceChildren(script()); };
+      box.append(b);
+    });
+    row.append(pb.el, note || ''); return { box, pb };
+  }
   function rP2(ex, ctx, host) {
-    const audio = canSpeak();
-    const lines = [{ text: ex.qtext, voice: ex.voices[0] }, ...ex.choices.map((c, i) => ({ text: 'ABC'[i] + '. ' + c, voice: ex.voices[1] }))];
-    const pb = playBtn(lines, !!L.mock);
-    if (audio) { host.append(h('div', { class: 'tplay-row' }, pb.el)); if (P.autoplay) later(pb.el, pb.auto, 300); }
-    else host.append(h('div', { class: 'tnote' }, 'この環境では音声が出ないので、文字で読んで答えます（耳の練習にはなりません）。'), scriptEl([h('div', { class: 'sc-q en' }, ex.qtext), ...ex.choices.map((c, i) => h('div', { class: 'sc-a en' }, `(${'ABC'[i]}) ${c}`))]));
+    const lines = p2Lines(ex); const script = () => scriptEl([h('div', { class: 'sc-q en' }, ex.qtext), ...ex.choices.map((c, i) => h('div', { class: 'sc-a en' }, `(${'ABC'[i]}) ${c}`))]);
+    const { box, pb } = playRow(lines, script);
+    if (canSay(lines)) { host.append(box); if (P.autoplay) later(pb.el, pb.auto, 300); }
+    else host.append(h('div', { class: 'tnote' }, 'この環境では音声が出ないので、文字で読んで答えます（耳の練習にはなりません）。'), script());
     host.append(h('p', { class: 'mark en' }, 'Mark your answer.'));
     const row = h('div', { class: 'abc' }); let sel = -1, locked = false;
     ['A', 'B', 'C'].forEach((x, i) => row.append(h('button', { class: 'choice', onclick: () => { if (locked) return; sel = i; [...row.children].forEach((b, j) => b.classList.toggle('sel', j === i)); ctx.ready(true); } }, x)));
@@ -407,8 +427,9 @@
   function rSet(ex, ctx, host) {
     const s = ex.set; const isL = ex.part === 'p34'; const t0 = Date.now(); let pb = null;
     const transcript = () => scriptEl([h('div', { class: 'sc-h' }, 'スクリプト'), ...s.lines.map(([sp, text]) => h('div', { class: 'sc-l en' }, h('b', {}, sp === 'N' ? '' : (sp === 'W2' ? 'W2' : sp) + ': '), text))]);
+    const audio = isL && canSay(setLines(s));
     if (isL) {
-      if (canSpeak()) { pb = playBtn(s.lines.map(([sp, text]) => ({ text, voice: VOICE_OF[sp] || 'buttery' })), !!L.mock); host.append(h('div', { class: 'tplay-row' }, pb.el, h('span', { class: 'tnote' }, L.mock ? '流れるのは1回だけ。先に設問を読んでから' : '本番では1回しか流れません'))); }
+      if (audio) { const r = playRow(setLines(s), transcript, h('span', { class: 'tnote' }, L.mock ? '流れるのは1回だけ。先に設問を読んでから' : '本番では1回しか流れません')); pb = r.pb; host.append(r.box); }
       else host.append(h('div', { class: 'tnote' }, 'この環境では音声が出ないので、スクリプトを読んで答えます。'), transcript());
     } else host.append(h('div', { class: 'docs' }, ...s.docs.map(docEl)));
     const sel = s.qs.map(() => -1); let locked = false; const lists = [];
@@ -429,7 +450,7 @@
       if (!ex._tries) TS().last[s.id] = right === s.qs.length ? nowMin() : -nowMin();
       const secs = Math.round((Date.now() - t0) / 1000);
       const box = h('div', { class: 'review-box' });
-      if (isL && canSpeak()) box.append(transcript());
+      if (audio) box.append(transcript());
       if (s.ja) box.append(h('details', { class: 'tip', open: true }, h('summary', {}, isL && s.lines.length && s.ja.length < 80 ? '内容' : '日本語訳'), h('p', {}, s.ja)));
       if (!s.ja || (isL && s.ja.length < 80)) box.append(explainEl('ja:' + s.id, '全文の日本語訳（Claude）', () => `次の英文${isL ? '（TOEIC Part 3/4 の音声スクリプト）' : '（TOEIC Part 7 の文書）'}を、自然な日本語に全文訳してください。訳だけを書き、解説や書式記号（**や#）は付けないこと。\n\n${isL ? s.lines.map(([sp, t]) => (sp === 'N' ? '' : sp + ': ') + t).join('\n') : s.docs.map((d) => d.body || (d.lines || []).map((l) => l.join(' ')).join('\n')).join('\n\n')}`));
       box.append(h('div', { class: 'sx pre' }, s.ex));
@@ -460,11 +481,11 @@
     return { raw, marks, n: b.filter((x) => !x.nm).length, right: b.filter((x, q) => !x.nm && hit.has(q)).length };
   }
   function rDict(ex, ctx, host) {
-    const rate = TS().rate;
+    const rate = TS().rate, line = [{ text: ex.text, voice: 'buttery' }];
     host.append(h('div', { class: 'listen-big' },
-      h('button', { class: 'main-say', 'aria-label': 'もう一度聞く', onclick: () => sayLines([{ text: ex.text, voice: 'buttery' }], rate) }, icon('speaker')),
-      h('button', { class: 'slow', 'aria-label': 'ゆっくり聞く', onclick: () => sayLines([{ text: ex.text, voice: 'buttery' }], 0.75) }, 'ゆっくり')));
-    if (canSpeak()) later(host, () => sayLines([{ text: ex.text, voice: 'buttery' }], rate), 300);
+      h('button', { class: 'main-say', 'aria-label': 'もう一度聞く', onclick: () => sayLines(line, rate) }, icon('speaker')),
+      h('button', { class: 'slow', 'aria-label': 'ゆっくり聞く', onclick: () => sayLines(line, 0.75) }, 'ゆっくり')));
+    if (canSay(line)) later(host, () => sayLines(line, rate), 300);
     else host.append(h('div', { class: 'tnote' }, '音声が使えない環境です。この問題は「わからない」で飛ばしてください。'));
     const ta = h('textarea', { class: 'type-in', placeholder: '聞こえたとおりに英語で入力', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', 'aria-label': '書き取り' });
     ta.addEventListener('input', () => ctx.ready(ta.value.trim().length > 0));

@@ -1,11 +1,11 @@
 // ブラウザで動かす検査の共通部品（playwright が要る）
 // index.html に内部関数の窓口 window.__T を足した一時ファイルを作り、偽のクラウド・偽の音声・ずらせる時計を差しこんで開く
-const { chromium } = require('playwright'); const fs = require('fs'), os = require('os'), path = require('path');
+const { chromium } = require('playwright'); const fs = require('fs'), os = require('os'), path = require('path'); const { clipBook } = require('./clipbook.js');
 const ROOT = path.join(__dirname, '..');
 const mod = (f) => { try { return fs.readFileSync(path.join(__dirname, 'node_modules', f), 'utf8'); } catch { return ''; } };
 const NAMES = ('TS TD BANDS WBY BY_ID COURSES srsTouch srsDue srsKnown srsAt wordBox wordCounts wordTouch freshWords newLeft wordsDue dailyPlan startDaily startCheck startMock startMockRev ' +
   'startToeicReview startPart startWords startDict mockScore mockAvg mergeProgress mergeToeic normalize pickQs poolOf RESERVED exById dictDiff dictEx plainWords plain similarity dayNo nowMin today ' +
-  'daysAgo phaseNow accOf histPush addMistake exKey hashOf pausedOf openLesson startLesson nextLesson lessonsOf go render save saveSet Sync Speech canSpeak stopSpeech qLeft stable bare again openSettings').split(' ');
+  'daysAgo phaseNow accOf histPush addMistake exKey hashOf pausedOf openLesson startLesson nextLesson lessonsOf go render save saveSet Sync Speech canSpeak stopSpeech qLeft stable bare again openSettings Clips clipHas soundsOf buildLesson srsLesson wordEx p2Ex setEx dictPool AI').split(' ');
 
 function instrumented() {
   let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); const mark = '  // ---------- 起動 ----------';
@@ -28,11 +28,13 @@ async function device(browser, o = {}) {
     if (op === 'set') { c.writes++; c.docs.set(p, v); return {}; }
     c.reads++; return { v: c.docs.has(p) ? c.docs.get(p) : null };
   });
-  await page.addInitScript(({ hasDb, tts, sample, off, noVoice }) => {
+  await page.addInitScript(({ hasDb, tts, sample, off, noVoice, deadVoice }) => {
     const RD = Date; let shift = off || +(sessionStorage.getItem('__shift') || 0);
     class D extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + shift); } static now() { return RD.now() + shift; } }
     window.Date = D; window.__shiftDays = (d) => { shift = d * 864e5; sessionStorage.setItem('__shift', String(shift)); };
     if (noVoice) { Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true }); delete window.speechSynthesis; delete window.SpeechSynthesisUtterance; }
+    // deadVoice：読み上げの機能はあるのに、何も鳴らさず、何も知らせてこない端末
+    if (deadVoice) Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => [], speak: () => { window.__asked = (window.__asked || 0) + 1; }, cancel() {}, addEventListener() {} }, configurable: true });
     const err = (code) => Object.assign(new Error(code), { code });
     const db = { doc: (p) => ({
       get: async () => { const r = await window.__db('get', p); if (r.code) throw err(r.code); return { exists: r.v != null, data: () => (r.v == null ? undefined : JSON.parse(r.v)) }; },
@@ -46,13 +48,38 @@ async function device(browser, o = {}) {
     window.__playing = () => !!stopNow;
     const ask = async () => ({ text: '（テストの解説）' }); ask.json = async () => sample;
     if (hasDb || tts || sample) window.claude = { use: async (n) => (n === 'db' ? (hasDb ? db : null) : n === 'user' ? (hasDb ? { id: async () => 'u_test' } : null) : n === 'tts' ? (tts ? voice : null) : n === 'sample' ? (sample ? ask : null) : null) };
-  }, { hasDb: !!c, tts: o.tts || 0, sample: o.sample || null, off: (o.days || 0) * 864e5, noVoice: !!o.noVoice });
+  }, { hasDb: !!c, tts: o.tts || 0, sample: o.sample || null, off: (o.days || 0) * 864e5, noVoice: !!o.noVoice, deadVoice: !!o.deadVoice });
+  // clips：録音のファイルごと、ふつうのサイトとして開く。iPhone と同じく「押した瞬間に鳴らした audio だけが、あとから自動で鳴る」決まりにし、鳴らした音を記録する（再生は16倍速）
+  if (o.clips) await page.addInitScript(({ noBlob }) => {
+    let pressed = false; window.addEventListener('click', (e) => { if (e.isTrusted) { pressed = true; setTimeout(() => { pressed = false; }, 0); } }, true);
+    const blobs = new Map(), free = new WeakSet(), mk = URL.createObjectURL.bind(URL), play = HTMLMediaElement.prototype.play; window.__plays = [];
+    URL.createObjectURL = (b) => { const u = mk(b); blobs.set(u, b); return u; };
+    HTMLMediaElement.prototype.play = function () {
+      if (pressed) free.add(this); if (!free.has(this)) { window.__blocked = (window.__blocked || 0) + 1; return Promise.reject(new DOMException('押していない', 'NotAllowedError')); }
+      if (noBlob && this.src.startsWith('blob:')) return Promise.reject(new DOMException('blob は鳴らせない', 'NotSupportedError'));
+      window.__plays.push({ src: this.src, rate: this.playbackRate, blob: blobs.get(this.src) }); window.__audio = this; const r = play.call(this); this.playbackRate = 16; return r;
+    };
+  }, { noBlob: !!o.noBlob });
   if (o.saved) await page.addInitScript((s) => { if (!localStorage.getItem('yorozu-dojo-v1')) localStorage.setItem('yorozu-dojo-v1', s); }, JSON.stringify(o.saved));
   await page.route(/cdnjs|jsdelivr/, (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: /three/.test(r.request().url()) ? mod('three/build/three.min.js') : mod('chess.js/chess.js') }));
   await page.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
-  const url = 'file://' + instrumented() + (o.hash || '');
+  const file = instrumented(); const gone = o.clips && o.clips.test ? o.clips : null; // clips に正規表現（か test を持つもの）を渡すと、当てはまるファイルだけ読めない
+  if (o.clips) await page.route('https://dojo.test/**', (r) => {
+    const f = new URL(r.request().url()).pathname.slice(1);
+    if (!f) return r.fulfill({ status: 200, contentType: 'text/html', body: fs.readFileSync(file) });
+    const at = path.join(ROOT, f); if (!/^audio\/[\w.-]+\.mp3$/.test(f) || !fs.existsSync(at) || (gone && gone.test(f))) return r.fulfill({ status: 404, body: '' });
+    return r.fulfill({ status: 200, contentType: 'audio/mpeg', body: fs.readFileSync(at) });
+  });
+  const url = (o.clips ? 'https://dojo.test/' : 'file://' + file) + (o.hash || '');
   await page.goto(url); await ready(page, o.wait ?? 250);
   return { ctx, page, errs, url, close: () => ctx.close() };
+}
+
+let book = null;
+// 前に聞いたあとで鳴った音を [{ rate, clips: [{ text, packs }] }] で返す（無音だけのものは数えない）
+async function heard(page) {
+  const raw = await page.evaluate(() => Promise.all(window.__plays.splice(0).map(async (x) => ({ rate: x.rate, data: x.src.startsWith('data:'), b: await new Promise((r) => { if (!x.blob) { r(x.src.split(',')[1]); return; } const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(x.blob); }) }))));
+  book = book || clipBook(); return raw.map((x) => ({ rate: x.rate, data: x.data, clips: book.read(Buffer.from(x.b, 'base64')) })).filter((x) => x.clips.length);
 }
 
 // いまの問題に答える。ok=false ならわざと間違える。答えたあとの「つづける」まで押す
@@ -80,4 +107,4 @@ async function finish(page, f = () => true, max = 80) { let n = 0; while (n < ma
 const ready = (page, ms) => page.waitForFunction(() => window.__T && document.getElementById('app').children.length > 0).then(() => page.waitForTimeout(ms));
 const reload = async (page, ms = 250) => { await page.reload(); await ready(page, ms); };
 
-module.exports = { chromium, device, cloud, answer, finish, reload, ROOT };
+module.exports = { chromium, device, cloud, answer, finish, reload, heard, ROOT };

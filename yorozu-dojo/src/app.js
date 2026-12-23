@@ -206,13 +206,19 @@
   });
   window.addEventListener('pagehide', () => { if (Sync.timer) pushRemote(); });
 
+  /*__CLIPS__*/
+
   // ---------- 音 ----------
-  const Speech = { tts: null, web: false, off: false, mn: false, mnWeb: null, mnAlt: null, dict: null, noSpeak: false };
-  const canSpeak = (lang = 'en') => !Speech.off && (lang === 'mn' ? (Speech.mn || !!Speech.mnWeb || !!Speech.mnAlt) : (!!Speech.tts || Speech.web));
+  // 英語は 録音 → Claude の声 → 端末の声 の順にためす。録音がないのは、Claude に作らせた問題とモンゴル語だけ
+  const Speech = { tts: null, web: false, off: false, mn: false, mnWeb: null, mnAlt: null, dict: null, noSpeak: false, turn: 0 };
+  const liveVoice = () => !Speech.off && (!!Speech.tts || Speech.web);
+  const canSpeak = (lang = 'en') => (lang === 'mn' ? !Speech.off && (Speech.mn || !!Speech.mnWeb || !!Speech.mnAlt) : Clips.ok || liveVoice());
+  const canSay = (lines) => clipHas(lines) || liveVoice(); // この文を鳴らせるか
   // モンゴル語の声がない端末では、いちばん近いロシア語の声で代わりに読む（ロシア語にない ө・ү は о・у に置きかえる）
   const mnByRussian = () => !Speech.mn && !Speech.mnWeb && !!Speech.mnAlt;
   // 画面を離れたら・次の問題に進んだら、読み上げを止める
   function stopSpeech() {
+    clipStop(); Speech.turn++;
     if (Speech.web) { try { speechSynthesis.cancel(); } catch { /* なし */ } }
     if (Speech.tts && Speech.tts.stop) { try { Promise.resolve(Speech.tts.stop()).catch(() => {}); } catch { /* なし */ } }
     document.querySelectorAll('.tplay.on').forEach((b) => b.dispatchEvent(new Event('halt')));
@@ -246,13 +252,23 @@
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     } catch { /* 無音 */ }
   }
+  // 鳴らせなかったときは、黙っていないで理由を短く出す
+  function noSound() {
+    document.querySelectorAll('.toast').forEach((x) => x.remove());
+    const t = h('div', { class: 'toast', role: 'status' }, Clips.why.startsWith('読み込み') ? '音を読み込めませんでした。電波を確かめて、もう一度押してください。' : `音を鳴らせませんでした（${Clips.why}）。`);
+    document.body.append(t); setTimeout(() => t.remove(), 4000);
+  }
   function speak(text, slow = false, lang = 'en') {
+    if (lang === 'en' && clipHas([{ text }])) { clipPlay([{ text }], slow ? 0.75 : 1).then((r) => { if (r === null) { if (liveVoice()) liveSpeak(text, slow, lang); else noSound(); } }); return; }
+    clipStop(); liveSpeak(text, slow, lang);
+  }
+  function liveSpeak(text, slow, lang) {
     if (Speech.off) return;
     if (lang === 'mn' && !Speech.mn) { webSpeak(text, slow, 'mn'); return; }
     if (Speech.tts) {
       Speech.tts.speak(text, { language: lang, rate: slow ? 0.75 : 1 }).catch((e) => {
         const c = e && e.code;
-        if (c === 'not_granted') { Speech.off = true; document.querySelectorAll('.say, .listen-big').forEach((b) => { b.hidden = true; }); }
+        if (c === 'not_granted') { Speech.off = true; if (!canSpeak()) document.querySelectorAll('.say, .listen-big').forEach((b) => { b.hidden = true; }); }
         else if (c === 'rate_limited' || c === 'unavailable' || c === 'upstream_error') webSpeak(text, slow, lang);
       });
       return;
@@ -733,6 +749,7 @@
   let L = null;
   function openLesson(exs, props) {
     if (!exs.length) return false;
+    if (!props || !props.cid || props.cid === 'en') clipOpen();
     L = Object.assign({ cid: 'toeic', key: null, title: '', queue: exs.map((e, i) => Object.assign(e, { _uid: i, _tries: 0 })), uid: exs.length, total: exs.length, cleared: 0, wrong: new Set(), combo: 0, maxCombo: 0, tick: Date.now(), secs: 0, review: false, srsSeen: new Set() }, props);
     go({ name: 'lesson' });
     return true;
@@ -762,6 +779,7 @@
   }
   function resumeLesson(slot) {
     const s = slot && pausedOf(slot); if (!s) return false;
+    if (s.cid === 'en' || s.cid === 'toeic') clipOpen();
     L = JSON.parse(JSON.stringify(s)); L.wrong = new Set(s.wrong); L.srsSeen = new Set(s.srsSeen); L.tick = Date.now();
     go({ name: 'lesson' }); return true;
   }
@@ -769,7 +787,7 @@
   function lapse() { const now = Date.now(); const dt = Math.min(240, Math.max(0, (now - L.tick) / 1000)); L.tick = now; L.secs += dt; return dt; }
 
   function renderLesson() {
-    const ex = L.queue[0];
+    const ex = L.queue[0]; clipWarm(L.queue.slice(0, 4).flatMap(soundsOf).filter((l) => !l.tap));
     const pbar = h('i', { style: `width:${(L.cleared / L.total) * 100}%` });
     const combo = h('span', { class: 'combo num' }, L.combo >= 3 ? `${L.combo}連続` : '');
     const top = h('div', { class: 'lbar' }, h('div', { class: 'wrap' },
@@ -897,6 +915,15 @@
   }
 
   // ---------- 問題の描画 ----------
+  // その問題で読み上げる英語。tap は、押したときだけ鳴らすもの（先には読み込まない）
+  function soundsOf(ex) {
+    if (ex.lang === 'mn' || ex.cls === 'cyr') return [];
+    if (ex.t === 'p2') return p2Lines(ex);
+    if (ex.t === 'set') return ex.part === 'p34' ? setLines(ex.set) : [];
+    if (ex.t === 'pairs') return ex.cls === 'en' ? ex.pairs.map(([text]) => ({ text })) : [];
+    if (ex.t === 'card') return [{ text: ex.w.w }, { text: ex.w.ex, tap: 1 }].filter((l) => l.text);
+    return [ex.listen, ex.audio, ex.sayAfter, ex.t === 'dict' ? ex.text : ex.t === 'speak' ? ex.main : null].filter(Boolean).map((text) => ({ text }));
+  }
   function mountExercise(ex, ctx, host) {
     if (ex.tag) host.append(h('div', { class: 'eyebrow' }, ex.tag));
     host.append(h('p', { class: 'q' }, ex.q));
@@ -1330,6 +1357,7 @@
   }
 
   // ---------- 設定 ----------
+  const soundKind = () => (Clips.ok ? '録音' : Speech.off ? 'なし' : Speech.tts ? 'Claude の声' : Speech.web ? '端末の声' : 'なし') + (Clips.why ? '・' + Clips.why : '');
   function openSettings() {
     const bg = h('div', { class: 'sheet-bg', onclick: (e) => { if (e.target === bg) close(); } });
     const close = () => { bg.remove(); render(); };
@@ -1346,7 +1374,7 @@
       h('div', { class: 'srow wrapr' }, h('div', { class: 'sl' }, h('b', {}, 'ホームに出す科目'), h('small', {}, '隠しても記録は消えない。英語は常に表示')), subj),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '1日の目標'), h('small', {}, 'レッスン1回で10〜20XP')), seg),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '効果音'), h('small', {}, '正解・不正解の音')), sw('sound')),
-      h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '英語の自動読み上げ'), h('small', {}, canSpeak() ? '問題が出たら発音を流す' : 'この環境では音声が使えません')), sw('autoplay')),
+      h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '英語の自動読み上げ'), h('small', {}, (canSpeak() ? '問題が出たら発音を流す' : 'この環境では音声が使えません') + `（いまの音：${soundKind()}）`)), sw('autoplay')),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'モンゴル語の読みを表示'), h('small', {}, 'ローマ字とカナ（目安）')), sw('reading')),
       (() => { const pv = h('small', { class: P.mnCyr ? 'cyr' : null }, P.mnCyr || '物語と自己紹介で使う'); const inp = h('input', { class: 'tin', type: 'text', value: P.mnName || '', placeholder: 'ひらがな', 'aria-label': 'モンゴル語での名前（ひらがな）' }); inp.addEventListener('input', () => { const c = kana2cyr(inp.value); pv.className = c ? 'cyr' : ''; pv.textContent = c || 'ひらがなかカタカナで'; }); inp.addEventListener('change', () => { if (inp.value.trim() && setMnName(inp.value)) pv.textContent = P.mnCyr; }); return h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'モンゴル語での名前'), pv), inp); })(),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '麻雀の卓を3Dで表示'), h('small', {}, '牌・山・河を立体で。重い端末ではオフに')), (() => { const b = h('button', { class: 'switch' + (P.mj3d !== false ? ' on' : ''), role: 'switch', 'aria-checked': String(P.mj3d !== false) }); b.onclick = () => { P.mj3d = P.mj3d === false; b.classList.toggle('on', P.mj3d !== false); b.setAttribute('aria-checked', String(P.mj3d !== false)); if (P.mj3d) Mahjong3D.prepare(); saveSet(); }; return b; })()),
@@ -1364,12 +1392,13 @@
   /*__PLAY__*/
 
   // ---------- 起動 ----------
-  const speechReady = initSpeech(); // ブラウザ音声の有無は同期で決まるので、最初の描画より前に呼ぶ
+  const clipsReady = initClips(() => voiceCheck()), speechReady = initSpeech(); // 録音とブラウザ音声の有無は同期で決まるので、最初の描画より前に呼ぶ
   render();
   if (location.hash.length > 1 && location.hash !== '#home') navFromHash(location.hash.slice(1));
   setTimeout(getSampler, 800);
-  const voices0 = [canSpeak(), canSpeak('mn')].join(); // 音声の有無が変わったときだけ描き直す
-  speechReady.then(() => { if ([canSpeak(), canSpeak('mn')].join() !== voices0 && quietView()) render(); });
+  let voices0 = [canSpeak(), canSpeak('mn')].join(); // 音声の有無が変わったときだけ描き直す
+  const voiceCheck = () => { const v = [canSpeak(), canSpeak('mn')].join(); if (v !== voices0) { voices0 = v; if (quietView()) render(); } };
+  speechReady.then(voiceCheck); clipsReady.then(voiceCheck);
   initSync();
   setTimeout(ensureChess, 1500);
 })();

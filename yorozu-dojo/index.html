@@ -608,6 +608,8 @@ details.tip p { margin: 6px 0 2px; font-size: 14px; line-height: 1.7; }
 .tplay { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 16px; padding: 14px 22px; background: var(--cd); color: #fff; font-weight: 900; font-size: 16px; box-shadow: 0 4px 0 color-mix(in srgb, var(--cd) 60%, #000); }
 .tplay .ico { width: 26px; height: 26px; }
 .tplay.on { opacity: .75; }
+.sound-wait :is(.say, .main-say, .mini-say, .tplay) { opacity: .45; }
+.toast { position: fixed; z-index: 30; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(92vw, 420px); padding: 11px 16px; border-radius: 14px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 700; line-height: 1.5; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); pointer-events: none; }
 .tplay-row .tnote { margin: 0; }
 .mark { text-align: center; color: var(--muted); font-weight: 800; margin: 0 0 10px; }
 .abc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -2620,6 +2622,232 @@ function drawCount(c, W, H, n) {
 
 return { drawScene, drawBust, drawCount };
 })();
+</script>
+<script>
+// voice/pack.py が作る録音の目次。手で直さない。[束の名前, 中身の印, '文の印 コマ数 文の印 コマ数 …']（36進数）
+const AUDIO = { fb: 144, ms: 24, head: [255, 243, 100, 196], packs: [
+['w0', '6c91d732', 'yj9l44 q 3hmct q yj05tt p yiykqv s yj42m6 q 375hkj q yix5bs s yj0ztr r 375y5y s yj5t08 p 312hw5 o yj9a21 q yj2isv r 375ppi u yj0vx0 p yj019j q 375gfw s yj45qs p 375kdn q yjc9rn q 375skt q yjc9mh s 3599co r yjbkxj s yj3idt u 2xbr5f v 3846th u mf1aeu u 2vd48u t lwob7i x yiyo9o r yj99xq s yiymwk u 2wszmd s 2x8f3y t yjcjuu q 375ore r yixrmq p nhq66k u 38765l v 2vd4c1 q 310ggu s 358jdg u yjbwt6 s yixqdv t ploco3 u 2xeyhv p yizb3g q 2xc2g0 t 2pwvgp v yj9a7o r 375ygb q 3846q1 v 375s38 o yj63ku o yj53mv r yj05zh o rzsyrp v 1pdk8ma u 375qci p'],
+['w1', 'b88e7b1a', '2vxxg5 s yj492o s yj9d09 q 2vxy0l r yjdw7e t j4yqrf v 11901c1 z 10aknx v yj0odh q o2a0dn t w0fou7 z 384c2i v 1sex5s8 y 2xtbbz w yjbmre s yiruik r 30xd2z r 2xf1tg r yiryur s xcfk3t w 2u06f1 u 1ggevoz x yj086a t 1ptuu3x w 375ktx q 30ir1h t 33t9jn t sz2zcx v 375j95 r 33w7mh t 10jzdz6 y 33qij7 v nq0b5n r yj2ffm t rtu3ie t 33clns u yiwep3 s 35oxg0 s 2vp4m1 t im7yv3 s t9tp5m 12 mg9r5j t m9tjqr w 2xevdb u vc2co6 r we1hfw x u7noo9 w inpdz8 t yizbl4 u yj45tk r ztouj5 v yj74y5 q zeyk04 x we6qzh q jef8iz x louqih t yj1le4 v tuimjy u yixq93 r 1b5n6p5 v'],
+['w2', '1b4ef9f8', '2wbchw x 375njt p 375o3m r 375ka1 r 38lsxm u yix9l2 o 375k2q p yixrnz s 38pbiv t 2q9ijq r yixwyh r yizmd4 w yisfij t vqb7yn w 1yjbfpf z 37tb72 s 2y3wmt v slss7e 16 2xeynu p yj2j42 t yixwz3 t yjccrj t vz9an4 t m9tibq x 375liu q yj0601 t yiwqmu r 382hut r lqcvg4 w 148hw3y 10 301fcj v 565l07 13 2zim6n s 2t45ad t yjchnc s 314wzm s 1ilfg78 u 1ngt6ad 10 yj0wkf q 312r9n p yj2iwt r orxios u 2szbz5 s 10obvcf v 10bb5gj u 375kdi q 3hmk8 q 3hmi2 o yj9hht r otrauo u yixznq r plb9h4 u 2t4j9t v 10j249d x 1fpni8y v me7oh4 w yj0o47 o 35zhr8 u 2qhdma y qk2rfw x'],
+['w3', 'd3d71eb2', '1loeula z 375gxe s sg2wbh s i712g7 x tuhjb3 u 13oqqp0 10 33clec o yix7rc t 17ulsis s yjbl3c q yjcc6c t 3876a1 u yj3src q mdnwms s yiwgcq q yj0o0a s yixzzd q yiyem9 q yixrxs u 375v3p p k3wnp8 w hlsara x tucmnk x yjccxq s 89gui1 14 h89eah y 19s4mr x yivuky t 8rffqe x yj3mpm p olaib7 z 1snpf5m 10 3yt2r5 z yizclf t 6vjf44 u hjm8gw x 38q5is u z4qn5t w 4vt5gt y yjcisg u yj3vz1 p yj74ya q pjuds2 r aitd8s 13 4bygxn v 16ym2e8 w yi9zyc y 1acew3j 13 rud8oa x 2y0mue s 33y655 u ffbncx y 1wo9cbc x yisf4a q 35vujg q yiyksu t 2txz2h t 314jk7 q 2pmv7g v yjccl0 s'],
+['w4', 'd4010d24', '6skkkj x 384d6z s lppxnx x yj2woh s yivmqc v 1jx7oyf u lm2466 v 38ommv r lqvesa y vusqvy s 3p5bq4 x h7adb4 x 17kk734 u 11mdc4n 13 ip735t w 19y6ctq z mwbx95 v o1234k x j58fu7 v luqvmp y tuhjam w 30ah63 q z4fi7s u ml1e4l y pfcr2b v 1pghypj y lv7nqj t yj0t77 s 2tfck1 v mk1phk y tuxx06 u 3010cd s nmcsux x 1xdet6p 10 z4ufmt w oifvb3 10 jieg9v 10 nni060 u qjqblg z 1pgym11 12 cmzdjd x tnrah0 v 1ahs8bx w ijgptb v mkojm1 y z4iufj x tuggaj u o7kr5w y mwbxam z 10kc7t8 y 4l60de z ve3gwx 10 cs3twx x z4e8fz t 38pqfc r t3e1mc v qinfp2 v 1900dmk z niswmt y 1bzajsc y'],
+['w5', 'fa0b1f0d', 'yjcjbq u yjck3r q plozzz s mtfjxa 11 2ppp3k t pip1ng u 1txc662 u a9dm45 17 3846ir v 1w99jj0 x 12ca9q3 15 1jir8jw x wujtr0 z zsa84x x p3cgdc u yj06ha t 375gtf q 16nse8o z yj1yts q 384bol v 1ado6m8 z oik5gx 10 etjjan w zeeq9i y 49geve 11 yiwf83 t z4fngr y zeaf2z w z4gk18 v ijm438 w 15yvrp4 19 2qnkjt s 1okbj8b 12 nbmdwz 18 lnro7h y 13y7d56 z 1iidrp9 17 mh8yv1 u 47mdwv z cco6qo x fbuqso y 15p1mx9 v ratd9c 11 evr49t w 2v5dz3 u yj06hs u 15zpznj y 1buwbhk v 15cndso x 8vbvj z o7zuf5 y v1edhv x 38izbh w 14wwilh z 133mep6 14 p1asy9 x v0jsmc t yiwhkh s 1awp7cc 11 1snpjc2 14'],
+['w6', '4addf9ed', '1t4f5ik r 1jhvl6c x z4si7i w logm58 u 2v5d1k u an41eo x 15ev2kf u j974v8 y uqlm64 x 2qrxr3 u 131a9i4 y 1s01vmz z 1esnhk1 v 166cwft 14 18sbcg1 16 375ca9 q nncyda x 4io9gh y 1pkoacc x 19bp7ej 10 li3iqp 12 tvz3g9 y tgvecc w 17f8nct x 1w0fm7o 12 j3i8dc 18 m5os8f 1b 4ie7u9 u nx4mzp x 31rqpb u 3hmfy q iufxty t xcdts0 u iuo5re x 9o6nhd u tlhuaf x 35vwbe s 1b3afx5 x 1gxbquc y zp2toi s 1b5qqgh u 70pmub 12 prilsn x 11c7005 11 xjicdt 15 1r565ad 1k 1vkrsa9 z 8u0dyw 12 5volnw 10 nx1qr7 11 1pnaoli 10 z500sc w r9a1om z 14n8vo1 16 1pgmr5t z lv7qmm y 6di8s 10 tni8vs w 1cfl51x z m1cb8k x'],
+['w7', '33e19850', 'z4irvc w mw0he3 x liz7lp w 1bzfcue 11 j9ajkv v 7a5jek 10 c5mh0d w k6qtjx v 1pdk84i w s91yy0 x mlftis 10 18nvh5k 12 1tjgxb4 10 15v0aay y cqxqrc u eua5h1 x 15uxqlb u yixrop t 1u6owzc 13 jkz8y6 15 wjsii6 x 4b5n22 12 4fb870 14 10ezysy 11 1577nme y 2tgg84 v 3qh0xk 10 bn9uwv w dt2bj1 x 11mdc4w 10 17f8nh1 w 6rkm3p 15 15xr1ee 1b 1or3667 11 lb6k8i 10 1lqhzen 16 10gj7ag 11 3530er t imnhd4 v 5k0ff y usqxb 12 1kk43m4 10 4uk004 13 1sy3oeh u dzs8nn x mjy55h y 1gqakvu y rit0a0 u 5ufyx8 10 18wdmct 1b 18strw8 12 zsa9kk q 1miy75x 11 4lbbth z zdyj9t v dto53e y z4e92z y 2pwp4w v nvtxwk v hq1hjn v'],
+['w8', '2b0cac28', '33y85b r 1g4ie35 z oatm1b t 7aibz1 x t4w2xg 15 12kx648 15 p5acvj 12 1pdal3h v swddvl r 355rk8 v 1xblk02 15 1jafq7d 18 1plqv02 14 15pzt9c v 1fzvvwr 10 drm78w 12 1o736yh z d77jta y 13o92c7 12 1i1ujaj 14 1prormx 10 2wk9dr t upigj4 12 mj03nj v 1bv3uj5 s obbpsu 13 17lhbqh w z4il42 w 1mi3itc 15 1f8n781 11 xaqc96 11 z4px3f z 1gztccm 16 jiea2e y 37tgwe s 62k7zr 11 ussap8 y 1xlb83y 12 1oooulv x 1m0aq9i z 11ydi18 z 1y5bibu z 5e343b 16 m1cbqi x auzlsz 12 q80a8f t 1v6gvwr y 1wrl5nt 13 1hdkyd3 x jihftv x ir654u z 1abofrz x 2vd4d7 s 1prwgci w 11heudp 17 13cj685 12 jlrl3s 12 nx4q9w y 108ww3h 12 16fwru0 v'],
+['w9', '88023a83', 'vfy9r9 z wyjlox 16 vbi582 s yiw9zp t 14vq0k9 16 ijp6j7 u 127r4t9 1a 2x8h1g t bt2vix 14 14n8vfe 12 1a6q50t 14 1vvmupp z yiwqho s qk2hg6 y yyuq7w y 54gsld y mfcmun u ifhjig 17 rmf01k 11 35g1gq 12 6lkbx6 10 1piv9mc x 1p16ls9 11 121h7gb 14 1qx1eg9 10 1mzfgk5 x 1qmi9t4 13 fi44oy z pfc286 17 17wczr3 x 2xblxr 13 yj2whu s 1gidqwn 16 vsrzgi 18 1phd8ln 12 1qde2f2 10 tdkw6z u 1q81zl4 x b6near 14 16bsvu0 16 cyv1mp y uiorwp 16 ot7i1c 10 7x4q9s 1e z4utbv x 3wrup2 z 114w1k7 11 hg8qgq z 1vkkz71 16 5qhm7m 11 j9bjoz w spkhsu x nvtxx4 z o8s35h 12 1lqzx4u 10 tuhxfz w v0vbsh v mlbhxt z 1t49nnx 13 td8rb4 z'],
+['w10', '95bb2d93', '1ru88ne 14 p1bymz x 1pgu67m x ingl3k w yisfp9 p 2un3qc t 2vzxgd t rxjeoq z dozvqd x 1buwb96 z 1a6tbhu 16 sajgq5 15 1qclwp8 13 rwxbxe z 1y1ptw1 13 1elhwxd 1a 13ngcmz 10 htqbje 14 1ircmh7 z 1avhqgt 10 ijl25e v 1rb68c6 14 1vmc2sb 13 seab9y w ve4aib v 11mmshp 10 1jffhb7 z 1qmjvxz 10 mpcmqd 18 1c5fzfe 10 6bdvi6 10 10zn5xx x a3lx33 15 lxkao1 17 em52ph x 1tj3q2q y sr1xxz y 2tj179 w 17t83n9 10 10i94ff u 1cfm2ff y 15566f1 x knyjm 13 1byirf4 y qb9kl6 12 400qpr 10 17d1xnl v 155qlpb z wmev1m z 18vg33f 15 11zk6a6 17 1v21upr 16 1nisva9 13 a69wh8 10 13rvu71 19 d0con3 16 1ljaxjk x bkuve y 1thric8 z pjbs3l y'],
+['w11', '2ddf12a2', '1c2f7vb 13 1bjz8h 10 mflqvr w 1v40obr 12 14ffqle 10 1hlr17t 18 1uvbpc1 10 2yg33a v jiupq7 y 1mob44d 16 e6t2b4 12 139bn55 16 175bv2v 13 68stzq w 1s9vy2y 14 1g60tcy 10 asdhh4 x ajg8mw 19 wor9w2 z m1c1nl v znu0fy 12 z4il40 y 1uspa6n y 1hgjjk5 z 13cp070 z 1n5aip4 14 czrfif 10 10b7m84 u 19jw32z 15 172ouwx 12 7luzi5 1j 1xuj6cx 1f 14yi3ry 1c 17wqf6h 17 a4dlhg 10 cec9u1 1b 14f3oub 14 191fq8w x ahcvsi 10 1gd169p z 1hnjowc u jo90wn z sw0eqv 12 13ni37e v 1o9nwnr 17 ol8qoh w nzljlx u j9jlws 11 zlhz64 17 uwkkw8 12 mtbnww 19 hx3r90 10 deg6vg 1a 1dreubm w hk6k2s x 1x17zni 1a zs8xkq y fef4l7 14 1jvvdmv 13 8f0h4k y'],
+['w12', '71e2299d', 'vljoi3 11 17jdyyd 11 5apfc4 14 172rvjt 11 19i01ey 14 fxm34m 13 v0jb7c 1g 1fy4zuz 10 ve415r s 187e48m 15 19b4zw7 y lv7xx6 x zg6wmv 19 pq8o46 z 19o8z7k 10 wp6lnl t msupxx z ijmbw8 v 2t5v1i s 8nmgj5 12 1pdkf04 y 16np825 10 1lz1qg 10 nupmcu x 37tksi s z4gk0s x vljfeo 11 9yj2u4 y 39uhiw t 8j60zr 12 10do7ip 15 gceyp6 10 13491jk x mu0ke8 x 1lojd7s z 174asuu 10 1r8qtez 11 19lqg7o w 3i1huu 12 2tc0g8 s 12wsd4a z 600sn5 11 1ct84vp w 16vbgbs x 1pqwfk6 z u96qui 14 147i0g7 18 10py9yr 13 17flu2n 12 z84neg 14 12jawwb 14 seafm0 v ue14r x z3eesp 12 18m5zn4 13 33y857 s yqc8sf z mhd1n9 14 swd4bc s vjszbt 12'],
+['w13', 'c9269f98', '19s05y4 x brnaq4 12 1lrjq8i 10 b4n9t5 z 1s4ohdu x ob4mn0 12 1puwmvv r qr6iwl 10 1v1jllq 11 1acypmj 12 zrmcnv 13 pej6f8 11 f0t301 10 12q9tm5 16 u0os5x 11 1vbn9em 1f 9h6y0h 11 wh5ai2 17 ddkwde 18 1evv960 x 5y8uwk 10 atzuxe 10 cogeer 13 ml2old w 35p8bt u 1uu5yvf x tuiand w sri3bv y xv23s2 15 16gc7ie z 2sl7ra 16 uzw6j2 18 hkrbmm 1a 13rf8j 13 1wgjs4p 12 7qyos8 15 yt6735 y 15nt3o v 1ymtikv 11 14oo906 x ws0rsg v 1t8n35x 18 1g8bwmm y 1otac7 y 9r5em2 10 lzc572 12 azrdc4 v 1t4dm6p y yiru24 s 1c300bm 12 118ft87 11 1ef6zfn 1d 6gq3sd 1c i8mu84 1c 1rgbm1q 10 137zdpw 18 rmq6e6 1a muf77s u 1hge13j 12 2t23v2 u'],
+['w14', '1fbfddbd', '1gebos x zfocjz 11 ybjqh 11 62su2 10 2ppvwn u ja2vln y 1bul672 11 1ays4e7 18 spxr40 10 q81a86 u qklxo5 x 1hmn57y y hlolgz y mw4q43 12 6ul2dz 10 15d0wc7 17 sarks3 14 2dt1hh 11 wmeuht 11 wbxq1v x 5jnonc 10 1vph2xf 12 pfj1q9 y dsxqpz w 172q86q 11 ni44c2 10 1x9s9ia 12 cd60q4 13 1nsfijt 17 kq1nga z oiqucm y fnvj8k x 1l062a4 17 s83i22 10 snkwb4 y 18cwd5f 13 1jv5dho x p5yzen y 113i94b 17 w5zuvo 10 12tu02w x 30xhm1 u 6ff92v y ga2qra 10 l08mkv 14 tyso21 s 38cm1g 12 2t64ds t 19lfn8x 12 pfcuyo u 1211cul 12 15dk5gx z 15w8ko5 15 4s4l1d x 5ogbq 11 u7drpw 10 plraok u 2436ai y 2vpdoy v kqv3xl 10'],
+['w15', '2cf2ac10', '1ay94f7 u 1asdm7w s z5yl8y 12 130lb4i 13 1pjvoi9 10 1u643nf w 15rqen7 u ecs0e6 19 sofjf3 15 13303cx 16 1uar0xi 18 1czf7xw 12 188xp52 14 8jzob8 15 4jq22v 13'],
+['e0', '608f6797', '11wxfkm 1a 12sqek7 12 1id91tv 1f 16vpcec 17 11odaaj z qtl4wm 13 v3k59n 12 1zxoq6 14 1y385py 15 3n5jp9 1e 1li1npu 1i 1x8du25 1m y8hpcf 1a 10yp19c 1k 12uonbl 1d 5ugn32 1f bms6oj 1d hkj43y 1i e9i5zi 17 r7kynd 15'],
+['e1', 'a6d6c0eb', 'e9pjvj 17 urygrb 18 1yq9p9j 17 r4ijp3 1h 1ja7dlw 1j 1n44rr0 17 rzs2ci 1e 1ddchu6 1b bn12hz 1i z8uex4 1k hqc9vo 1a 1g6k4eo 1a 1xhgvd 1o 1gszqu0 1a y83h3e 1d 11z950z 19 tul7m9 1d 1e1acqq 1c wcg6pi 1n pokvaz 17'],
+['e2', '0eb98bd6', 'alyipp 1e 1jg26a4 18 94tf4x 1k j45bo4 1k 34l6df 1i on6xmn 1j 1x8l98b 17 1v15d77 1b kriy4m 14 1fnhdvc 1d 6pf4j2 14 5evffq 1e 1eorcao 1c 1w4bxxa 20 quuyed 1e 1dxota3 1d wdwjjr y qowmog 1i w2d1by 1e ll64in 18'],
+['e3', 'af25ba17', 'lga9bo 15 1vkrsa9 z 1tunk5a 14 1ot9in3 10 j48xv0 11 1ax8qsd 11 hdcmkf 1l wd1vx8 1d 3l9fbl 15 1bqz4cn 11 tcavxa 1k hw0td8 1e pdlwoe 1w 1nmcx8h 19 wx4dj6 1c rl02dg 11 61e9nx 1p ij0ldm 19 1hs8kke 1b 1qujz63 14'],
+['e4', '8d44c613', 'kck42v 17 eda47w 1r s2brzj 14 4svyhe 1k lj94dw 18 1as8mf2 14 1aufako z nm8lhc 1f wbejb3 13 1lthvjw 1h 9wytwf 1d eidgyc 1m 1yq9p9j 12 10ujpsj z 1pt97ln 19 e5pi59 1c 1qsu51c 1b 1xw82pe 1m 1p45ab 10 1oo7sn 1p'],
+['e5', 'e6a5d1cd', '1nwvmd2 21 gczfvk 16 dabjev 16 1l68nru 13 1tvkagt 19 zv07nq 1g e0m2ms 1n 1y385py 15 o2tlcs 14 os418x 1a 1qhl8ol 18 zp91n 17 7b055a 1g t0n0fw 12 bms6oj 1h 1qw4kv4 17 4cb1gu 1d dbp98s 1c 1t42ovm 1e 2z8zkj 14'],
+['e6', 'd8361288', 'wcg6pi 1i 9t8a6r 1k 1kdc3yz 1f s2ixkn 19 fn9qs9 1b 1jq9nex 16 f58t16 z 1ar3vb 1e 1fedzzd 17 awdpm9 1g 7lczok 1e 1ibz6v9 1a 1oysykq 1i k4odrd 1j fk785 1l jfarui 1l 17pje3c 1f x26mtb 1y uapdz3 1a 1pj074r 1e'],
+['e7', '42d02cd7', '1yqdy00 14 1s741ay 15 ix6zr0 1k yk1geg 1d 1ssxsln 17 1929450 15 knma67 1l 1qw4kv4 17 1m2rosg 1n 13xjaw8 1q 1wf6wa6 1i 1psfh6x 1k ozjmvn 16 1kuplju 10 186drbc 1a 1ymsdee 15 1ai10qi 1f 6zwehd 1o 1jc8bbv w sfyn2d x'],
+['e8', '0fb87261', '9m459a 1e 587olc 19 k7q474 10 ejeyrj 2d xxnsb 1b 1a4e1r9 1o 1j30kpw 1c 1oyhwfm 1h 3l4ap5 15 wd8w0o 19 1ckorqy 1a 9twi78 1b j8z174 14 m9cav 1i 1bzt28s 1e 1oqxt4e 1s 17e15zw 18 ph9mt7 1r ofz3gl 1d 12zpegt 1f'],
+['e9', '58838e1f', '3o2zws 1h rss37x 1d 172ca2u 1f v3o42n 1a xstonw 1f 1rfuqlh 1h 9bpkuy 1k 4rzsgo 16 1ekkgni 1p 11mvc6x 13 hvcapd 18 m5cj2x 13 1wvvns3 14 1a6jofa 1s xjb92r 1k 12dwpwy 14 13vez3p 17 19x33i0 15 1a9xifa 1a 115fd2z 15'],
+['e10', '1d4b4591', '13y77f 18 gyh31k 1g 9tg9jh 1c 1vkyj9b 14 1hjzlwc 1e 11g8a7h 1c 1ga19gd 1i 12g5kjf 1h stdb9m 15 td5shp 1g ym53iz 1f 1k6ap8a 1p 10b5vrv 1l 2c6yzn 1e 1ogh0an 1d 16h7yec 1k nxbucg 1g x5wn4f 1w 1iy1ro6 11 1g2644u 1i'],
+['e11', '10ff6989', 'bjgx3p 1t r6w7pt 10 1sxgy0q 17 14m7mxp 1j 9qghxg 1t 1f5cnho 1o 5pmkn1 1m g9wmuv 1v 5wzrcq 1n pe92nm 12 bpbeo7 1f 1p61ppt 1k 1r565ad 1r 1jqfbk8 1c bhde2h 17 1a6tvsn 1b 8oods0 1s fxnw1h 1f b1xf3x 19 n3qyzy 19'],
+['e12', 'bc539742', 'k2tc5e 1f 1mhv2dm 19 azvzr3 1d xts5l5 1d 1jr8fnx 1d 1f61qfq 17 1nqozht 18 aj9l1z 1q r33z2a 1f 1wl2ywh 16 1n0h4od 31 16h3ye 2y 1f00eei 2u vns28f 3g q6t097 2q hpspx3 24 18ka5gx 28 4aclu1 2q 1l5czby 2h 1edfmut 2b'],
+['e13', '760f39ff', '8s1xzm 2x yc8adw 2b zyeukt 1y 1xfu9q3 2d 1qkmg21 38 5aw5kk 23 191vveu 3c 1mj1p3y 30 1ie1mp7 2b aot4lg 2v 10kpa 2l 5f33vi 2n ppnrin 25 4wsqvu 30 x0rq0g 1p 5c9ta0 2d adzy33 2v 1p9ca2c 2d 1u4ywig 2q 1qt1gq8 2g'],
+['e14', '245e97ea', 'ixjek3 27 a4pwcc 25 1dzvkn 23 gvze1w 2d t2xr5a 2j cn99iy 2i p89asm 2l 1l0uxm3 1w 1u4mnfy 1q 1cq354r 2n 1y0femv 1z 1pny2u0 2c ss6sw6 2c km168b 27 5cg8m 28 158h0i1 2y 1npzcm1 2g 1myc4ti 2r 1ue5gql 2n qsi0kk 2u'],
+['e15', 'a0aa953c', 'cdn0k6 24 zykx51 1l tqirn8 3n 1bnr4xt 2s 1n81v8e 2p 1arwgwp 23 194a7v0 1k sqr6oz 29 s79c8h 2q 1kwn1gw 36 vpj6eg 2c 44y7o6 21 e6cfe3 24 1i4g1dg 2d 7nbnqq 28 8236ep 29 1dytor8 2f 18jfvt6 2n 1o4o2dh 1r qr502p 23'],
+['e16', '706b3829', '13orb9j 28 1b8mixn 2o i77ea0 2c 1oi0no 2b 1p5641u 29 16155uo 3m 15oagr3 1u 7pc8wz 3p bb5fst 2c khwlbd 2s qu5ros 2o 1th9r5f 1n zhs4zg 2f nv8dd2 2t sjve8b 2u 7qzhiw 2p h82gmu 2k 1uzmwxe 2a 5o1ctj 2g 1frjein 3e'],
+['e17', 'a2195a91', 'u6xvqn 2l z9vcdo 1w e0hnth 35 23xn74 1u 17o21ad 1w jpjutj 2a ltgec7 24 1ytd4cd 24 12a0s25 34 1pvz39w 2s 7uvcvu 2j 5b27zm 22 1lk4nbx 2u 7hsauy 2q 1p9z0me 2i 6nkpkt 27 25m741 3c u1enhm 2j n6udi2 2h 12bhncf 2m'],
+['e18', 'c79b68d4', '1pxezus 1p 16y13qs 3d 1fay52r 3w 1p232hq 28 1vruffw 2m 1yk5azz 2y 15qylqp 1x 3t41z5 2f 1pwebjo 2m b57xae 1n cisdkt 21 1j91k24 2l gxibf1 1q 1qoq1hb 2c 10pdspo 2h kz3a85 2k whglfq 1v ptdad6 4c 4ig0uy 1t 1dpf9ld 28'],
+['e19', '625d9ed5', '1iaha8b 1v 1fzyarf 1y ljvh2m 1u 1lh5cxc 21 13gv6q6 47 wxp8d9 2n 1fc1w75 2s 15ksdhi 3a qwaiqk 1t 11s1twl 20 nxjb9t 29 1dtal15 2e vmvjar 2c 16m58v9 24 8hfs7v 20 15lh5ot 2h qcusg4 2a 1bsf11x 20 sxsmfo 1w wz2zlm 27'],
+['e20', '297a4892', 's6yvjr 2a 1t8qhuy 2l 12h69yl 20 1dm57qs 3m 1hz8g5u 2h 1j0jeaf 2k 141p7cp 1t 1upnlg1 1i 7thzn 23 1n378g0 1s jzc8lh 1i 19pqgjd 1v quxzbl 1p j66ez6 1q l90y4e 1c 1gb2nnt 1m l72qnq 1j uzpzg0 1d gm9py 1g 1a7uwlk 17'],
+['e21', '7cac92c0', '1dty4a8 1e ty2och 1e i346zg 1y 5s6b11 1v x6lnj7 1e 1ey591y 1g jj1iex 1c 1s6nc4b 14 ehqbh8 1j 5k6zru 1l 1tiryqp 1p y0yb9s 1s pqnsbz 1c hk8i67 19 ssfrfe 1a 1bl73bb 1j z1m2sc 18 wuhyni 18 mvdjww 1d 1a6jofa 1m'],
+['e22', 'a1fe100e', '1xjhvvw 1d op5d55 1r 1i9qtay 1l 1r9sl7n 1r 1ktgowx 19 115fd2z 15 1kvkn6g 1d hko2mg 1i g9wvq8 1j vrim0c 1k 136m2xw 1k 169kmyw 1l 1o5mscf 1r ky5661 1z 1bkzlqo 1k g9dt1l 21 12sklaw 1g 1sn2n3q 1a hc8301 1b 1a8lke8 1k'],
+['e23', '1324c9d2', '1y6cixk 1u h3nmxd 1k bf2rad 1n m59gyw 1d 143191f 16 sgzemy 1h 1jwdnwo 1h cw0cij 14 1g36cd8 1k 1p7bdcw 1s p2qkbk 1c 1yu1zw 12 1gnrhb5 42 b7baq6 3b 7po4bb 37 wsiz06 21 3yijt2 2i 1hqagbf 1z 1l3u4z4 3v 2q4hye 2q'],
+['e24', '08ea9582', '1t9a9iq 2m zathht 2i 1xroljl 3d 1vmfu7c 2r mg3exv 2x pqpnmu 2p e3bec0 2n mhlusr 25 9uysv5 2q eqzgkn 2g v0bv38 2o iaco29 32 55c47o 2o ibkr2d 3q 1glf3y3 2k 1287yy3 1y 1j6ajgw 2w 1nmedfh 2x 6vw19y 21 918ef0 2b'],
+['e25', '3a7f16c7', '1inzpp 2c 1nvedqy 1z p2n2a1 2h sidjv0 33 kciqng 2p 1vwlzq6 2i 1txu51w 2h 4n8eq6 2n 16p1n9 2b 19esx42 2k 1l3c0h6 2u 1i5krqm 32 8kdlad 39 dzvl8e 3a l75tfm 24 5j2xgq 28 pz1edq 2l 9iu5c3 2y uztuqg 2h ucnmra 2u'],
+['e26', 'ce043ec9', 'wqne1n 1v i6ey6y 2v 1h59ll4 39 178ybdq 2u 1o978y6 32 awrl79 2v nyabff 2l 17sz5gt 2f 71s5ch 21 1cfg4oe 2w fxq83e 22 272zvv 23 lhcxte 2i 1f6xsae 23 19mfus1 2e 1036j1p 31 1uagqil 2r 6xnbdp 3j 12q4yb6 2o bhamjz 25'],
+['e27', 'c790d5f0', '8gt1za 2w 11z9dau 2f 1x7q4m5 27 mx5jlh 2w hk0nlw 2j 1f1brd0 29 1w03qdk 2q qpaznq 1l bmih8y 35 1fpl27u 2v 1ummyvw 2p qame28 2f 1uidcfr 1w i0j6pr 2t dqbucm 2d 1mb6bgk 28 1hv79l3 23 1ok9c87 2n 6ouzsm 1y aasrii 2j'],
+['e28', '712757cc', '2jxr50 26 v1ryu5 2s f5rpnc 2c o6kswr 2j botzhj 2p yag0z4 3e 11obei0 2n 5nxvhu 2c 151xsh4 2h 1mtfb42 3a dlyg1l 20 sue0ye 23 k7y57z 25 vpf19c 30 4zmcph 1o gwcvn0 1y 1pwwdtd 27 13vznym 29 ssri75 1p nyjjop 29'],
+['e29', '82ce8342', 'jeto84 2x cb3wcn 2j 1yhx84t 2l 1vn2tr5 26 c2vnb4 24 13ht4bp 1f w4hijc 22 1y9q0tg 1e eqnjif 1u l1yuxx 1i aw59pk 1a lf9dyo 18 1maogzv 24 arnhlq 1n 1vhbih4 22 1pyh5o6 1n 5iht02 18 vidnc7 19 x53qf9 2d xdmbvc 1i'],
+['e30', '1694dc6e', '1c9pawo 20 1hcucex 1k sl6w39 1c 605c 14 12t3vig z g6gnzv 1h 1pnd532 1g d8t46k 1h 1gpwr8v 1c aww4vx 1n 1493psy 1o 8q9eeq 1w 87j04u 1o 162vuhu 1t 1bzjafm 1m 11xt27e 1t tqvjfg 1a 17rrdwd 1v gm2pf5 1k 1brxbti 1y'],
+['e31', '7a31bf37', '1dqt8wc 19 pwd2ju 1j 1p3y0km 1i 3js2te 1d 1ouo2zj 1p 1o2ggdx 1h 1ywzyor 1g t7uv7g 1d 1pzb6fl 1m elsebe 1g ugg0vq 29 12nhkmt 1m syw1rv 1l 1n80wf1 1t 1tldrc 19 1ta8wyo 1b 84mhew 1w 1dtt0ht 1c 1ty79lo 1e 7sxtok 1e'],
+['e32', '1bf85a37', '1h6b0n6 1f 7ij8sl 1g wsy6fw 1k qel00z 1m frd9z6 1i 1d2v05x 1j 1jbe2km 15 h4rwff 1l 118tqic 16 1q0o3b0 1t 13m1rtc 1q 1x0sqeu 22 1br9ush 1f 1wtds8d 1m 1h82cbd 1s 1757a16 29 10zu9fq 13 k36gy6 3f fugqvo 2m 8fot0g 2n'],
+['e33', 'f089f3fd', 'mtgtl6 2z 1nhmzmf 1u 1h5tne 2m kenkb2 2e 12lmyrr 24 10ssysq 2v 1kes1wq 2c o6r5t1 1n 9fgab2 2v gp969u 2j 1s2ikpf 2m 1woy3eq 2q a2pq4z 24 1plq4fk 30 3o6wn3 2w 1iduaux 2l 1b8uk1n 2d reqh71 2o pp6qd0 21 xpu2fk 1x'],
+['e34', '788159db', '1mbtn01 2i xf8qe0 2s nkcri1 25 tsyrw9 2k 1p0g0yn 20 1ozfsyp 1z 1kik92a 3c 1d1aeey 2r 1eqfsug 2r 17vonlc 2q 13gfcx6 35 ha4sjq 2q qqvwpd 2t q0u9k4 2x 380hsp 28 etauu0 32 e483yp 2m pg2hvp 2a mml2bi 2j 8clyri 2c'],
+['e35', 'c255bdd0', 'edlcu1 2k 16dnbeb 2l 1oqx0a8 2b cddpmo 23 1l2okwn 2t 22xzha 2s 1jb7fyo 2d jr0qor 2p k10jrf 3y 6kdz8d 2b opu7w 2k q1xm8s 3d 2r63mo 2m n5ek1c 1v 10co5wk 2k 106y218 2i 6r3uye 32 ojfltc 3p 1nx694r 3w 1t5130q 1v'],
+['e36', 'a65541d0', 'lopih1 23 8se7uq 34 17vo5pf 3d 1i9dw3b 27 uaoqdm 2j 10z7zq4 3l 1ukiiws 2l 1hhpjz5 2b e4zm6w 2h 1jhqxk0 1m 5bqt6f 2d e8luip 2d mbtrax 2c dd8xgv 2q lnb9sl 37 dnemzs 2u jv9m58 2f 19kcloe 25 11cc1il 1g btemg9 1n'],
+['e37', '67090de2', 'mles78 19 1gmxash 1k 2guk0o 1e fdwkr8 1a jy80go 1d 1yqhnju 1k 157khjt 23 1n909n3 1n rwkd35 1d 13kanh7 1f 17qnsbx 1s e7nuk6 1j 1e2evd3 1r 1dnvozw 1k 1t1k28t 1c 11mbeua 1f qrp963 1y f3nc17 1w 1ysp2qp 1j 1pk516o 1h'],
+['e38', '9757622c', 'l5mxwf 1k 100f2qg 1u 161di9b 17 14zwvr5 1m uamozc 1h 1ut5gfq 1l ontta9 1q 3trei1 1l g70t1 1b i4pmap 1r qph4ki 1n 146foie 1d 98kdar 1j 17nlyx2 1i up5d9k 1p 10h59pu 1j ipx16g 19 1vq0k6f 1i 9mh7ux 19 1k6nqjk 1e'],
+['e39', '986dc7a2', '16b2d6v 14 rucr3a 1d kv3poz 1h pgoo60 1i 1vpaw8r 1j mrfx65 1o 24m9gg 1e a5lm5e 1e jm4y0d 1v 1jbwvp7 1f 7eouaa 1h a62pei 1k v0fgjc 1a 1uq68nk 20 112i3fa 1x 12pa1r6 2f 1ijhqko 20 1rri9rn 2t 1jqr6me 1t ez9cm7 2q'],
+['e40', 'de002862', '1to6l05 27 eh335e 4l uye9xt 2i 17ddz2u 2u 1giokz0 1y jz3rns 24 1sb3yeq 1z c9lx1a 1s 1hr96is 38 4ej6xx 2e qwfuzi 2m 13uq0r9 2w f4brom 2y gj9y39 2m 1twm3qz 25 y93dbx 2m 1ngr78a 27 1dahw81 1v 1tzaxkn 2m d7wqzp 2t'],
+['e41', '5bd4aed8', '1y3ulgo 2h bghi0x 2j kbxzzz 2x wyk0q6 28 68ds77 31 khxssu 27 1yefcft 3l 12wr384 2g 1ku8qaq 26 664khh 2g 1f86aj5 33 pf2ipu 2s 17as29d 3d g4ql09 2u w86kyc 37 2lftt0 2p foy5tr 37 eev2w7 19 4lsk7c 1r 1hei27l 1g'],
+['e42', 'd621f253', '1pcu8li 1m uvcp6z 1p l4j1mu 1o ol6ok0 1u kzg05o 14 b4jszd 1x 18tnt4l 1t 1j5dyh9 1w 1lttzqh 1i 1gtmiwr 1c 1kq1i78 16 1livf2g 1w 3shxv3 1q n4g7v6 1l rkp8qf 1d zmxori 1e 1ydvq53 1r f5nhna 1m 17cxl1a 1l yp2qse 1x'],
+['e43', '67da33b7', 'b6rcd0 1o xxs994 1t x2edtv 1k a2fi3j 1c v5de5i 2b 1dk8zaf 1o 1oinw9s 1s 1mufgs1 1p h50ag7 1u 111f5do 19 14fa0hd 1x l9yflh 1g 1911adb 1z 17lemi 1e 9dax4f 1n 1h3vxu5 1s t9o4yp 29 2mnh35 1s 14kdfbw 1q 1um5374 1k'],
+['e44', '17e73809', '1rjrfl8 15 1s9ri2b 12 imxqe0 1e uafd35 1p 9n5uzo 1x 8hmkt4 1k bwk27o 1p 1lb16yg 18 5nh03y 1n 1mbk09d 1l 1pzzohd 1d twvqf7 1s ca6sna 1f 2qguc6 1f 1feb64b 1e 1drx045 20 1pktlk5 1g 12vhpou 1j 1wutfz4 1p 1n83a7 1k'],
+['e45', '8cb08de8', 'p9e84 18 aafd49 17 zesl79 24 d93amm 29 15yc2zd 1g 2n4e75 1h 16deapr 18 1l3lrd4 1g 27xk0e 1o yegye3 20 1lyycui 1s kbb3b3 1l 14afwg1 1h 16u36o7 1i 29d7qr 37'],
+['p2.0', 'ac984d05', 'djwgi 1w 19qpi8i 1o 2mppao 1f 10osx 1h 3t2c n 3t2f q 3t2e s'],
+['p2.1', '56da3a97', 'kg145d 1i yc07vl 1e 1dkthsr 21 m7ynt7 1s 3t2c n 3t2f m 3t2e p'],
+['p2.2', 'bd96a5e4', '1hc0lhj 2f 18t9dga 1h 1gmuo53 1a 1ya6irc 1k 3t2c n 3t2f q 3t2e s'],
+['p2.3', '0ba7e612', '2k5dlj 1w 1emog87 1i 1e7n3s 1q he4l3x 1m 3t2c r 3t2f s 3t2e r'],
+['p2.4', 'b058cf63', '1e3m4rz 1q 1t88lpi 1a ci0qwa 1k 1wl1tc z 3t2c n 3t2f t 3t2e s'],
+['p2.5', 'cc041de1', 'j0kwxp 1q bwmvae 1t 1ntfli2 1f 1a4l57y 1o 3t2c o 3t2f q 3t2e t'],
+['p2.6', '05dd1882', '1evw2ac 1o w530a8 1x 10fy2gv 1q 1n07hfl 23 3t2c u 3t2f t 3t2e w'],
+['p2.7', 'bef13484', '1gz8xue 1j 17bktzd 1e 1t8ni7q 20 1v93moc 1s 3t2c l 3t2f n 3t2e o'],
+['p2.8', '4d20035b', 'dac8zi 24 1nuavhl 1k 1gh1mfm 19 14p8ag 1x 3t2c n 3t2f q 3t2e s'],
+['p2.9', '9334e870', 'ph4ey8 1g 1k8vkiv 18 os49m9 1b 1kh4g30 1a 3t2c n 3t2f m 3t2e p'],
+['p2.10', '670e887a', '1ugyevi 1p v43smn 1u p2n1i9 2a 1hs5rw1 22 3t2c n 3t2f q 3t2e s'],
+['p2.11', '27fa8ef6', 'm0zzz8 1u 10e77ns 15 r19lsa 1h 51t96g 1k 3t2c r 3t2f s 3t2e r'],
+['p2.12', '3d075c33', 'bi51ic 1i x9bpea 2e vh1ccg 1j 1h2s8n8 1i 3t2c n 3t2f t 3t2e s'],
+['p2.13', '49684af5', 'sqib3o 1v 1ve2kbt 19 1d8vwkd 18 srizfe 1u 3t2c o 3t2f q 3t2e t'],
+['p2.14', '4666d582', '1rv1w3q 1u 13oz5ar 21 10zmgew 2h 1l8g0dy 21 3t2c u 3t2f t 3t2e w'],
+['p2.15', '9ce53d40', 'f45c5o 24 1v6u6tt 1a s90uaf 1r 1944d5p 1m 3t2c l 3t2f n 3t2e o'],
+['p2.16', '08080143', '1qh6sw0 28 1v0iazh 23 e603ed 1m 13xutfv 1u 3t2c n 3t2f q 3t2e s'],
+['p2.17', '8fe02014', 'thweif 2o uirkhj 1i 13izski 17 zrogkw 1v 3t2c n 3t2f m 3t2e p'],
+['p2.18', '6a04a303', '8tcth6 2r wgk2sb 1w 7o9eva 1v ymcxl6 1i 3t2c n 3t2f q 3t2e s'],
+['p2.19', '96b1b479', '1xm18sm 24 1gwff79 1j tltepv 24 blivac 22 3t2c r 3t2f s 3t2e r'],
+['p2.20', 'f545d50b', '1msyb1a 21 cnmv81 24 1v7ddx 1r 1ezo1sa 1i 3t2c n 3t2f t 3t2e s'],
+['p2.21', '8a98d440', 'l8qtc9 24 1tauxdp 13 glmdf4 1c s4n5hz 19 3t2c o 3t2f q 3t2e t'],
+['p2.22', '01e6075e', 'tmb1c8 21 ifo0m0 1o nhhp83 29 14fl6wv 1u 3t2c u 3t2f t 3t2e w'],
+['p2.23', '64f86610', 'xcx560 2c x1iwom 2b 1yltot6 1a 1vhv9uo 1k 3t2c l 3t2f n 3t2e o'],
+['p2.24', 'd05ff4d7', 'arswmg 1w 1nz953y 1k uo9wx6 1b khi12l 18 3t2c n 3t2f q 3t2e s'],
+['p2.25', 'e00d2f63', 'zffxx0 22 aixtoh 1e 1a90vnj 1q vd4s3r 1u 3t2c n 3t2f m 3t2e p'],
+['p2.26', '195e6e26', '4kahoe 28 xlxe72 22 y9h8g2 1h 1jq207a w 3t2c n 3t2f q 3t2e s'],
+['p2.27', 'd9e4c436', '1rksja5 2l 1jlwyhm 16 zlmrvt 1b 8vv0qz 19 3t2c r 3t2f s 3t2e r'],
+['p2.28', '24675947', '1k3mool 1q e00yzf 1f 1nd9jqd 1l lk23uu 1q 3t2c n 3t2f t 3t2e s'],
+['p2.29', '380c1ba6', '8rmp2d 1x 1h4hr3r 1u 9mo28h 1z 6gamnp 1f 3t2c o 3t2f q 3t2e t'],
+['p2.30', '406ff9ba', '12x8ay1 1p ge8x4q 2a 2dto7b 26 dx0zv 35 3t2c u 3t2f t 3t2e w'],
+['p2.31', 'de2ee0a1', '19zszhk 28 bo9vaz 1e 8d7obc 1y ketj43 28 3t2c l 3t2f n 3t2e o'],
+['p2.32', '6b0cc144', '1gfdexa 27 1u2au22 y qahh9x 1e ox13u8 1r 3t2c n 3t2f q 3t2e s'],
+['p2.33', '97f3463c', '6huoak 1o sqhwo1 1c 1dbfhlp 1k 1lvokxy 18 3t2c n 3t2f m 3t2e p'],
+['p2.34', '4e4a0560', '1x8q346 2q btmayd 1u 19pmzz 1k 1144v5a 1u 3t2c n 3t2f q 3t2e s'],
+['p2.35', '4add7fef', '1v9su93 2s b1gbfx 1p 1efocy8 22 o2pekc 1d 3t2c r 3t2f s 3t2e r'],
+['p2.36', 'dbc7483c', 'n5gp0o 2z wcww16 1n 1gi9v09 22 137qtkj 27 3t2c n 3t2f t 3t2e s'],
+['p2.37', '8665c76f', 'vc4dcf 20 mw6gt6 23 102o1 17 1wclri 2l 3t2c o 3t2f q 3t2e t'],
+['p2.38', '88a074eb', '1xpkbnu 2m 1ch54ly 23 1gc5uqb 1i ri4e50 1w 3t2c u 3t2f t 3t2e w'],
+['p2.39', 'b1c80204', 'gsor79 1v 1acz379 23 seb624 19 1vm2u67 18 3t2c l 3t2f n 3t2e o'],
+['p2.40', '55385e59', '17voxmt 2u 103xspg 1t 1rm6po6 1c 19y5akd 1i 3t2c n 3t2f q 3t2e s'],
+['p2.41', '24da6d0e', '1c2z9m0 1n 1dn7s8v 1i 14l182a 22 ws1qb9 1r 3t2c n 3t2f m 3t2e p'],
+['p2.42', '94e18ffb', '1ywzat9 37 16a7vqk 1u 1gmuo53 17 t09trm 1g 3t2c n 3t2f q 3t2e s'],
+['p2.43', 'aa737546', '1r26bmy 2l mjwva7 1w pvfne3 1v xz8uz4 1a 3t2c r 3t2f s 3t2e r'],
+['p2.44', '38769322', '9udqe1 23 161cz09 1r iqe5sf 14 1s9jiip 25 3t2c n 3t2f t 3t2e s'],
+['p2.45', '5651cd3d', 'z9n6gj 2f 1krli1y 2b arrryf 2b yswdge 1m 3t2c o 3t2f q 3t2e t'],
+['p2.46', 'e7ecf9ba', '1uxog59 2d 1war0iw 1p nw97wt 1s 1k942lb 1m 3t2c u 3t2f t 3t2e w'],
+['p2.47', '1ab1c451', 'f893i3 29 1p4bewr 1g 1go1onb 1w 12it7wt 1p 3t2c l 3t2f n 3t2e o'],
+['p2.48', 'd10f6935', 'xyufo9 27 1gvp438 1p msnbop 1u r1mlqx 20 3t2c n 3t2f q 3t2e s'],
+['x2.0', '2e4b21b0', '1vu1kzy 1h 1dvo3l 1i 2mppao 1b 15idi33 15 3t2c n 3t2f m 3t2e p'],
+['x2.1', '0df85ec8', '1c0gm8a 2e 12zhy8i 1d 6s6bot 1g 1ienrzq 1f 3t2c n 3t2f q 3t2e s'],
+['x2.2', 'f579cb6a', '1b5peq5 1k 1hg34fb 1d mh3i6e 1c 1vxlx88 1l 3t2c r 3t2f s 3t2e r'],
+['x2.3', '262d0991', 'xc6ji0 1e ouqkl7 1n i1tvaq 20 k3cra 1n 3t2c n 3t2f t 3t2e s'],
+['x2.4', '024b6222', 'deaunn 1c 11sh2dq 1d 1iu0ahw 1a 115nr6b 1c 3t2c o 3t2f q 3t2e t'],
+['x2.5', 'b6fc5e38', '12f5v90 1f 1pi85lb 28 1046uxg 1u kv6pe0 1i 3t2c u 3t2f t 3t2e w'],
+['x2.6', '86e8ed64', '13cy0z5 1l 1w2sr3g 1g 1j6qftu 16 ra7ck4 1u 3t2c l 3t2f n 3t2e o'],
+['x2.7', '8468245d', 'tjvpf9 1m 1l8oaub 1j 1fnbpnd 1u ydypia 1p 3t2c n 3t2f q 3t2e s'],
+['x2.8', 'eaec88d5', '1tblv0c 1l iql4r 1o 1jtwlat 1i 17bktzd 1f 3t2c n 3t2f m 3t2e p'],
+['x2.9', 'aeb86378', '1edsyna 2l 1t4ne89 1l opww2p 1r 1nxji85 1p 3t2c n 3t2f q 3t2e s'],
+['x2.10', 'd43615e5', 'zuaegj 1j 1t88lpi 18 12dgnuh 19 qjym2s 1h 3t2c r 3t2f s 3t2e r'],
+['x2.11', '2df5e9d3', '1hbvhzw 27 403gc5 1p bqfik1 1m 1h2s8n8 1i 3t2c n 3t2f t 3t2e s'],
+['x2.12', '3291f320', '8tcth6 27 99t9dc 1p ymcxl6 1i i32apo 17 3t2c o 3t2f q 3t2e t'],
+['x2.13', 'e6cc0483', 'o7fc60 24 o9k2gl 2e ybcpav 1u lk23uu 1u 3t2c u 3t2f t 3t2e w'],
+['x2.14', 'ef9df239', 's7tl9i 1o 1skl96n 21 scop7t 1t pvc9bo 1a 3t2c l 3t2f n 3t2e o'],
+['x2.15', 'dbb16944', '1dw9qkc 26 1hi1n2d 1o 13dq5uw 1n iwf70l 1h 3t2c n 3t2f q 3t2e s'],
+['x2.16', 'a8291404', '1xm18sm 21 a5xa03 1m 134u5jg 1c h24mar 1m 3t2c n 3t2f m 3t2e p'],
+['x2.17', '7b0fcb08', '13p8inx 1p 15vu3aa 1s 78wapn 1f 16hzlm8 1c 3t2c n 3t2f q 3t2e s'],
+['x2.18', 'ff869bd5', 'oibx7r 22 yy437l 1j na7aee 1u 1gh1mfm 1d 3t2c r 3t2f s 3t2e r'],
+['x2.19', 'e2c2582e', '1paaxml 2i gobd67 1h 1sedagd 1s 13izski 1c 3t2c n 3t2f t 3t2e s'],
+['x2.20', 'd7d2f0d6', '1cy7hv6 1z 1833ace 1x 1b58s5i 1p jbph36 1o 3t2c o 3t2f q 3t2e t'],
+['x2.21', '27309d92', 'enhr8 1z rdqi5i 1q 1ms0cw1 23 1hkgofk 16 3t2c u 3t2f t 3t2e w'],
+['x2.22', '81e96f10', 'l8qtc9 27 1ncls2t 1k e9kefm 1e 1dvo3l 1e 3t2c l 3t2f n 3t2e o'],
+['x2.23', 'cf6f9589', '1hiqnkr 27 17zbeu3 22 dwih84 1e zjtoa9 2d 3t2c n 3t2f q 3t2e s'],
+['x2.24', '82a13539', '18zurvt 1k dm93xm 1m baw01o 1t 1oqmeo2 1f 3t2c n 3t2f m 3t2e p'],
+['x2.25', '643e8d65', 'zffxx0 2f owqrh6 1g 1jq7op7 1y xves2o 1f 3t2c n 3t2f q 3t2e s'],
+['x2.26', '73d0f50e', 'kna1gj 2s 9ocpgt 1u 16cuw24 19 n97yo5 1k 3t2c r 3t2f s 3t2e r'],
+['x2.27', 'bf89515f', '15d6cq0 2h 1qhijld 2b p538zb 2a pw4sz2 1g 3t2c n 3t2f t 3t2e s'],
+['x2.28', '6abd3e6a', '7g2nck 1y 1u2au22 13 1c1o19t 20 1v0nlqw 1l 3t2c o 3t2f q 3t2e t'],
+['x2.29', 'df48171e', '17qvess 2i nioogw 1u 1ko2ui0 1y ya930v 1w 3t2c u 3t2f t 3t2e w'],
+['x2.30', 'cd25f13e', '1d9z9hs 2c 1xuc03j 1f neqltf 1e 4wieun 27 3t2c l 3t2f n 3t2e o'],
+['x2.31', '58fcbf35', '1e0d14 33 9xniir 1q 1fsw7o7 1u uij4f 1s 3t2c n 3t2f q 3t2e s'],
+['x2.32', '5d7368cb', '13pio4i 2o 1tprkpn 1c 1ungo58 1h 1nknrle 23 3t2c n 3t2f m 3t2e p'],
+['x2.33', '63fa20eb', 'gwtoin 1y rjo22s 1z 1lfeyh8 1a 16fvrbd 2b 3t2c n 3t2f q 3t2e s'],
+['x2.34', '2f1ab6b5', '1dw2a60 25 wgk2sb 1u 1un92ne 1c t3bpb1 1d 3t2c r 3t2f s 3t2e r'],
+['x2.35', '3a7918eb', 'h1vzrn 1t 1y2giel 2j 1txg7jk 1e 1gvf0px 28 3t2c n 3t2f t 3t2e s'],
+['x2.36', '4f0f2a7b', '16m84l6 2q 1n20rgc 29 1uel9gs 1n 10tsg2e 17 3t2c o 3t2f q 3t2e t'],
+['x2.37', 'd7528edd', 'olag3k 31 1eucalh 29 1t8ekfg 2v f17zd2 1q 3t2c u 3t2f t 3t2e w'],
+['x2.38', '8d8c3d5a', '1c4fh2o 33 wpst7l 2n kgxgym 1j g342vn 1l 3t2c l 3t2f n 3t2e o'],
+['x2.39', 'caa6f178', 'rw2x5o 2n 1o6jca2 1g 1ye25nx 1r wp981v 1s 3t2c n 3t2f q 3t2e s'],
+['x2.40', '11b22c15', '1z0b9tg 3g 1tcxcr4 1h h4dr6u 1t 19q3697 18 3t2c n 3t2f m 3t2e p'],
+['x2.41', '0e06b37e', '10bm8so 5k prfb50 26 1t25wjk 2n 1wyi4ys 2h 3t2c n 3t2f q 3t2e s'],
+['x2.42', '3368ab7d', '1pt0bar 2g vuzqvd 1w 8y1yuf 1q 1lwyg50 1k 3t2c r 3t2f s 3t2e r'],
+['x2.43', 'a5aea530', '27ze09 31 hljvc2 2e fzy9g9 1h 11m68gw 1y 3t2c n 3t2f t 3t2e s'],
+['x2.44', 'bfbe682e', '1a2qgej 35 1gamos8 1w czdngu 1y 1u1blcc 1m 3t2c o 3t2f q 3t2e t'],
+['p34.c1', '6a0c62c3', '1sabblf 4s 13cc3af 45 1ale5ti 5c 89b8xc 4b 1p9zkc4 2a'],
+['p34.c2', 'a33dad2d', '15x6z8o 35 144ijhl 57 d69woe 51 1x1phnb 5s 1d7hpjz 54'],
+['p34.t1', '33f00bed', '8q0yf8 9r 1rj51k9 an 92ge2w 46'],
+['p34.c3', '4f62b926', '1fkowgj 7r jr24vh 1o xu76bg 5a lfh3ad 4s p9jyj9 4i 17jy4ld 2g'],
+['p34.c4', 'd1b81adc', '1qlk5ea 3y a5fzw8 3g 1v3x40v 6d 11ux8lv 41 i1rp1s 1y'],
+['p34.t2', '84e57a19', 'gd0tfs d8 g012wy 80 sgtror 95'],
+['p34.c5', '76a675dc', '7xmiew 3m 1159m7f 5j fycpko 45 19tl5qh 5j 1trn9s9 4e'],
+['p34.t3', 'bce6467e', 'bmedvr dl 10st8p9 bt 1u76cq6 3u'],
+['p34.c6', '9016672d', '1kq4k0g 7i x1xsdt 4s edtoiv 4s 1h765il 4j rdoo8 4s 1dmk80c 57'],
+['p34.t4', '47dc4bea', 'dvmnz2 c2 zwgq5c dm 9ufm3r d7'],
+['p34.t5', '5cd2674a', '1ueo9ao en bxz6qy af 1iv9ufe 46'],
+['p34.c7', '0ce0280e', '1vjx02t 7v 1wbzcpk 4p 1i8321r 3i btazgp 8w 7u8pgw 3p'],
+['p34.x0', 'ee99db17', 'e7h0qy 27 5kh6hm 1v 88noun 24 bw8jkw 3j 110bby5 18'],
+['p34.x1', '3592c2db', '18qki7f 4h 1sfk8iz 5y 1635im5 2z taggaa 3j 1oxxyw2 24'],
+['p34.x2', '3b89c64a', 'hsnnkx 1k pefdqn 4l p4cl53 6m z9bdq3 1p'],
+['p34.x3', '83125567', 'rnun0c 8d v20b0u 7m cg5lo0 4f 1wj8dst 6o 1ewd1yo 21'],
+['p34.x4', 'a35a1ba2', '1yfdy5w 46 dwkq6t 3e 18flqax 45 wcwgaz 5b 1yodit 3c'],
+['p34.x5', 'f889645a', '11r0v56 5e 118qri7 7a 11db8xh 3p 17x4d1v 5y kxv9hb 73'],
+['p34.x6', '8b74745c', '1uagube 66 1f0rkpz 77 pwiu7s 74 1uoqxn6 52 10f9nna 72'],
+['p34.x7', '1dcb8943', 'yqkdqe 4b bhl7iz 3m 1i1lxzl 7z 1ho5ivv 2r o163qn 49 v1ytcw 3w'],
+['p34.x8', '6444a82e', 'e3n217 5t 1bg2gaw 69 7gl1t4 5y 1wwqs8g 79 jpmzhz 6z'],
+['p34.x9', '99103425', 'amxya3 5m eiyzco 2g d2mge1 9h sevqft 4q 1tswfpm 8h 1070hgw 63'],
+['g0', 'cc2f67fb', '1nwk96i 1t i9j02d 1o 1ejoxqk 1s cft710 1r nio86 1h 12qh1ge 1m pra4zt 29 112k67 2l 1kofvma 20 xh6yev 2e 1y1wyfv 1b 1w481r3 22'],
+['g1', '881af40c', 'agaf06 1x 93ndsz 2r 19tfn0k 2a e1obf6 1o 3kd43 1l k8v9sb 27 1jp8to9 1s 1peu3ui 2k 1qd2l00 2c 13bm4q1 1t 78cb3c 1t 1wyojd7 22'],
+['g2', '5417b9cb', 'l7fa3t 2m 1avgfh7 26 pkoylh 20 1j1m2xb 37 11io3jk 2m ghkrq8 2o 1obdgxw 33 60cvma 2m 1h0ykl8 24 1y964v5 1z 1x9wsrr 22 12bc13q 23'],
+['g3', '5bf69513', 'v5utq3 26 20hoiz 2b 1e0flgj 1s 1vpa9vw 1v 134mgng 1y 13d3v58 2c 1dja193 25 maq6kc 2s 1bidfaa 25 oal3oq 2u lgsmh7 2h 1jdqsfq 27'],
+['c.b1', '378d1906', 'yizb3g q 375shq r yiruik r 375k2p t 33w7mh t 375l43 n 35oxg0 s yiryur s xcfk3t w 375ktx q 375rg2 q 2vxxg5 s mg9r5j t m9tjqr w'],
+['c.b2', '10d65c4f', 'doc10g z vondme 1c nuk4sx 1d 1f0hlpg 1m 3wjzpr 1i k42qoe 1d 1rwamhz 1b 11mvqpu 1j uzry8x 15 deaunn 1k 15idi33 18 u6r70w 17'],
+['c.b3', '3700feea', 'i0j10l 18 18hz1pk 1b 1j5uru1 15 74e0q6 1t f3li5n 22 15sigl 1k 17sxtr3 1e 17cpv3s 1k qg7b56 1a ubf06j 1y 1mzg69s 1u 1nw73wf 1m'],
+['c.b4', '95a637cd', '1gor4dx 1c cw7r11 1n 1sv3986 1t 1f41eob 1p 3s3o7x 1o qi8wtn 1e 4rzj4k 1q wxr50z 24 172ihi8 21 1i2rd3d 1u zv5deu 1h blzz5f 2l'],
+['c.b5', '442f651d', '17l9aph v 16dw1n2 y 1s7q6dz 10 18n3uj5 x 15y0i78 x k4mlx4 x 1ivyai9 w ofextu 1c mhtwar 1h gzrqzq 1n cs4p6w 1n 1b055uj 1o'],
+['c.b6', '78ba4d17', 'rr0p1 z oz1syv 1n w9o3p5 15 uohe3z 19 twle10 18 1vimokt 11 lteq19 1f 1owaqhn 1r 1k343so 15 1qldm2s 1n r5ysr0 1b qs0dht 1t'],
+['c.b7', 'a8546e96', 'vmst7w 11 12y34a1 1d 1hzf17g 1n 1gtiz7f 1j 1ra7m1h 18 26ewm7 13 1tq08jc 1a tuxxv8 1d yk7mrk 1j 3wb8tm 1v ua6l8l 1m 2k5ixn 1l'],
+['c.b8', 'a2fa1118', 'hklhd0 1d wz7ge3 1m 6oaepe 1m 1rr3sja 14 14lnnu6 19 5fwtfn 1r 356a3l 1r 1xl64x2 1f 1uh6qf6 1o 1a9boxr 1t xftfui 1c ezp2u 1q'],
+['c.b9', 'aba53b9f', '1h3kzzt 1x 1fw4mwg 2g 1g4u7t8 1l liaocd 1c 1k2a8o0 1j 1eyya7h 1h 1fednop 1b lcs69k 1k 1e4k21e 14 10ugu2m 1b 1il88vv 1o i8h4e0 1q'],
+['c.b10', 'c83b399f', '13ves7i 15 1ts69bg 1g 16d450x 1a qiswiv 1p 1140dks 1n 1vx4gc0 1f 1uo4ruk 1b bvhnoj 17 1xllke2 1c 2jygbh 18 l8b2we 1m cmcupg 15'],
+['c.b11', '45fb378f', 'mur21f 1p 1huub69 20 9goyjv 1q 1fkm09p 1m 17pacgw 1n 1627y9t 24 1g3zb27 28 ianbx7 2j 1rpxafn 1f 3ghsc2 1f 1lzmlm1 1y 1q4zicu 24'],
+['c.b12', '73ee8447', '3hmct q yj05tt p 375cj9 o 2pwvof t 375y5y s 375kdn q yiykqv s yj42m6 q 375hkj q yix5bs s yj5t08 p 312hw5 o yj9a21 q yj2isv r'],
+['c.b13', 'c62ce992', '375ka1 r 38lsxm u 375liu q yj0601 t 375njt p 375o3m r yix9l2 o 375k2q p 2y3wmt v 31358r t yizmd4 w yisfij t vqb7yn w slss7e 16 2xeynu p'],
+['c.u1', '27c28dff', '1ogo62z 1c mz5f6c 1g zalywm 1m 18obw50 1g 1c0au2y 1d 198884z 1c v4z5wq 1v asy2id 1r 1qsc9r7 1l 1qv0l46 1l 1eiduns 1s 8o8r2a 1t'],
+['c.u2', '9908f004', '1p8xfie 1x 322t5h 1r hdiqvu 19 11wa79d 21 7m4h23 1i gbsnsc 1p tmz9wc 1b ftctaf 1m r8m3n8 1o hym4cw 1r 19ug3dk 1i 1qzu49e 1z'],
+['c.u3', '3c07be13', '17dzlsk 1v a75dkr 1v 1iaxn35 1o 1gojh80 1s hk1glj 1t 1qhncdh 1k pqml93 1b k5m4a9 24 f370wm 1n 37l2j9 1r 4efx8q 1j 12dkvs3 1x'],
+['c.u6', '296670b8', 'l6gg7f 17 1igj4vt 11 1ttd7l9 13 pmmrko 18 pk36ag x 14edy0i 1b 1uwvexb 16 19i53y0 1n 1rv81m4 13 2hgpf3 1o 1spd3zd 12 1889w67 15'],
+['c.u8', '2a247048', '14gdesp 29 1tp3k5z 25 1xd1hhr 1y 1ifl865 26 1wbpjwm 2m 16adjjs 1v rkcc6q 1o 1k3fusv 2g 1lsnnzk 22 1h60sdv 1m 57cbm9 1f 8pmffm 2g'],
+['c.u9', '47ec3112', '1i7ce38 25 1d2i4fh 29 xnn51c 1q 1ipmzvu 29 u8nmcl 23 sdlilb 2w i55pzn 1z 1izyeki 27 j4pm7d 1s 9xniir 1z 5pdg43 2d rgkw8i 2q'],
+['c.u10', 'f89fbaf5', '7j6gtm 1e omn26f 2r 1yo8u42 1x 1htx2o5 1j 1ff68tt 1i 1q4yxfq 2p nulxs2 1s b0p808 1l 7f4wso 22 2658fa 1i 1qc0wox 1h 13pss6c 1q'],
+['c.u13', '973160ff', '7s4gaa 1n 6crrz7 1x 9wckyj 1i 3ck5vr 1u 175u637 1e 1julrdd 1g 1eywieo 1o hk6c05 1u 1opqgn3 1f l12y28 1m 1puw1jl 1o 1ef97iq 16'],
+['c.u15', '5dc81b7a', 'vg9gud 26 i3sttl 2c 1tqbuqp 1x 1ml1j7h 1m ix4vfv 1z 1gdo3uy 22 lvpwv 2s x47ucp 1u 1b5uxws 3p 1gd4cu4 2p kbnydw 22 1pc3sqc 2m'],
+['c.u20', 'c0cb809b', 'ztf51a 1d 19730w6 1m hij17m 1r fhb0n0 1d 13ywb6g 1i 19gpfrr 25 isi3gh 21 xmegts 2l wwvnhv 1q fsbpds 1z uk8ks6 21 1tqoxn5 24'],
+['c.u21', 'be41e244', '11jlu11 2a 1200kg7 1t 1afs2ju 1l 1ucb6pa 1p vhbj7h 1r 1nocau 1o 1eh33og 1e jwhe3g 1m 1jqqotf 1p 1thodsg 1o 123laed 1f hiics7 1j'],
+['c.u22', '383292ef', '1sbjysf 1x kgt0qw 1z 1urgt6a 1d 1lxnrit 28 1dde2j5 20 r5tcw 1y ph4ey8 1k d8h44n 26 wf2mdm 1l 1k93o4x 2c 1uoax79 1i q4bo7y 27'],
+['c.u23', '4ad5d7ac', '3oth5g 1d wjy3ur 1m 4sbe17 1p 4psnu9 1z 1bx2hi9 1n dst255 19 1cun20e 1l 1tgol8z 1m 18utgru 1f 1tj4ugu 19 iu0149 1p 3bogoe 23'],
+['c.u27', 'dcb44fdd', '382hut r 2v3x8b s yjbv20 t 375h06 t 1puczff u 2un08h u yj8o7x u yj8odt t 312hw5 o 312f6z t 375yhn r yj9l44 q yjck3r q yiwqmu r'],
+['c.u4', '44b86651', 'hh0uza 24 yoib2f 24 616hkj 1d iht9sv 1t p5m8id 1t cacrvj 1m 1n7ee7f 1o 1b9a4i 21 15d2bpx 21 1xd7ycs 27 mqzmu5 1b cck2gr 1p'],
+['c.u5', 'ca584634', '1rzo0tg 1m 1giwdfk 1v prujmk 1o tfoq1v 1k 8hwnkl 22 1x2o8lc 2f gd3vwl y 1cvonrd 1x 391taf 1d 1mh3m2a 1t 1s03q2n 20 1ur7y11 27'],
+['c.u14', 'cc806a2f', '1cgmz60 2c 14f8bj0 3g aoswvo 2c 18pkiw7 2p 1eb9spl 2f 15n44gl 28 1o2plmb 2g 1mjr2aq 1v u1rz6d 2c 1whnhg1 2c 1uz0jxr 2d 1crhma3 2o'],
+['c.u16', '67834ddd', 'wahqgz 25 uslzw3 2j 1si96yj 2l 1ttlcx7 2x vblime 1n 1y8swzu 2g 1445sqp 2m 64sdne 23 1nfp829 20 neupvi 24 sswhnq 27 hebslr 31'],
+['c.u17', 'c8a1c29f', '1rrhw5f 1a uxvto0 18 18ccnij 1x 52rmpq 1r 377oh7 1n 1fjzfcb 1y etfc6h 1d 8rqpn1 26 c56hmw 21 psk6oe 1p 1tccjqn 1s 9mqv0a 23'],
+['c.u18', '86fc99b3', '42dmpp 26 x95vpp 2a 1i2uuxv 2b 1yiyzxs 3a fqqnta 26 7n4rq9 29 1pgs1er 1v lopypz 33 1ffbbkv 26 1ih4blm 2b 1f149iq 2g 1gv4gd9 1e'],
+['c.u19', 'b26f4e0b', 'peb74k 26 1iv6j1c 2i 1u6vtt3 1g 1242n58 1p p743j0 1u cweghs 2i tt3fum 1k 1svblnl 1n 1qjpk13 1t 13afnkj 1s 17230ov 2i zwizqv 2f'],
+['c.u24', 'd67ec07f', '1x28vgt 29 1fooo2p 1r 1yqo0lc 20 m5v3bx 1z 1dwnvci 1s yss9t 1x vm3eat 1b ds3d79 12 18kn3i2 1q 1u38z68 1m 1288azl 2j 2l9nby 2g'],
+['c.u25', '2734e0b2', 'rkvcf0 1i oa93q8 1k j8w2e9 17 19pwcqc 18 de0m9o 1s fzwoc9 1z 113x6nq 1n ukcif 26 1vk8ra6 1q 1m72cnv 2b 1thduyb 1t 9l52u3 1f'],
+['c.u28', '1da2ad72', 'j58fu7 v p3cgdc u lnro7h y 1prormx 10 o1234k x 13o92c7 12 mj03nj v 1cbg4xy 1d 1txc662 u pip1ng u 1bv3uj5 s 1qmjvxz 10 hq1hjn v nni060 u'],
+['c.u29', 'b27a1f10', '134syt1 14 18e4ghi x 1rqa7a1 11 9qfwnk y 1g35gxk 18 1cbapk4 z q9a5am 10 1xmbudd 16 vfy9r9 z 375p7s t 1dmusj2 14 yyuq7w y 12wue77 x pncjas 10'],
+['c.u30', '0cef00f9', '1c9jmbq 2d 7g2nck 2c 1n23jwi 2e 1o4a02x 25 1kctsx4 2e 1kr0y9u 34 1trmn3c 1r 1w93kgo 2d 1agcgim 1z 1iwy5bn 21 1ab5hha 20 1x2kcgg 1n']
+] };
 </script>
 <script>
 /* よろず道場 — 教材データ
@@ -6673,13 +6901,101 @@ const Mahjong3D = (() => {
   });
   window.addEventListener('pagehide', () => { if (Sync.timer) pushRemote(); });
 
+  // ---------- 録音した音声（app.js の中に組み込まれる） ----------
+  // audio/ の1ファイル（束）に、何本かの文をつなげて入れてある。1コマ24ミリ秒・同じ長さの MP3 なので、
+  // バイトの位置だけで文を切り出し、あいだに無音のコマをはさんでつなげられる。
+  // 文は中身の印（hashOf）で探す。問題文を直して録音を作り直し忘れても、まちがった音は鳴らず、ほかの声か文字に回る
+  const Clips = { ok: false, why: '', at: new Map(), buf: new Map(), el: null, open: false, held: false, run: 0, stop: null };
+  AUDIO.packs.forEach(([, , list], p) => {
+    const xs = list.split(' '); let off = 0;
+    for (let i = 0; i + 1 < xs.length; i += 2) { const n = parseInt(xs[i + 1], 36); if (!Clips.at.has(xs[i])) Clips.at.set(xs[i], []); Clips.at.get(xs[i]).push([p, off, n]); off += n; }
+    AUDIO.packs[p][3] = off * AUDIO.fb;
+  });
+  // 同じ文が何か所かにあれば、その問題の束、次に読み込みずみの束を選ぶ
+  const clipFind = (t, id) => { const c = Clips.at.get(hashOf(t)); return c ? (id && c.find((x) => AUDIO.packs[x[0]][0] === id)) || c.find((x) => Clips.buf.has(x[0])) || c[0] : null; };
+  const clipParts = (l) => (l.clip || [l.text]).map((t) => clipFind(t, l.id));
+  const clipHas = (lines) => Clips.ok && lines.length > 0 && lines.every((l) => clipParts(l).every(Boolean));
+  function clipLoad(p) {
+    let r = Clips.buf.get(p); if (r) return r;
+    const [id, ver, , size] = AUDIO.packs[p]; const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
+    r = fetch(`audio/${id}-${ver}.mp3`, { signal: ac.signal }).then((x) => { if (!x.ok) throw new Error('HTTP ' + x.status); return x.arrayBuffer(); })
+      .then((b) => { if (b.byteLength !== size) throw new Error('長さが違う'); return b; }).finally(() => clearTimeout(t));
+    Clips.buf.set(p, r); r.catch((e) => { Clips.why = '読み込み：' + e.message; Clips.buf.delete(p); });
+    if (Clips.buf.size > 60) Clips.buf.delete(Clips.buf.keys().next().value);
+    return r;
+  }
+  // 先の問題の音を読み込んでおく
+  const clipWarm = (lines) => { if (Clips.ok) for (const p of new Set(lines.flatMap(clipParts).filter(Boolean).map((c) => c[0]))) clipLoad(p).catch(() => { /* 鳴らすときにもう一度ためす */ }); };
+  const HUSH = new Uint8Array(AUDIO.fb); HUSH.set(AUDIO.head); // 無音の1コマ
+  const hush = (ms) => Array(Math.max(1, Math.round(ms / AUDIO.ms))).fill(HUSH);
+  // iPhone で自動再生できるのは、画面を押した瞬間に一度鳴らした audio だけ。レッスンを始めるひと押しで、無音を鳴らしておく
+  function clipOpen() {
+    if (!Clips.ok || Clips.open) return;
+    try {
+      const a = Clips.el || (Clips.el = new Audio()); a.preload = 'auto';
+      const u = URL.createObjectURL(new Blob(hush(120), { type: 'audio/mpeg' })); a.src = u;
+      a.play().then(() => { Clips.open = true; }).catch(() => { /* 次に押したときにもう一度 */ }).finally(() => URL.revokeObjectURL(u));
+    } catch { /* 音の出ない環境 */ }
+  }
+  // 最後まで鳴ったら true、止めた・止められたら false、鳴らせなければ null
+  const clipRun = (src, rate, ms) => new Promise((res) => {
+    const a = Clips.el; let t = 0;
+    const end = (v) => { if (!t) return; clearTimeout(t); t = 0; a.onended = a.onerror = a.onpause = null; if (Clips.stop === halt) Clips.stop = null; res(v); };
+    const halt = () => { end(false); a.pause(); };
+    t = setTimeout(() => { Clips.why = '再生：途中で止まった'; end(null); a.pause(); }, ms / rate + 8000);
+    a.onended = () => end(true);
+    a.onpause = () => { if (a.paused && !a.ended) end(false); }; // 電話やイヤホンの抜き差しで止められたとき
+    a.onerror = () => { Clips.why = '再生：' + (a.error ? 'code ' + a.error.code : '不明'); end(null); };
+    Clips.stop = halt; a.src = src; a.defaultPlaybackRate = a.playbackRate = rate;
+    a.play().catch((e) => {
+      if (e.name === 'AbortError') return;
+      Clips.held = e.name === 'NotAllowedError'; // 画面を押す前の自動再生は、端末に止められる。押せば鳴るので、故障とは数えない
+      if (!Clips.held || Clips.open) Clips.why = '再生：' + e.name;
+      end(Clips.held ? false : null);
+    });
+  });
+  const dataUrl = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+  function clipStop() { Clips.run++; if (Clips.stop) Clips.stop(); }
+  // lines の1行は { text, id: 束, clip: [切り出す文…], gap: 前にあける間（ミリ秒） }
+  async function clipPlay(lines, rate = 1) {
+    clipStop(); const my = Clips.run; Clips.held = false; clipOpen();
+    const want = lines.map(clipParts); let bufs; const slow = setTimeout(() => document.body.classList.add('sound-wait'), 250); // 読み込みを待つあいだは、ボタンを薄くする
+    try { const ps = [...new Set(want.flat().map((c) => c[0]))]; bufs = new Map(await Promise.all(ps.map(async (p) => [p, await clipLoad(p)]))); } catch { return my === Clips.run ? null : false; } finally { clearTimeout(slow); document.body.classList.remove('sound-wait'); }
+    if (my !== Clips.run) return false;
+    const out = hush(50);
+    want.forEach((cs, i) => cs.forEach((c, k) => { if (i || k) out.push(...hush(k ? 200 : lines[i].gap || 400)); out.push(new Uint8Array(bufs.get(c[0]), c[1] * AUDIO.fb, c[2] * AUDIO.fb)); }));
+    out.push(...hush(100)); if (!Clips.el) Clips.el = new Audio();
+    const blob = new Blob(out, { type: 'audio/mpeg' }), u = URL.createObjectURL(blob), ms = (blob.size / AUDIO.fb) * AUDIO.ms;
+    let r = await clipRun(u, rate, ms); URL.revokeObjectURL(u);
+    if (r === null && my === Clips.run) { const d = await dataUrl(blob).catch(() => null); if (d && my === Clips.run) r = await clipRun(d, rate, ms); } // blob: を鳴らせない環境では data: でためす
+    if (r) { Clips.why = ''; Clips.open = true; }
+    return r === null && my !== Clips.run ? false : r;
+  }
+  // 録音のファイルが読める環境かを確かめる。はじめは読めるものとして画面を出し、だめなら声なしの画面に描き直す
+  async function initClips(changed) {
+    if (!AUDIO.packs.length || location.protocol === 'file:') return;
+    Clips.ok = true;
+    const small = AUDIO.packs.reduce((a, p, i) => (p[0].startsWith('c.') && (a < 0 || p[3] < AUDIO.packs[a][3]) ? i : a), -1); // ためすのは、コースのいちばん小さい束
+    for (const wait of [0, 4000, 20000]) {
+      if (wait) await new Promise((r) => { setTimeout(r, wait); });
+      const ok = await clipLoad(Math.max(0, small)).then(() => true, () => false);
+      if (ok !== Clips.ok) { Clips.ok = ok; changed(); }
+      if (ok) return;
+    }
+  }
+
+
   // ---------- 音 ----------
-  const Speech = { tts: null, web: false, off: false, mn: false, mnWeb: null, mnAlt: null, dict: null, noSpeak: false };
-  const canSpeak = (lang = 'en') => !Speech.off && (lang === 'mn' ? (Speech.mn || !!Speech.mnWeb || !!Speech.mnAlt) : (!!Speech.tts || Speech.web));
+  // 英語は 録音 → Claude の声 → 端末の声 の順にためす。録音がないのは、Claude に作らせた問題とモンゴル語だけ
+  const Speech = { tts: null, web: false, off: false, mn: false, mnWeb: null, mnAlt: null, dict: null, noSpeak: false, turn: 0 };
+  const liveVoice = () => !Speech.off && (!!Speech.tts || Speech.web);
+  const canSpeak = (lang = 'en') => (lang === 'mn' ? !Speech.off && (Speech.mn || !!Speech.mnWeb || !!Speech.mnAlt) : Clips.ok || liveVoice());
+  const canSay = (lines) => clipHas(lines) || liveVoice(); // この文を鳴らせるか
   // モンゴル語の声がない端末では、いちばん近いロシア語の声で代わりに読む（ロシア語にない ө・ү は о・у に置きかえる）
   const mnByRussian = () => !Speech.mn && !Speech.mnWeb && !!Speech.mnAlt;
   // 画面を離れたら・次の問題に進んだら、読み上げを止める
   function stopSpeech() {
+    clipStop(); Speech.turn++;
     if (Speech.web) { try { speechSynthesis.cancel(); } catch { /* なし */ } }
     if (Speech.tts && Speech.tts.stop) { try { Promise.resolve(Speech.tts.stop()).catch(() => {}); } catch { /* なし */ } }
     document.querySelectorAll('.tplay.on').forEach((b) => b.dispatchEvent(new Event('halt')));
@@ -6713,13 +7029,23 @@ const Mahjong3D = (() => {
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     } catch { /* 無音 */ }
   }
+  // 鳴らせなかったときは、黙っていないで理由を短く出す
+  function noSound() {
+    document.querySelectorAll('.toast').forEach((x) => x.remove());
+    const t = h('div', { class: 'toast', role: 'status' }, Clips.why.startsWith('読み込み') ? '音を読み込めませんでした。電波を確かめて、もう一度押してください。' : `音を鳴らせませんでした（${Clips.why}）。`);
+    document.body.append(t); setTimeout(() => t.remove(), 4000);
+  }
   function speak(text, slow = false, lang = 'en') {
+    if (lang === 'en' && clipHas([{ text }])) { clipPlay([{ text }], slow ? 0.75 : 1).then((r) => { if (r === null) { if (liveVoice()) liveSpeak(text, slow, lang); else noSound(); } }); return; }
+    clipStop(); liveSpeak(text, slow, lang);
+  }
+  function liveSpeak(text, slow, lang) {
     if (Speech.off) return;
     if (lang === 'mn' && !Speech.mn) { webSpeak(text, slow, 'mn'); return; }
     if (Speech.tts) {
       Speech.tts.speak(text, { language: lang, rate: slow ? 0.75 : 1 }).catch((e) => {
         const c = e && e.code;
-        if (c === 'not_granted') { Speech.off = true; document.querySelectorAll('.say, .listen-big').forEach((b) => { b.hidden = true; }); }
+        if (c === 'not_granted') { Speech.off = true; if (!canSpeak()) document.querySelectorAll('.say, .listen-big').forEach((b) => { b.hidden = true; }); }
         else if (c === 'rate_limited' || c === 'unavailable' || c === 'upstream_error') webSpeak(text, slow, lang);
       });
       return;
@@ -7200,6 +7526,7 @@ const Mahjong3D = (() => {
   let L = null;
   function openLesson(exs, props) {
     if (!exs.length) return false;
+    if (!props || !props.cid || props.cid === 'en') clipOpen();
     L = Object.assign({ cid: 'toeic', key: null, title: '', queue: exs.map((e, i) => Object.assign(e, { _uid: i, _tries: 0 })), uid: exs.length, total: exs.length, cleared: 0, wrong: new Set(), combo: 0, maxCombo: 0, tick: Date.now(), secs: 0, review: false, srsSeen: new Set() }, props);
     go({ name: 'lesson' });
     return true;
@@ -7229,6 +7556,7 @@ const Mahjong3D = (() => {
   }
   function resumeLesson(slot) {
     const s = slot && pausedOf(slot); if (!s) return false;
+    if (s.cid === 'en' || s.cid === 'toeic') clipOpen();
     L = JSON.parse(JSON.stringify(s)); L.wrong = new Set(s.wrong); L.srsSeen = new Set(s.srsSeen); L.tick = Date.now();
     go({ name: 'lesson' }); return true;
   }
@@ -7236,7 +7564,7 @@ const Mahjong3D = (() => {
   function lapse() { const now = Date.now(); const dt = Math.min(240, Math.max(0, (now - L.tick) / 1000)); L.tick = now; L.secs += dt; return dt; }
 
   function renderLesson() {
-    const ex = L.queue[0];
+    const ex = L.queue[0]; clipWarm(L.queue.slice(0, 4).flatMap(soundsOf).filter((l) => !l.tap));
     const pbar = h('i', { style: `width:${(L.cleared / L.total) * 100}%` });
     const combo = h('span', { class: 'combo num' }, L.combo >= 3 ? `${L.combo}連続` : '');
     const top = h('div', { class: 'lbar' }, h('div', { class: 'wrap' },
@@ -7364,6 +7692,15 @@ const Mahjong3D = (() => {
   }
 
   // ---------- 問題の描画 ----------
+  // その問題で読み上げる英語。tap は、押したときだけ鳴らすもの（先には読み込まない）
+  function soundsOf(ex) {
+    if (ex.lang === 'mn' || ex.cls === 'cyr') return [];
+    if (ex.t === 'p2') return p2Lines(ex);
+    if (ex.t === 'set') return ex.part === 'p34' ? setLines(ex.set) : [];
+    if (ex.t === 'pairs') return ex.cls === 'en' ? ex.pairs.map(([text]) => ({ text })) : [];
+    if (ex.t === 'card') return [{ text: ex.w.w }, { text: ex.w.ex, tap: 1 }].filter((l) => l.text);
+    return [ex.listen, ex.audio, ex.sayAfter, ex.t === 'dict' ? ex.text : ex.t === 'speak' ? ex.main : null].filter(Boolean).map((text) => ({ text }));
+  }
   function mountExercise(ex, ctx, host) {
     if (ex.tag) host.append(h('div', { class: 'eyebrow' }, ex.tag));
     host.append(h('p', { class: 'q' }, ex.q));
@@ -7797,6 +8134,7 @@ const Mahjong3D = (() => {
   }
 
   // ---------- 設定 ----------
+  const soundKind = () => (Clips.ok ? '録音' : Speech.off ? 'なし' : Speech.tts ? 'Claude の声' : Speech.web ? '端末の声' : 'なし') + (Clips.why ? '・' + Clips.why : '');
   function openSettings() {
     const bg = h('div', { class: 'sheet-bg', onclick: (e) => { if (e.target === bg) close(); } });
     const close = () => { bg.remove(); render(); };
@@ -7813,7 +8151,7 @@ const Mahjong3D = (() => {
       h('div', { class: 'srow wrapr' }, h('div', { class: 'sl' }, h('b', {}, 'ホームに出す科目'), h('small', {}, '隠しても記録は消えない。英語は常に表示')), subj),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '1日の目標'), h('small', {}, 'レッスン1回で10〜20XP')), seg),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '効果音'), h('small', {}, '正解・不正解の音')), sw('sound')),
-      h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '英語の自動読み上げ'), h('small', {}, canSpeak() ? '問題が出たら発音を流す' : 'この環境では音声が使えません')), sw('autoplay')),
+      h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '英語の自動読み上げ'), h('small', {}, (canSpeak() ? '問題が出たら発音を流す' : 'この環境では音声が使えません') + `（いまの音：${soundKind()}）`)), sw('autoplay')),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'モンゴル語の読みを表示'), h('small', {}, 'ローマ字とカナ（目安）')), sw('reading')),
       (() => { const pv = h('small', { class: P.mnCyr ? 'cyr' : null }, P.mnCyr || '物語と自己紹介で使う'); const inp = h('input', { class: 'tin', type: 'text', value: P.mnName || '', placeholder: 'ひらがな', 'aria-label': 'モンゴル語での名前（ひらがな）' }); inp.addEventListener('input', () => { const c = kana2cyr(inp.value); pv.className = c ? 'cyr' : ''; pv.textContent = c || 'ひらがなかカタカナで'; }); inp.addEventListener('change', () => { if (inp.value.trim() && setMnName(inp.value)) pv.textContent = P.mnCyr; }); return h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'モンゴル語での名前'), pv), inp); })(),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '麻雀の卓を3Dで表示'), h('small', {}, '牌・山・河を立体で。重い端末ではオフに')), (() => { const b = h('button', { class: 'switch' + (P.mj3d !== false ? ' on' : ''), role: 'switch', 'aria-checked': String(P.mj3d !== false) }); b.onclick = () => { P.mj3d = P.mj3d === false; b.classList.toggle('on', P.mj3d !== false); b.setAttribute('aria-checked', String(P.mj3d !== false)); if (P.mj3d) Mahjong3D.prepare(); saveSet(); }; return b; })()),
@@ -8110,19 +8448,25 @@ const Mahjong3D = (() => {
       try {
         speechSynthesis.cancel();
         const vs = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
-        let left = lines.length;
+        let left = lines.length, begun = false, bad = false; const turn = ++Speech.turn;
+        const fin = (ok) => { clearTimeout(dead); res(ok); };
+        // 機能があるふりをして、何も鳴らさない環境がある。4秒たっても始まらなければ、声なしとして扱う
+        const dead = setTimeout(() => { if (begun) return; if (turn === Speech.turn) { Speech.web = false; try { speechSynthesis.cancel(); } catch { /* なし */ } } res(false); }, 4000);
         for (const ln of lines) {
           const u = new SpeechSynthesisUtterance(ln.text); u.lang = 'en-US';
           const v = vs.length ? vs[Math.max(0, VOICES.indexOf(ln.voice)) % vs.length] : null;
           if (v) { u.voice = v; u.lang = v.lang; }
           u.rate = 0.95 * rate;
-          u.onend = u.onerror = () => { if (--left === 0) res(true); };
+          u.onstart = () => { begun = true; };
+          u.onend = () => { if (--left === 0) fin(!bad); };
+          u.onerror = () => { bad = true; if (--left === 0) fin(false); };
           speechSynthesis.speak(u);
         }
       } catch { res(false); }
     });
   }
   async function sayLines(lines, rate = TS().rate) {
+    if (clipHas(lines)) { const r = await clipPlay(lines, rate); if (r !== null) return r; if (!liveVoice()) { noSound(); return false; } } else clipStop();
     if (Speech.off) return false;
     if (Speech.tts) {
       try { await Speech.tts.speak(lines.map((l) => ({ text: l.text, voice: l.voice, rate, language: 'en' }))); return true; }
@@ -8135,18 +8479,21 @@ const Mahjong3D = (() => {
     }
     return webLines(lines, rate);
   }
-  // 再生中にもう一度押すと止まる。once（模試）は本番と同じで1回しか流れない
-  function playBtn(lines, once) {
+  // Part 2 は問いと3つの答え、Part 3・4 は会話のせりふ。id は録音の束、clip は切り出す文、gap は前の間（ミリ秒）
+  const p2Lines = (ex) => [{ text: ex.qtext, voice: ex.voices[0], id: ex._q }, ...ex.choices.map((c, i) => ({ text: 'ABC'[i] + '. ' + c, voice: ex.voices[1], id: ex._q, clip: ['ABC'[i], c], gap: i ? 700 : 900 }))];
+  const setLines = (s) => s.lines.map(([sp, text]) => ({ text, voice: VOICE_OF[sp] || 'buttery', id: s.id }));
+  // 再生中にもう一度押すと止まる。once（模試）は本番と同じで1回しか流れない。鳴らなかったときは failed を呼ぶ
+  function playBtn(lines, once, failed) {
     let plays = 0, heard = false, run = 0; const label = h('span', {}, '再生');
     const b = h('button', { class: 'tplay' }, icon('speaker'), label);
-    const idle = () => { run++; b.classList.remove('on'); label.textContent = once && heard ? '再生ずみ（1回だけ）' : 'もう一度'; b.disabled = !!once && heard; };
+    const idle = () => { run++; b.classList.remove('on'); label.textContent = once && heard ? '再生ずみ（1回だけ）' : plays ? 'もう一度' : '再生'; b.disabled = !!once && heard; };
     b.addEventListener('halt', idle); // stopSpeech() から届く
-    const play = async () => {
+    const play = async (pressed) => {
       const my = ++run; plays++; b.classList.add('on'); label.textContent = once ? '再生中…' : '止める';
       const ok = await sayLines(lines); if (my !== run) return;
-      heard = heard || ok; idle();
+      heard = heard || ok; if (!ok) { plays--; if (failed && (pressed || !Clips.held)) failed(); } idle();
     };
-    b.onclick = () => { if (!b.classList.contains('on')) play(); else if (!once) stopSpeech(); };
+    b.onclick = () => { if (!b.classList.contains('on')) play(true); else if (!once) stopSpeech(); };
     return { el: b, auto: () => { if (!run) play(); }, plays: () => plays };
   }
 
@@ -8337,6 +8684,7 @@ const Mahjong3D = (() => {
   }
   // 新しい端末では、クラウドの記録を読み終えるまで少しだけ待ってから問題を作る
   async function whenSynced(btn, fn) {
+    clipOpen();
     if (Sync.state === 'pending') { btn.disabled = true; btn.textContent = '読み込み中…'; await Promise.race([syncDone, new Promise((r) => { setTimeout(r, 2500); })]); }
     fn();
   }
@@ -8397,12 +8745,22 @@ const Mahjong3D = (() => {
     return { ctaLabel: '次へ（あとで問題に出る）', noSkip: true, alt: ['もう知ってる', () => knowWord(w)], check: () => ({ ok: true, neutral: true, instant: true }) };
   }
   function scriptEl(rows) { return h('div', { class: 'script' }, ...rows); }
+  // 再生ボタン。鳴らせなかったときだけ「文字で読む」を出す（いつも出すと、つい読んでしまう）
+  function playRow(lines, script, note) {
+    const row = h('div', { class: 'tplay-row' }); const box = h('div', {}, row);
+    const pb = playBtn(lines, !!L.mock, () => {
+      if (box.children.length > 1) return;
+      const b = h('button', { class: 'subtle', style: 'display:block;margin:-6px auto 14px' }, '音が出ない？ 文字で読む');
+      b.onclick = () => { stopSpeech(); if (L.mock) L.mock.mute = 1; box.replaceChildren(script()); };
+      box.append(b);
+    });
+    row.append(pb.el, note || ''); return { box, pb };
+  }
   function rP2(ex, ctx, host) {
-    const audio = canSpeak();
-    const lines = [{ text: ex.qtext, voice: ex.voices[0] }, ...ex.choices.map((c, i) => ({ text: 'ABC'[i] + '. ' + c, voice: ex.voices[1] }))];
-    const pb = playBtn(lines, !!L.mock);
-    if (audio) { host.append(h('div', { class: 'tplay-row' }, pb.el)); if (P.autoplay) later(pb.el, pb.auto, 300); }
-    else host.append(h('div', { class: 'tnote' }, 'この環境では音声が出ないので、文字で読んで答えます（耳の練習にはなりません）。'), scriptEl([h('div', { class: 'sc-q en' }, ex.qtext), ...ex.choices.map((c, i) => h('div', { class: 'sc-a en' }, `(${'ABC'[i]}) ${c}`))]));
+    const lines = p2Lines(ex); const script = () => scriptEl([h('div', { class: 'sc-q en' }, ex.qtext), ...ex.choices.map((c, i) => h('div', { class: 'sc-a en' }, `(${'ABC'[i]}) ${c}`))]);
+    const { box, pb } = playRow(lines, script);
+    if (canSay(lines)) { host.append(box); if (P.autoplay) later(pb.el, pb.auto, 300); }
+    else host.append(h('div', { class: 'tnote' }, 'この環境では音声が出ないので、文字で読んで答えます（耳の練習にはなりません）。'), script());
     host.append(h('p', { class: 'mark en' }, 'Mark your answer.'));
     const row = h('div', { class: 'abc' }); let sel = -1, locked = false;
     ['A', 'B', 'C'].forEach((x, i) => row.append(h('button', { class: 'choice', onclick: () => { if (locked) return; sel = i; [...row.children].forEach((b, j) => b.classList.toggle('sel', j === i)); ctx.ready(true); } }, x)));
@@ -8429,8 +8787,9 @@ const Mahjong3D = (() => {
   function rSet(ex, ctx, host) {
     const s = ex.set; const isL = ex.part === 'p34'; const t0 = Date.now(); let pb = null;
     const transcript = () => scriptEl([h('div', { class: 'sc-h' }, 'スクリプト'), ...s.lines.map(([sp, text]) => h('div', { class: 'sc-l en' }, h('b', {}, sp === 'N' ? '' : (sp === 'W2' ? 'W2' : sp) + ': '), text))]);
+    const audio = isL && canSay(setLines(s));
     if (isL) {
-      if (canSpeak()) { pb = playBtn(s.lines.map(([sp, text]) => ({ text, voice: VOICE_OF[sp] || 'buttery' })), !!L.mock); host.append(h('div', { class: 'tplay-row' }, pb.el, h('span', { class: 'tnote' }, L.mock ? '流れるのは1回だけ。先に設問を読んでから' : '本番では1回しか流れません'))); }
+      if (audio) { const r = playRow(setLines(s), transcript, h('span', { class: 'tnote' }, L.mock ? '流れるのは1回だけ。先に設問を読んでから' : '本番では1回しか流れません')); pb = r.pb; host.append(r.box); }
       else host.append(h('div', { class: 'tnote' }, 'この環境では音声が出ないので、スクリプトを読んで答えます。'), transcript());
     } else host.append(h('div', { class: 'docs' }, ...s.docs.map(docEl)));
     const sel = s.qs.map(() => -1); let locked = false; const lists = [];
@@ -8451,7 +8810,7 @@ const Mahjong3D = (() => {
       if (!ex._tries) TS().last[s.id] = right === s.qs.length ? nowMin() : -nowMin();
       const secs = Math.round((Date.now() - t0) / 1000);
       const box = h('div', { class: 'review-box' });
-      if (isL && canSpeak()) box.append(transcript());
+      if (audio) box.append(transcript());
       if (s.ja) box.append(h('details', { class: 'tip', open: true }, h('summary', {}, isL && s.lines.length && s.ja.length < 80 ? '内容' : '日本語訳'), h('p', {}, s.ja)));
       if (!s.ja || (isL && s.ja.length < 80)) box.append(explainEl('ja:' + s.id, '全文の日本語訳（Claude）', () => `次の英文${isL ? '（TOEIC Part 3/4 の音声スクリプト）' : '（TOEIC Part 7 の文書）'}を、自然な日本語に全文訳してください。訳だけを書き、解説や書式記号（**や#）は付けないこと。\n\n${isL ? s.lines.map(([sp, t]) => (sp === 'N' ? '' : sp + ': ') + t).join('\n') : s.docs.map((d) => d.body || (d.lines || []).map((l) => l.join(' ')).join('\n')).join('\n\n')}`));
       box.append(h('div', { class: 'sx pre' }, s.ex));
@@ -8482,11 +8841,11 @@ const Mahjong3D = (() => {
     return { raw, marks, n: b.filter((x) => !x.nm).length, right: b.filter((x, q) => !x.nm && hit.has(q)).length };
   }
   function rDict(ex, ctx, host) {
-    const rate = TS().rate;
+    const rate = TS().rate, line = [{ text: ex.text, voice: 'buttery' }];
     host.append(h('div', { class: 'listen-big' },
-      h('button', { class: 'main-say', 'aria-label': 'もう一度聞く', onclick: () => sayLines([{ text: ex.text, voice: 'buttery' }], rate) }, icon('speaker')),
-      h('button', { class: 'slow', 'aria-label': 'ゆっくり聞く', onclick: () => sayLines([{ text: ex.text, voice: 'buttery' }], 0.75) }, 'ゆっくり')));
-    if (canSpeak()) later(host, () => sayLines([{ text: ex.text, voice: 'buttery' }], rate), 300);
+      h('button', { class: 'main-say', 'aria-label': 'もう一度聞く', onclick: () => sayLines(line, rate) }, icon('speaker')),
+      h('button', { class: 'slow', 'aria-label': 'ゆっくり聞く', onclick: () => sayLines(line, 0.75) }, 'ゆっくり')));
+    if (canSay(line)) later(host, () => sayLines(line, rate), 300);
     else host.append(h('div', { class: 'tnote' }, '音声が使えない環境です。この問題は「わからない」で飛ばしてください。'));
     const ta = h('textarea', { class: 'type-in', placeholder: '聞こえたとおりに英語で入力', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', 'aria-label': '書き取り' });
     ta.addEventListener('input', () => ctx.ready(ta.value.trim().length > 0));
@@ -9636,12 +9995,13 @@ const Mahjong3D = (() => {
 
 
   // ---------- 起動 ----------
-  const speechReady = initSpeech(); // ブラウザ音声の有無は同期で決まるので、最初の描画より前に呼ぶ
+  const clipsReady = initClips(() => voiceCheck()), speechReady = initSpeech(); // 録音とブラウザ音声の有無は同期で決まるので、最初の描画より前に呼ぶ
   render();
   if (location.hash.length > 1 && location.hash !== '#home') navFromHash(location.hash.slice(1));
   setTimeout(getSampler, 800);
-  const voices0 = [canSpeak(), canSpeak('mn')].join(); // 音声の有無が変わったときだけ描き直す
-  speechReady.then(() => { if ([canSpeak(), canSpeak('mn')].join() !== voices0 && quietView()) render(); });
+  let voices0 = [canSpeak(), canSpeak('mn')].join(); // 音声の有無が変わったときだけ描き直す
+  const voiceCheck = () => { const v = [canSpeak(), canSpeak('mn')].join(); if (v !== voices0) { voices0 = v; if (quietView()) render(); } };
+  speechReady.then(voiceCheck); clipsReady.then(voiceCheck);
   initSync();
   setTimeout(ensureChess, 1500);
 })();

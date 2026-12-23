@@ -1,0 +1,11 @@
+# misaki は Python 3.13 では --ignore-requires-python が要る（make.sh がやる）
+addict==2.4.0
+espeakng-loader==0.2.4
+num2words==0.5.14
+numpy
+onnx-asr==0.13.0
+onnxruntime==1.32.0
+phonemizer-fork==3.3.2
+regex
+spacy==3.8.21
+zstandard
