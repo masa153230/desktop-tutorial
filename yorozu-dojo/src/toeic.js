@@ -3,7 +3,7 @@
   const WBY = Object.fromEntries(TD.words.map((w) => [w.id, w]));
   const BANDS = [300, 450, 600, 730, 860, 990];
   const CAT_JA = { pos: '品詞', verb: '動詞の形', prep: '前置詞・接続詞', pron: '代名詞', rel: '関係詞', vocab: '語彙', comp: '比較・その他' };
-  const PART_JA = { p2: 'Part 2 応答問題', p34: 'Part 3・4 会話・説明文', p5: 'Part 5 文法・語彙', p6: 'Part 6 長文穴埋め', p7: 'Part 7 読解', dict: 'ディクテーション', words: '単語' };
+  const PART_JA = { p1: 'Part 1 写真描写', p2: 'Part 2 応答問題', p34: 'Part 3・4 会話・説明文', p5: 'Part 5 文法・語彙', p6: 'Part 6 長文穴埋め', p7: 'Part 7 読解', dict: 'ディクテーション', words: '単語' };
   const POS_JA = { 名: '名詞', 動: '動詞', 形: '形容詞', 副: '副詞', 前: '前置詞', 接: '接続詞', 句: '熟語' };
   const VOICE_OF = { M: 'rounded', W: 'airy', W2: 'glassy', N: 'buttery' };
   const VOICES = ['buttery', 'airy', 'glassy', 'rounded'];
@@ -25,8 +25,8 @@
   const saveT = () => { TS().setAt = Date.now(); save(); }; // TOEIC の設定（いまのスコア・目標・受験日など）を変えたとき
   const curScore = () => { const t = TS(); return t.cur ?? t.start; };
   const PHASES = [
-    { to: 450, name: '土台', hours: '300〜400時間', lv: 1, menu: ['words', 'course', 'p2', 'dict', 'p5'],
-      focus: '中学英語の文法（英語コースの入門・基礎と、下の文法レッスン）、300〜600点レベルの単語、英語の音を聞き取る耳（ディクテーション・Part 2）。この段階で Part 7 の長文に手を出しても伸びない。' },
+    { to: 450, name: '土台', hours: '300〜400時間', lv: 1, menu: ['words', 'course', 'p1', 'p2', 'dict', 'p5'],
+      focus: '中学英語の文法（英語コースの入門・基礎と、下の文法レッスン）、300〜600点レベルの単語、英語の音を聞き取る耳（ディクテーション・Part 1・Part 2）。この段階で Part 7 の長文に手を出しても伸びない。' },
     { to: 600, name: '型', hours: '約300時間', lv: 2, menu: ['words', 'p5', 'p6', 'p2', 'p34', 'dict'],
       focus: 'Part 5 の頻出パターン（品詞・動詞の形・前置詞と接続詞）、それを文章の中で使う Part 6、730点レベルの単語、Part 3・4 で話の流れを追う。' },
     { to: 750, name: '速さ', hours: '300〜400時間', lv: 2, menu: ['words', 'p5', 'p6', 'p34', 'p7', 'p2'],
@@ -119,7 +119,8 @@
     }
     return webLines(lines, rate);
   }
-  // Part 2 は問いと3つの答え、Part 3・4 は会話のせりふ。id は録音の束、clip は切り出す文、gap は前の間（ミリ秒）
+  // Part 1 は4つの文、Part 2 は問いと3つの答え、Part 3・4 は会話のせりふ。id は録音の束、clip は切り出す文、gap は前の間（ミリ秒）
+  const p1Lines = (ex) => ex.choices.map((c, i) => ({ text: 'ABCD'[i] + '. ' + c, voice: ex.voice, id: 'p1.' + ex.art, clip: ['ABCD'[i], c], gap: i ? 900 : 200 }));
   const p2Lines = (ex) => [{ text: ex.qtext, voice: ex.voices[0], id: ex._q }, ...ex.choices.map((c, i) => ({ text: 'ABC'[i] + '. ' + c, voice: ex.voices[1], id: ex._q, clip: ['ABC'[i], c], gap: i ? 700 : 900 }))];
   const setLines = (s) => s.lines.map(([sp, text]) => ({ text, voice: VOICE_OF[sp] || 'buttery', id: s.id }));
   // 再生中にもう一度押すと止まる。once（模試）は本番と同じで1回しか流れない。鳴らなかったときは failed を呼ぶ
@@ -234,14 +235,14 @@
 
   // ---------- 問題の選び方 ----------
   const RESERVED = new Set(TD.mock.flatMap((f) => Object.values(f).flat())); // 模試専用の問題。練習に混ぜると、模試で「見たことのある問題」になってしまう
-  const allOf = (part) => ({ p5: TD.p5.concat(AI.p5), p2: TD.p2, p34: TD.p34.concat(AI.p34), p6: TD.p6, p7: TD.p7.concat(AI.p7) })[part];
+  const allOf = (part) => ({ p5: TD.p5.concat(AI.p5), p1: TD.p1, p2: TD.p2, p34: TD.p34.concat(AI.p34), p6: TD.p6, p7: TD.p7.concat(AI.p7) })[part];
   const poolOf = (part) => allOf(part).filter((q) => !RESERVED.has(q.id));
-  // 1日以上前に間違えた問題（半分まで）→ まだ解いていない問題 → 残りの間違えた問題 → 1つ上のレベル → 今日間違えた問題 → 正解した問題を古い順
+  // 1日以上前に間違えた問題（半分まで）→ まだ解いていない問題 → 残りの間違えた問題 → 1つ上のレベル → 今日間違えた問題 → 正解した問題を古い順。Part 1 で同じ絵が続けて出ないように、1回に使うのは1枚につき1問
   function choose(pool, n, lv = phaseNow().lv) {
     const t = TS(), now = nowMin(), g = { miss: [], fresh: [], up: [], recent: [], old: [], far: [] };
     for (const q of shuffle(pool)) { const r = t.last[q.id]; (r === undefined ? (q.lv <= lv ? g.fresh : q.lv === lv + 1 ? g.up : g.far) : r > 0 ? g.old : now + r >= 1440 ? g.miss : g.recent).push(q); }
-    const byAge = (a, b) => lastAt(a.id) - lastAt(b.id); g.miss.sort(byAge); g.old.sort(byAge); const half = Math.floor(n / 2);
-    return shuffle([...g.miss.slice(0, half), ...g.fresh, ...g.miss.slice(half), ...g.up, ...g.recent, ...g.old, ...g.far].slice(0, n));
+    const byAge = (a, b) => lastAt(a.id) - lastAt(b.id); g.miss.sort(byAge); g.old.sort(byAge); const half = Math.floor(n / 2), art = new Set();
+    return shuffle([...g.miss.slice(0, half), ...g.fresh, ...g.miss.slice(half), ...g.up, ...g.recent, ...g.old, ...g.far].filter((q) => !q.art || (!art.has(q.art) && art.add(q.art))).slice(0, n));
   }
   const pickQs = (part, n, o = {}) => choose(poolOf(part).filter((q) => (!o.cats || o.cats.includes(q.cat)) && (!o.kind || q.kind === o.kind)), n);
   const GLV = { 1: '〜300', 2: '〜450', 3: '〜600', 4: '〜730', 5: '〜860', 6: '〜950' };
@@ -253,6 +254,10 @@
     const e = mcFrom({ q: '空所に入る最も適切なものは？', tag: `Part 5 ・ ${CAT_JA[q.cat] || '文法'}${q.ai ? ' ・ AI作成' : ''}`, main: q.q.replace('-------', '_______'), mainCls: 'en p5s', ex: q.ex, letters: true, timer: 20 },
       { text: q.choices[0], cls: 'en' }, q.choices.slice(1).map((c) => ({ text: c, cls: 'en' })));
     return Object.assign(e, { _q: q.id, _cat: 'p5:' + q.cat, _sec: 'R', _p5: 1 });
+  }
+  function p1Ex(q) {
+    const order = shuffle([0, 1, 2, 3]);
+    return { t: 'p1', q: '絵に合う文を選ぼう', tag: 'Part 1 ・ 写真描写', art: q.art, choices: order.map((i) => q.choices[i]), ja: order.map((i) => q.ja[i]), a: order.indexOf(0), ex: q.ex, voice: sampleN(VOICES, 1)[0], _q: q.id, _cat: 'p1', _sec: 'L' };
   }
   function p2Ex(q) {
     const order = shuffle([0, 1, 2]); const v = sampleN(VOICES, 2);
@@ -271,16 +276,17 @@
     const talk = TD.p2.filter((q) => q.lv <= lv).map((q) => ({ text: q.q, ja: '' }));
     return { words, talk };
   }
-  const exOf = { p5: p5Ex, p2: p2Ex, p34: (x) => setEx(x, 'p34'), p6: (x) => setEx(x, 'p6'), p7: (x) => setEx(x, 'p7') };
+  const exOf = { p5: p5Ex, p1: p1Ex, p2: p2Ex, p34: (x) => setEx(x, 'p34'), p6: (x) => setEx(x, 'p6'), p7: (x) => setEx(x, 'p7') };
   function exById(id) { for (const part of Object.keys(exOf)) { const q = allOf(part).find((x) => x.id === id); if (q) return exOf[part](q); } return null; }
   function dictEx(o) { return { t: 'dict', q: '聞こえた英文を書き取ろう', tag: 'ディクテーション', text: o.text, ja: o.ja, _cat: 'dict' }; }
 
   // ---------- セッション開始 ----------
   const startToeic = (exs, title, menuKey, extra) => openLesson(exs, Object.assign({ title, menuKey, back: { name: 'toeic' } }, extra || {}));
-  const SIZES = { p5: [10, 10, 15, 20], p2: [10, 10, 10, 10], p34: [1, 1, 2, 2], p6: [1, 1, 2, 2], p7: [1, 1, 1, 2] };
+  const SIZES = { p5: [10, 10, 15, 20], p1: [6, 6, 6, 6], p2: [10, 10, 10, 10], p34: [1, 1, 2, 2], p6: [1, 1, 2, 2], p7: [1, 1, 1, 2] };
   function startPart(part, opts = {}) {
     const pi = phaseIdx(curScore()); const n = opts.n || SIZES[part][pi], menu = opts.menu ? part : null;
     if (part === 'p5') return startToeic(pickQs('p5', n, opts).map(p5Ex), opts.title || 'Part 5 文法・語彙', menu);
+    if (part === 'p1') return startToeic(pickQs('p1', n).map(p1Ex), 'Part 1 写真描写', menu);
     if (part === 'p2') return startToeic(pickQs('p2', n).map(p2Ex), 'Part 2 応答問題', menu);
     if (part === 'p34') return startToeic((n > 1 ? [...pickQs('p34', 1, { kind: 'conv' }), ...pickQs('p34', n - 1, { kind: 'talk' })] : pickQs('p34', 1)).map(exOf.p34), 'Part 3・4', menu);
     if (part === 'p6') return startToeic(pickQs('p6', n).map(exOf.p6), 'Part 6 長文穴埋め', menu);
@@ -338,7 +344,7 @@
     if (resumeLesson('mock')) return true;
     const used = TS().forms || {}; const form = [0, 1, 2].sort((a, b) => (used[a] || 0) - (used[b] || 0) || a - b)[0]; const f = TD.mock[form];
     const get = (part, mix) => { const e = f[part].map(exById); return mix ? shuffle(e) : e; };
-    return startToeic([...get('p2', true), ...get('p34'), ...get('p5', true), ...get('p6'), ...get('p7')], 'ミニ模試', null, { mock: { form, L: [0, 0], R: [0, 0], miss: [], mute: canSpeak() ? 0 : 1 } });
+    return startToeic([...get('p1'), ...get('p2', true), ...get('p34'), ...get('p5', true), ...get('p6'), ...get('p7')], 'ミニ模試', null, { mock: { form, L: [0, 0], R: [0, 0], miss: [], mute: canSpeak() ? 0 : 1 } });
   }
   function saveMock() {
     const m = L.mock, t = TS(), r = mockScore(m);
@@ -356,6 +362,7 @@
   const MENU = {
     words: { name: '単語', sub: wordsSub, start: () => startWords(true) },
     course: { name: '英語コース 1レッスン', sub: () => { const nx = nextLesson(BY_ID.en); return nx ? `${nx.u.title}・${nx.l.name}` : '全部修了'; }, start: startCourseLesson },
+    p1: { name: 'Part 1 写真描写', sub: () => '6問・絵を見て、聞いて選ぶ', start: () => startPart('p1', { menu: true }), audio: true },
     p2: { name: 'Part 2 応答問題', sub: () => '10問・聞いて選ぶ', start: () => startPart('p2', { menu: true }), audio: true },
     dict: { name: 'ディクテーション', sub: () => '5文・聞いて書く', start: () => startDict(true), audio: true, hard: true },
     p5: { name: 'Part 5 文法・語彙', sub: () => `${SIZES.p5[phaseIdx(curScore())]}問・1問20秒が目安`, start: () => startPart('p5', { menu: true }) },
@@ -400,23 +407,29 @@
     });
     row.append(pb.el, note || ''); return { box, pb };
   }
+  const artEl = (name) => h('div', { class: 'p1art', html: TOEIC_EXTRA.P1_ART(name) });
+  // 聞いて A〜C（Part 1 は絵を見て A〜D）を選ぶ。文は答えるまで見せない
   function rP2(ex, ctx, host) {
-    const lines = p2Lines(ex); const script = () => scriptEl([h('div', { class: 'sc-q en' }, ex.qtext), ...ex.choices.map((c, i) => h('div', { class: 'sc-a en' }, `(${'ABC'[i]}) ${c}`))]);
+    const p1 = ex.t === 'p1', ABC = [...'ABCD'].slice(0, ex.choices.length), lines = p1 ? p1Lines(ex) : p2Lines(ex);
+    const rows = (cls, ja) => [p1 ? null : h('div', { class: 'sc-q en' }, ex.qtext), ...ex.choices.map((c, i) => h('div', { class: 'sc-a en' + cls(i) }, `(${ABC[i]}) ${c}`, ja && ex.ja ? h('small', {}, ex.ja[i]) : null))];
+    const script = () => scriptEl(rows(() => ''));
+    const art = p1 ? artEl(ex.art) : null; if (art) host.append(art);
     const { box, pb } = playRow(lines, script);
-    if (canSay(lines)) { host.append(box); if (P.autoplay) later(pb.el, pb.auto, 300); }
+    if (canSay(lines)) { host.append(box); if (P.autoplay) later(pb.el, pb.auto, p1 ? 1200 : 300); } // Part 1 は、絵を見てから鳴らす
     else host.append(h('div', { class: 'tnote' }, 'この環境では音声が出ないので、文字で読んで答えます（耳の練習にはなりません）。'), script());
-    host.append(h('p', { class: 'mark en' }, 'Mark your answer.'));
-    const row = h('div', { class: 'abc' }); let sel = -1, locked = false;
-    ['A', 'B', 'C'].forEach((x, i) => row.append(h('button', { class: 'choice', onclick: () => { if (locked) return; sel = i; [...row.children].forEach((b, j) => b.classList.toggle('sel', j === i)); ctx.ready(true); } }, x)));
+    if (!p1) host.append(h('p', { class: 'mark en' }, 'Mark your answer.'));
+    const row = h('div', { class: 'abc', style: `--n:${ABC.length}` }); let sel = -1, locked = false;
+    ABC.forEach((x, i) => row.append(h('button', { class: 'choice', onclick: () => { if (locked) return; sel = i; [...row.children].forEach((b, j) => b.classList.toggle('sel', j === i)); ctx.ready(true); } }, x)));
     host.append(row);
     const finish = (ok) => {
       locked = true; qRecord(ex._q, ok, ex);
       [...row.children].forEach((b, j) => { b.disabled = true; if (j === ex.a) b.classList.add('right'); else if (j === sel) b.classList.add('wrong'); });
-      host.append(scriptEl([h('div', { class: 'sc-h' }, 'スクリプト'), h('div', { class: 'sc-q en' }, ex.qtext), ...ex.choices.map((c, i) => h('div', { class: 'sc-a en' + (i === ex.a ? ' right' : i === sel ? ' wrong' : '') }, `(${'ABC'[i]}) ${c}`))]));
-      return `(${'ABC'[ex.a]}) ${ex.choices[ex.a]}`;
+      const sc = scriptEl([p1 ? null : h('div', { class: 'sc-h' }, 'スクリプト'), ...rows((i) => (i === ex.a ? ' right' : i === sel ? ' wrong' : ''), true)]);
+      if (p1) { host.querySelectorAll('.script').forEach((x) => x.remove()); art.after(sc); if (!L.mock) art.scrollIntoView({ block: 'start', behavior: 'smooth' }); } else host.append(sc); // 絵のすぐ下に文と訳を出して、見比べられるようにする
+      return `(${ABC[ex.a]}) ${ex.choices[ex.a]}`;
     };
     return {
-      key: (k) => { const i = 'abc'.indexOf(String(k).toLowerCase()); const n = i >= 0 ? i : +k - 1; if (n >= 0 && n < 3) row.children[n].click(); },
+      key: (k) => { const i = ABC.indexOf(String(k).toUpperCase()); const n = i >= 0 ? i : +k - 1; if (n >= 0 && n < ABC.length) row.children[n].click(); },
       check: () => { const ok = sel === ex.a; const ans = finish(ok); return { ok, answer: ans, note: pb.plays() > 1 ? `再生 ${pb.plays()}回（本番は1回だけ）` : '' }; },
       reveal: () => finish(false),
     };
@@ -748,13 +761,14 @@
     const tile = (name, sub, fn) => { const b = h('button', { class: 'ptile' }, h('b', {}, name), h('small', {}, sub)); b.onclick = () => { if (fn() === false) b.querySelector('small').textContent = 'いまは出せる問題がありません'; }; return b; };
     grid.append(...[
       tile('単語', `復習待ち ${wordsDue().length} ・ 覚えた ${wc.learned}`, () => startWords(false)),
+      tile('Part 1', '写真描写 6問', () => startPart('p1')),
       tile('Part 2', '応答問題 10問', () => startPart('p2')),
       tile('Part 3・4', '会話・説明文', () => startPart('p34', { n: 2 })),
       tile('Part 5', `文法・語彙 ${SIZES.p5[pi]}問`, () => startPart('p5')),
       tile('Part 6', `長文穴埋め ${SIZES.p6[pi]}文書`, () => startPart('p6')),
       tile('Part 7', '読解 2文書', () => startPart('p7', { n: 2 })),
       canSpeak() ? tile('ディクテーション', '聞いて書く 5文', () => startDict(false)) : null,
-      tile('ミニ模試', mk ? `続きから（残り${qLeft(mk)}問）` : '42問・20〜25分。月1回で十分', startMock)].filter(Boolean));
+      tile('ミニ模試', mk ? `続きから（残り${qLeft(mk)}問）` : '44問・20〜25分。月1回で十分', startMock)].filter(Boolean));
     const chips = h('div', { class: 'catchips' }, h('span', {}, 'Part 5 を分野別に：'));
     for (const [c, name] of Object.entries(CAT_JA)) chips.append(h('button', { class: 'chip tog', onclick: () => startPart('p5', { cats: [c], n: 8 }) }, name));
     const wk = weakCats(); if (wk.length) chips.append(h('button', { class: 'chip tog on', onclick: () => startPart('p5', { cats: wk, n: 10, title: 'Part 5：苦手分野' }) }, '苦手分野'));
@@ -784,7 +798,7 @@
       h('p', { class: 'tnote left' }, `全${TD.words.length}語。900点には1万語近い語彙が要ると言われるので、ここにあるのは頻出の芯だけです。`)));
 
     // 正答率
-    const rows = [['words', '単語'], ['p2', 'Part 2'], ['p34', 'Part 3・4'], ['dict', 'ディクテーション'], ['p6', 'Part 6'], ['p7', 'Part 7'], ...Object.entries(CAT_JA).map(([c, n]) => ['p5:' + c, 'Part 5 ' + n])];
+    const rows = [['words', '単語'], ['p1', 'Part 1'], ['p2', 'Part 2'], ['p34', 'Part 3・4'], ['dict', 'ディクテーション'], ['p6', 'Part 6'], ['p7', 'Part 7'], ...Object.entries(CAT_JA).map(([c, n]) => ['p5:' + c, 'Part 5 ' + n])];
     const acc = h('div', { class: 'acc-list' }); let any = false;
     for (const [k, name] of rows) { const a = accOf(k); if (!a) continue; any = true; const pc = Math.round(a.p * 100); acc.append(h('div', { class: 'arow' + (a.n >= 3 && pc < 60 ? ' weak' : '') }, h('span', {}, name), h('div', { class: 'abar' }, h('i', { style: `width:${pc}%` })), h('span', { class: 'num' }, `${pc}%`), h('small', { class: 'num' }, `${a.n}問`))); }
     root.append(foldEl('acc', '正答率', '最近30問', any ? acc : null, h('p', { class: 'tnote left' }, any ? '数えるのは最初の答えだけ。その場のやり直しで正解しても上がりません。' : 'まだ記録がありません。問題を解くとここに出ます。')));

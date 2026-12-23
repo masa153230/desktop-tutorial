@@ -48,6 +48,9 @@ cut(T.words, 60).forEach((ws, i) => packs.push({ id: `w${i}`, lines: ws.map((w) 
 cut(T.words.filter((w) => w.ex), 20).forEach((ws, i) => packs.push({ id: `e${i}`, lines: ws.map((w, k) => { const l = w.band <= 450 ? EASY : MIXED; return Object.assign(line(w.ex, l[(i + k) % l.length], w.band <= 450 ? 0.9 : w.band <= 730 ? 0.95 : 1), w.pos === '動' && !/[.?!]$/.test(w.ex) ? { to: 1 } : {}); }) }));
 // Part 2 は1問で1束。問いと答えは別の声。A・B・C は答えと同じ声で録り、画面で並べかえた順に組み立てる
 T.p2.forEach((q, i) => { const [a, b] = PAIRS[i % PAIRS.length], s = paceOf(q.lv); packs.push({ id: q.id, lines: [line(q.q, a, s), ...q.choices.map((c) => line(c, b, s)), ...['A', 'B', 'C'].map((x) => line(x, b, 0.9))] }); });
+// Part 1 は絵1枚で1束。同じ絵の問題は、A〜D も答えも1人の声で通す
+const READERS = ['af_heart', 'bm_george', 'af_bella', 'am_michael', 'bf_emma', 'am_puck', 'af_sarah', 'am_fenrir'];
+[...new Set(T.p1.map((q) => q.art))].forEach((art, i) => { const v = READERS[i % READERS.length]; packs.push({ id: 'p1.' + art, lines: [...T.p1.filter((q) => q.art === art).flatMap((q) => q.choices.map((c) => line(c, v, paceOf(q.lv)))), ...['A', 'B', 'C', 'D'].map((x) => line(x, v, 0.9))] }); });
 // Part 3・4 は1セットで1束。男女の声はセットごとに変える
 T.p34.forEach((s, i) => {
   const v = { M: MEN[i % 4], W: WOMEN[(i + 1) % 4], W2: WOMEN[(i + 3) % 4], N: i % 2 ? MEN[(i >> 1) % 4] : WOMEN[(i >> 1) % 4] };

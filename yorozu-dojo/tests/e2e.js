@@ -117,22 +117,41 @@ test('復習の間隔', async (b) => {
 
 test('ミニ模試：専用の問題・途中保存・点数', async (b) => {
   const d = await device(b, { saved: saved(), hash: '#toeic', tts: 30 }), p = d.page;
-  const mix = await T(p, () => { const t = window.__T, out = []; for (const part of ['p2', 'p34', 'p5', 'p6', 'p7']) for (let i = 0; i < 40; i++) for (const q of t.pickQs(part, 400)) if (t.RESERVED.has(q.id)) out.push(q.id); return { leak: new Set(out).size, n: t.RESERVED.size }; });
-  ok(mix.leak === 0 && mix.n === 90, '模試の問題は練習に出ない', JSON.stringify(mix));
+  const mix = await T(p, () => { const t = window.__T, out = []; for (const part of ['p1', 'p2', 'p34', 'p5', 'p6', 'p7']) for (let i = 0; i < 40; i++) for (const q of t.pickQs(part, 400)) if (t.RESERVED.has(q.id)) out.push(q.id); return { leak: new Set(out).size, n: t.RESERVED.size }; });
+  ok(mix.leak === 0 && mix.n === 96, '模試の問題は練習に出ない', JSON.stringify(mix));
   const cheat = await T(p, () => { const t = window.__T, qs = (part, id) => { const x = t.TD[part].find((q) => q.id === id); return x.qs || [x]; };
     const hits = (f, parts, dir) => { let a = 0, n = 0; for (const part of parts) for (const id of f[part]) for (const q of qs(part, id)) { const v = q.choices.map((c) => c.length * dir), m = Math.max(...v); n++; if (v[0] === m) a += 1 / v.filter((x) => x === m).length; } return [a, n]; };
-    return t.TD.mock.flatMap((f) => [1, -1].map((dir) => t.mockScore({ L: hits(f, ['p2', 'p34'], dir), R: hits(f, ['p5', 'p6', 'p7'], dir) }).mid)); });
+    return t.TD.mock.flatMap((f) => [1, -1].map((dir) => t.mockScore({ L: hits(f, ['p1', 'p2', 'p34'], dir), R: hits(f, ['p5', 'p6', 'p7'], dir) }).mid)); });
   ok(cheat.length === 6 && Math.max(...cheat) <= 230, '中身を読まずに長い（短い）選択肢だけを選んでも、推定スコアは当てずっぽう並み', cheat.join());
   await T(p, () => window.__T.startMock()); for (let i = 0; i < 18; i++) await answer(p, i % 3 !== 0);
   const left = await T(p, () => window.__T.qLeft(window.__T.getL())); await p.goto(d.url.split('#')[0] + '#home'); await reload(p);
   ok(new RegExp(`残り${left}問`).test(await p.textContent('.five')), 'ホームに途中の模試が出る', await p.textContent('.five'));
   await p.locator('.five .linkbtn', { hasText: 'ミニ模試' }).click(); await finish(p, (i) => i % 3 !== 0);
   const s = await T(p, () => { const t = window.__T.TS(), x = t.scores[t.scores.length - 1]; return { n: t.scores.length, L: x.l, R: x.r, form: x.form, lo: x.lo, mid: x.mid, hi: x.hi, rev: t.rev.ids.length }; });
-  ok(s.n === 1 && s.L[1] === 16 && s.R[1] === 26 && s.lo < s.mid && s.mid < s.hi, '42問ぶんの点が1件だけ残る', JSON.stringify(s));
+  ok(s.n === 1 && s.L[1] === 18 && s.R[1] === 26 && s.lo < s.mid && s.mid < s.hi, '44問ぶんの点が1件だけ残る', JSON.stringify(s));
   await reload(p); ok(await T(p, () => window.__T.TS().scores.length) === 1, '結果の画面で開き直しても、点は二重に入らない');
   await T(p, () => window.__T.startMockRev()); const m = await finish(p); ok(m >= s.rev && await T(p, () => window.__T.TS().rev.ids.length) === 0, '見直しで正解すると一覧から消える');
   const forms = []; for (let i = 0; i < 3; i++) { await T(p, () => window.__T.startMock()); forms.push(await T(p, () => window.__T.getL().mock.form)); await finish(p); await T(p, (k) => window.__shiftDays(k), i + 1); }
   ok(forms.join() === '1,2,0', '3回分を順番に使う', forms.join()); const avg = await T(p, () => window.__T.mockAvg()); ok(avg.n === 3 && avg.hi - avg.lo < s.hi - s.lo, '3回の平均は、幅が狭くなる', JSON.stringify([avg, s]));
+  ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('Part 1：絵・答え合わせ・記録', async (b) => {
+  const d = await device(b, { saved: saved(), hash: '#toeic', noVoice: true, viewport: { width: 390, height: 660 } }), p = d.page;
+  await p.click('[data-k="f.part"] summary'); await p.locator('.ptile', { hasText: 'Part 1' }).click();
+  const q = await T(p, () => window.__T.getL().queue.map((e) => ({ t: e.t, id: e._q, art: e.art, a: e.a, c: e.choices, ja: e.ja, lv: window.__T.TD.p1.find((x) => x.id === e._q).lv, size: JSON.stringify(e).length })));
+  ok(q.length === 6 && q.every((x) => x.t === 'p1' && x.lv === 1) && new Set(q.map((x) => x.art)).size === 6, '300点なら、レベル1の絵がちがう6枚で出る', JSON.stringify(q.map((x) => [x.id, x.art, x.lv])));
+  ok(q.every((x) => x.size < 1500), '保存する問題に、絵そのものは入れない', q.map((x) => x.size).join());
+  ok(await p.locator('.p1art svg').count() === 1 && await p.getAttribute('.p1art svg', 'aria-label') === '問題の絵' && await p.locator('.abc .choice').count() === 4 && !(await p.locator('.lesson').textContent()).includes(q[0].ja[0]), '絵が1枚と A〜D が出て、訳は見せない');
+  const wrong = (q[0].a + 1) % 4; await p.locator('.abc .choice').nth(wrong).click(); await p.locator('.lfoot .cta').click();
+  const rows = await p.locator('.lesson .script').last().locator('.sc-a').evaluateAll((l) => l.map((x) => [x.className.replace('sc-a en', '').trim(), x.textContent]));
+  ok(rows.length === 4 && rows.every(([c, t], i) => t === `(${'ABCD'[i]}) ${q[0].c[i]}${q[0].ja[i]}` && c === (i === q[0].a ? 'right' : i === wrong ? 'wrong' : '')) && (await p.textContent('.lfoot')).includes(q[0].c[q[0].a]), '答えたあとに、4つの文と訳、正解と間違いの印が出る', JSON.stringify(rows));
+  await p.locator('.lfoot .cta').click(); await answer(p); const r = await T(p, () => { const t = window.__T; return { h: t.TS().hist.p1, bank: JSON.stringify(t.getP().mistakes.toeic) }; });
+  ok(r.h === '01' && r.bank.includes(q[0].id) && !r.bank.includes('<svg'), '正答率と、間違えた問題に残る（絵は番号だけ）', JSON.stringify(r).slice(0, 200));
+  await T(p, () => window.__T.go({ name: 'toeic' })); ok(/Part 1\s*50%/.test(await T(p, () => document.querySelector('[data-k="f.acc"]').textContent)), 'TOEIC のページの正答率に出る');
+  const many = (cur) => T(p, (c) => { const t = window.__T, seen = new Map(); let twice = 0; t.TS().cur = c; t.TS().last = {}; for (let i = 0; i < 300; i++) { const l = t.pickQs('p1', 6); if (l.length !== 6 || new Set(l.map((x) => x.art)).size !== 6) twice++; for (const x of l) { seen.set(x.id, x.lv); t.TS().last[x.id] = (Math.random() < .3 ? -1 : 1) * (1000 + i); } } return { twice, lv: [1, 2, 3].map((v) => [...seen.values()].filter((x) => x === v).length).join() }; }, cur);
+  const low = await many(300), mid = await many(500); ok(low.twice + mid.twice === 0 && low.lv === '13,15,0' && mid.lv === '13,15,12', '1回に同じ絵は2度出ない。くり返せば全部出る（レベル3は450点を超えてから）', JSON.stringify([low, mid]));
+  const menu = await T(p, () => { const t = window.__T, out = []; for (const cur of [300, 500, 700, 850]) { t.TS().cur = cur; t.render(); out.push([...document.querySelectorAll('.mrow b')].filter((x) => /Part 1/.test(x.textContent)).length); } return out; }); ok(menu.join() === '1,0,0,0', '「もっとやる日」に入るのは、450点になるまで', menu.join());
   ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
 });
 
@@ -196,7 +215,7 @@ test('音声：抜けたら止まる・勝手に鳴らない', async (b) => {
   await T(p, () => window.__T.startPart('p34', { n: 1 })); await p.click('.tplay'); await p.waitForTimeout(60); ok(await playing() && /止める/.test(await p.textContent('.tplay')), '再生中は「止める」になる'); await p.click('.tplay'); await p.waitForTimeout(60); ok(!(await playing()) && /もう一度/.test(await p.textContent('.tplay')), '押すと止まる');
   await p.click('.tplay'); await p.waitForTimeout(60); await p.click('.lbar .icon-btn'); await p.waitForTimeout(60); ok(!(await playing()), '× で抜けると止まる');
   await T(p, () => window.__T.startPart('p2', { n: 3 })); await p.waitForTimeout(400); ok(await playing(), 'Part 2 は自動で流れる'); await answer(p); await p.waitForTimeout(60); const n0 = await T(p, () => window.__spoken.length); ok(!(await playing()), '次の問題に進むと、前の音は止まる'); await p.click('.lbar .icon-btn'); await p.waitForTimeout(500); ok(await T(p, () => window.__spoken.length) === n0 && !(await playing()), '画面を出たあとで鳴り出さない');
-  await T(p, () => window.__T.startMock()); await p.waitForTimeout(60); if (!(await playing())) await p.waitForTimeout(400); ok(/再生中/.test(await p.textContent('.tplay')), '模試は1回だけ流れる'); await d.close();
+  await T(p, () => window.__T.startMock()); await until(p, () => window.__playing()); ok(/再生中/.test(await p.textContent('.tplay')), '模試は1回だけ流れる'); await d.close();
 });
 
 // ここから録音。noVoice は、録音のほかに声がないスマホの代わり
@@ -223,6 +242,13 @@ test('録音：Part 2・会話・書き取り・模試', async (b) => {
   await T(p, () => window.__T.startPart('p34', { n: 1 })); await p.click('.tplay'); await idle(p); q = await T(p, () => window.__T.getL().queue[0].set); h = (await heard(p)).pop(); ok(h && texts([h]).join('|') === q.lines.map((l) => l[1]).join('|') && h.clips.every((c) => c.packs.includes(q.id)), 'Part 3・4 は、せりふの順に流れる', JSON.stringify([q.id, h]));
   await p.click('.lbar .icon-btn'); await T(p, () => window.__T.startDict(false)); await sounded(p); const t = await T(p, () => window.__T.getL().queue[0].text); h = await heard(p); await p.click('.listen-big .slow'); await sounded(p); const s = await heard(p); ok(texts(h).join() === t && texts(s).join() === t && s[0].rate === 0.75, '書き取りは自動で流れ、「ゆっくり」は遅くなる', JSON.stringify([t, h, s]));
   await p.click('.lbar .icon-btn'); await T(p, () => window.__T.startMock()); await idle(p); ok(await p.locator('.tplay[disabled]').count() === 1 && /1回だけ/.test(await p.textContent('.tplay')) && (await heard(p)).length === 1, '模試は1回だけ流れて、押せなくなる'); ok(await T(p, () => window.__T.getL().mock.mute) === 0, '模試は音ありの点として扱う'); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('録音：Part 1', async (b) => {
+  const d = await device(b, { saved: saved(), hash: '#toeic', clips: true, noVoice: true, viewport: { width: 390, height: 660 } }), p = d.page; await p.click('[data-k="f.part"] summary'); await p.locator('.ptile', { hasText: 'Part 1' }).click(); await idle(p);
+  const q = await T(p, () => window.__T.getL().queue[0]), h = (await heard(p)).pop(); ok(h && texts([h]).join('|') === q.choices.flatMap((c, i) => ['ABCD'[i], c]).join('|') && h.clips.every((c) => c.packs.includes('p1.' + q.art)), '押したのは1回だけで、A〜D が画面の順番どおりに流れる', JSON.stringify([q.choices, h]));
+  ok(!(await p.locator('.lesson .script').count()), '答えるまで文は見せない'); const low = await p.locator('.abc .choice').last().boundingBox(), foot = await p.locator('.lfoot').boundingBox(); ok(await T(p, () => window.scrollY) === 0 && low.y + low.height <= foot.y, '小さいスマホでも、絵・再生・A〜D がスクロールなしで見える', JSON.stringify([low, foot]));
+  await answer(p, false); await sounded(p); ok((await heard(p)).length === 1, '2問目からは、押さなくても流れる'); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
 });
 
 test('録音：読めないとき・鳴らせないとき', async (b) => {

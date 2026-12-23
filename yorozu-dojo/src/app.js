@@ -918,6 +918,7 @@
   // その問題で読み上げる英語。tap は、押したときだけ鳴らすもの（先には読み込まない）
   function soundsOf(ex) {
     if (ex.lang === 'mn' || ex.cls === 'cyr') return [];
+    if (ex.t === 'p1') return p1Lines(ex);
     if (ex.t === 'p2') return p2Lines(ex);
     if (ex.t === 'set') return ex.part === 'p34' ? setLines(ex.set) : [];
     if (ex.t === 'pairs') return ex.cls === 'en' ? ex.pairs.map(([text]) => ({ text })) : [];
@@ -929,7 +930,7 @@
     host.append(h('p', { class: 'q' }, ex.q));
     if (ex.t === 'mc') return toeicWrap(ex, rMC(ex, ctx, host), host);
     if (ex.t === 'card') return rCard(ex, ctx, host);
-    if (ex.t === 'p2') return rP2(ex, ctx, host);
+    if (ex.t === 'p1' || ex.t === 'p2') return rP2(ex, ctx, host);
     if (ex.t === 'set') return rSet(ex, ctx, host);
     if (ex.t === 'dict') return rDict(ex, ctx, host);
     if (ex.t === 'order' || ex.t === 'spell') return rOrder(ex, ctx, host);

@@ -5,7 +5,7 @@ const put = (s, mark, f) => { if (!s.includes(mark)) throw new Error('目印が�
 const app = [['  /*__CLIPS__*/', 'clips.js'], ['  /*__PLAY__*/', 'play.js'], ['  /*__TOEIC__*/', 'toeic.js'], ['  /*__MNSTORY__*/', 'mnstory.js']].reduce((s, [mark, f]) => put(s, mark, f), p('app.js'));
 const wrap = (name, files, names) => `const ${name} = (() => {\n${files.map(p).join('\n')}\nreturn { ${names} };\n})();`;
 const scripts = [
-  wrap('TOEIC_EXTRA', ['toeic-extra/vocab.js', 'toeic-extra/drills.js', 'toeic-extra/part6.js'], 'VOCAB, LESSONS, P5, P2, P34, P7, P6'),
+  wrap('TOEIC_EXTRA', ['toeic-extra/vocab.js', 'toeic-extra/drills.js', 'toeic-extra/part6.js', 'toeic-extra/part1.js', 'toeic-extra/part1-art.js'], 'VOCAB, LESSONS, P5, P2, P34, P7, P6, P1, P1_ART'),
   wrap('MN_STORY', ['mn-story/data.js'], 'PEOPLE, LETTER, CHAPTERS, PROLOGUE, PRAISE') + '\n' + wrap('MN_ART', ['mn-story/art.js'], 'drawScene, drawBust, drawCount'),
   ...['audio-index.js', 'content.js', 'toeic-data.js', 'mahjong.js', 'mjgame.js', 'chessai.js', 'board3d.js', 'mj3d.js'].map(p),
   app,

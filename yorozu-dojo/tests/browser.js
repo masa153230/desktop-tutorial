@@ -88,7 +88,7 @@ async function answer(page, ok = true) {
   if (!e) return null;
   const alt = (a, n) => (a + 1) % n;
   if (e.t === 'mc') await page.locator('.choices > .choice').nth(ok ? e.a : alt(e.a, e.n)).click();
-  else if (e.t === 'p2') await page.locator('.abc > .choice').nth(ok ? e.a : alt(e.a, 3)).click();
+  else if (e.t === 'p1' || e.t === 'p2') await page.locator('.abc > .choice').nth(ok ? e.a : alt(e.a, e.n)).click();
   else if (e.t === 'set') for (let i = 0; i < e.qs.length; i++) await page.locator('.mq').nth(i).locator('.choice').nth(ok ? e.qs[i] : alt(e.qs[i], 4)).click();
   else if (e.t === 'dict') await page.fill('.type-in', ok ? e.text : 'zzz');
   else if (e.t === 'type') await page.fill('.type-in', ok ? e.a : 'zzz');
