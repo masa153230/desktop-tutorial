@@ -781,8 +781,9 @@ notwithstanding|前|〜にもかかわらず|*Notwithstanding* the delay, the pr
   }
   const p5 = P5.trim().split('\n').map((line, i) => { const [lv, cat, q, ch, ...ex] = line.split('|'); return { id: 'p5.' + i, lv: +lv, cat, q, choices: ch.split(';'), ex: ex.join('|') }; });
   const p2 = P2.trim().split('\n').map((line, i) => { const [lv, q, a, w1, w2, ...ex] = line.split('|'); return { id: 'p2.' + i, lv: +lv, q, choices: [a, w1, w2], ex: ex.join('|') }; });
-  const p34 = P34.map((s) => Object.assign({}, s, { id: 'p34.' + s.id, qs: s.qs.map((q) => ({ q: q[0], choices: q.slice(1) })) }));
-  const p7 = P7.map((s) => Object.assign({}, s, { id: 'p7.' + s.id, qs: s.qs.map((q) => ({ q: q[0], choices: q.slice(1) })) }));
+  const setOf = (part) => (s) => Object.assign({}, s, { id: `${part}.${s.id}`, qs: s.qs.map((q) => ({ q: q[0], choices: q.slice(1) })) });
+  const p34 = P34.map(setOf('p34'));
+  const p7 = P7.map(setOf('p7'));
 
   // ---- 「900点ロード」の教材を合流する（src/toeic-extra。同じ単語は先に入っている方を残す） ----
   const X = typeof TOEIC_EXTRA !== 'undefined' ? TOEIC_EXTRA : (typeof require === 'function' ? require('./toeic-extra/load.js') : null);
@@ -817,6 +818,10 @@ notwithstanding|前|〜にもかかわらず|*Notwithstanding* the delay, the pr
     X.P7.forEach((o, i) => p7.push({ id: 'p7.x' + i, lv: lv3(o.lv), label: o.title, docs: [{ kind: kindOf(o.title), title: '', body: o.text, pre: true }], ja: '', qs: o.qs.map((q) => ({ q: q.q, choices: firstOf(q.c, q.a) })), ex: exOf(o.qs) }));
     p6 = X.P6.map((s) => ({ id: 'p6.' + s.id, lv: s.lv, docs: [{ kind: s.kind, head: s.head, title: s.title, body: s.body }], ja: s.ja, qs: s.qs.map(([a, b, c, d, ex]) => ({ q: '', choices: [a, b, c, d], ex })) }));
     p1 = rows(X.P1).map((line, i) => { const [art, lv, a, b, c, d, ja, ...ex] = line.split('|').map((x) => x.trim()); return { id: 'p1.' + i, lv: +lv, art, choices: [a, b, c, d], ja: ja.split('／'), ex: ex.join('|') }; });
+    // やさしい問題の追加ぶん（easy.js）。Part 2 の録音は8問で1つの束
+    rows(X.EASY.P5).forEach((line, i) => { const [lv, tag, q, c, ...ex] = line.split('|').map((x) => x.trim()); p5.push({ id: 'y5.' + i, lv: +lv, cat: TAGCAT[tag] || 'verb', tag, q, choices: c.split(';'), ex: ex.join('|') }); });
+    rows(X.EASY.P2).forEach((line, i) => { const [lv, q, a, b, c, ...ex] = line.split('|').map((x) => x.trim()); p2.push({ id: 'y2.' + i, lv: +lv, q, choices: [a, b, c], ex: ex.join('|'), pack: 'y2p' + Math.floor(i / 8) }); });
+    p34.push(...X.EASY.P34.map(setOf('p34'))); p7.push(...X.EASY.P7.map(setOf('p7')));
     grammar = X.LESSONS.map((g) => Object.assign({}, g, { cat: TAGCAT[g.tag] || null }));
   }
   // ---- ミニ模試：練習には出さない専用の問題。3回分とも同じ構成（Part 1＝2問、Part 2＝10問、会話と説明文を1つずつ、Part 5＝15問、Part 6＝1文書、Part 7＝2文書） ----

@@ -5,7 +5,7 @@ const ROOT = path.join(__dirname, '..');
 const mod = (f) => { try { return fs.readFileSync(path.join(__dirname, 'node_modules', f), 'utf8'); } catch { return ''; } };
 const NAMES = ('TS TD BANDS WBY BY_ID COURSES srsTouch srsDue srsKnown srsAt wordBox wordCounts wordTouch freshWords newLeft wordsDue dailyPlan startDaily startCheck startMock startMockRev ' +
   'startToeicReview startPart startWords startDict mockScore mockAvg mergeProgress mergeToeic normalize pickQs poolOf RESERVED exById dictDiff dictEx plainWords plain similarity dayNo nowMin today ' +
-  'daysAgo phaseNow accOf histPush addMistake exKey hashOf pausedOf openLesson startLesson nextLesson lessonsOf go render save saveSet Sync Speech canSpeak stopSpeech qLeft stable bare again openSettings Clips clipHas soundsOf buildLesson srsLesson wordEx p2Ex setEx dictPool AI').split(' ');
+  'daysAgo phaseNow accOf histPush addMistake exKey hashOf pausedOf openLesson startLesson nextLesson lessonsOf go render save saveSet Sync Speech canSpeak stopSpeech qLeft stable bare again openSettings Clips clipHas clipParts AUDIO soundsOf buildLesson srsLesson wordEx p2Ex setEx dictPool AI').split(' ');
 
 function instrumented() {
   let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); const mark = '  // ---------- 起動 ----------';

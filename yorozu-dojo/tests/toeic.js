@@ -48,6 +48,9 @@ for (const n of ART.names) {
 }
 if (new Set(T.p1.flatMap((q) => q.choices)).size !== T.p1.length * 4) fail('Part1 同じ文が2回出てくる');
 const qids = [...T.p5, ...T.p1, ...T.p2, ...T.p34, ...T.p6, ...T.p7].map((q) => q.id); if (new Set(qids).size !== qids.length) fail('問題 id の重複');
+// 並び順がそのまま id になっている問題に、途中の足し引きがないか。ずれると、復習・間違いノート・模試の割り当てが別の問題を指す（文を直しただけなら、ここの正解も書き換える）
+const PINS = { 'p5.0': 'carefully', 'p5.55': 'whose', 'p5.110': 'can', 'x5.0': 'kind', 'x5.60': 'checking', 'x5.116': 'have we seen', 'y5.0': 'close', 'y5.33': 'lives', 'y5.55': 'more', 'p2.0': "It's on the second floor.", 'p2.48': 'My phone was off all day.', 'x2.0': "It's next to the bank.", 'x2.22': 'Only in the afternoon.', 'x2.44': 'That depends on the contractor.', 'y2.0': 'In about ten minutes.', 'y2.22': "Good idea. It's raining.", 'y2.44': 'She asked for a few changes.', 'p1.0': "She's watering some plants.", 'p1.20': 'Some plants are on a table.', 'p1.45': "There's a bridge over a river." };
+for (const [id, first] of Object.entries(PINS)) { const q = [...T.p5, ...T.p2, ...T.p1].find((x) => x.id === id); if (!q || q.choices[0] !== first) fail(`id がずれている ${id}：「${first}」のはずが「${q ? q.choices[0] : 'なし'}」`); }
 for (const g of T.grammar) if (!g.title || !g.body || !g.body.length || !g.tag) fail('文法レッスン ' + g.title);
 const tags = new Set(T.p5.map((q) => q.tag).filter(Boolean)); for (const g of T.grammar) if (!tags.has(g.tag)) fail('文法レッスンに対応する Part 5 がない ' + g.tag);
 // 同じ単語が綴り違いで2回出ていないか（名詞の résumé と動詞の resume のように、品詞が違うものは別の語）
@@ -62,6 +65,7 @@ for (const [i, f] of T.mock.entries()) {
   if (new Set(p34.map((x) => x.kind)).size !== 2) fail(`模試${i}: 会話と説明文が1つずつでない`);
   if (p6.some((x) => x.lv !== 2)) fail(`模試${i}: Part 6 のレベル`);
 }
+for (const q of T.p2) if (used.has(q.id) && q.pack) fail(`模試の問題が、練習の問題と録音の束を共用している ${q.id}`);
 // 模試の問題とそっくりな問題が練習に残っていないか（練習で答えを覚えてしまう）
 const bag = (x) => new Set(x.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter((w) => w.length > 2)), like = (a, b) => { const n = [...a].filter((x) => b.has(x)).length; return n / (a.size + b.size - n); };
 for (const [part, th] of [['p5', 0.55], ['p2', 0.6]]) { const l = T[part].map((q) => [q, bag(q.q)]); for (const [a, x] of l) if (used.has(a.id)) for (const [b, y] of l) if (a !== b && like(x, y) >= th) fail(`模試の ${a.id} とそっくり：${b.id}`); }

@@ -33,12 +33,15 @@ const SAY = {
   'I have worked here since 2019.': 'I have worked here since twenty nineteen.',
   'Water boils at 100 degrees.': 'Water boils at one hundred degrees.',
   'The train leaves at 7:15.': 'The train leaves at seven fifteen.',
+  'Drinks and sandwiches are sold in Car 4. The restaurant car is closed today.': 'Drinks and sandwiches are sold in Car Four. The restaurant car is closed today.',
+  'Thank you for calling Bright Home Electronics. Our office is closed now. We are open from 9 A.M. to 6 P.M., Monday through Saturday.': 'Thank you for calling Bright Home Electronics. Our office is closed now. We are open from nine A.M. to six P.M., Monday through Saturday.',
 };
 // 聞き取りの検査で引っかかった文の録り直し。'声 文' に何回目かを書くと、前置きと速さを少し変えて作り直す（say.py の TAKES）
 const RETAKE = {
   'bf_emma C': 3,
   'am_fenrir Our return policy allows thirty days.': 1,
   "am_michael You've finished the report, haven't you?": 1,
+  "am_michael Here's your change.": 1,
 };
 const line = (t, v, s, pos) => Object.assign({ t, v, s }, SAY[t] ? { say: SAY[t] } : {}, pos ? { pos } : {}, RETAKE[`${v} ${t}`] ? { take: RETAKE[`${v} ${t}`] } : {});
 const cut = (l, n) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n));
@@ -46,8 +49,10 @@ const cut = (l, n) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => 
 const packs = [];
 cut(T.words, 60).forEach((ws, i) => packs.push({ id: `w${i}`, lines: ws.map((w) => line(w.w, 'af_heart', 0.9, w.pos)) }));
 cut(T.words.filter((w) => w.ex), 20).forEach((ws, i) => packs.push({ id: `e${i}`, lines: ws.map((w, k) => { const l = w.band <= 450 ? EASY : MIXED; return Object.assign(line(w.ex, l[(i + k) % l.length], w.band <= 450 ? 0.9 : w.band <= 730 ? 0.95 : 1), w.pos === '動' && !/[.?!]$/.test(w.ex) ? { to: 1 } : {}); }) }));
-// Part 2 は1問で1束。問いと答えは別の声。A・B・C は答えと同じ声で録り、画面で並べかえた順に組み立てる
-T.p2.forEach((q, i) => { const [a, b] = PAIRS[i % PAIRS.length], s = paceOf(q.lv); packs.push({ id: q.id, lines: [line(q.q, a, s), ...q.choices.map((c) => line(c, b, s)), ...['A', 'B', 'C'].map((x) => line(x, b, 0.9))] }); });
+// Part 2 は問いと答えが別の声。A・B・C は答えと同じ声で録り、画面で並べかえた順に組み立てる。1問で1束、あとから足した問題（pack つき）は8問で1束
+const p2Lines = (qs, [a, b]) => [...qs.flatMap((q) => [line(q.q, a, paceOf(q.lv)), ...q.choices.map((c) => line(c, b, paceOf(q.lv)))]), ...['A', 'B', 'C'].map((x) => line(x, b, 0.9))];
+T.p2.filter((q) => !q.pack).forEach((q, i) => packs.push({ id: q.id, lines: p2Lines([q], PAIRS[i % PAIRS.length]) }));
+[...new Set(T.p2.map((q) => q.pack).filter(Boolean))].forEach((id, i) => packs.push({ id, lines: p2Lines(T.p2.filter((q) => q.pack === id), PAIRS[i % PAIRS.length]) }));
 // Part 1 は絵1枚で1束。同じ絵の問題は、A〜D も答えも1人の声で通す
 const READERS = ['af_heart', 'bm_george', 'af_bella', 'am_michael', 'bf_emma', 'am_puck', 'af_sarah', 'am_fenrir'];
 [...new Set(T.p1.map((q) => q.art))].forEach((art, i) => { const v = READERS[i % READERS.length]; packs.push({ id: 'p1.' + art, lines: [...T.p1.filter((q) => q.art === art).flatMap((q) => q.choices.map((c) => line(c, v, paceOf(q.lv)))), ...['A', 'B', 'C', 'D'].map((x) => line(x, v, 0.9))] }); });

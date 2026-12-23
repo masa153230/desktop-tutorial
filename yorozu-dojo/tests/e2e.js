@@ -236,7 +236,7 @@ test('録音：Part 2・会話・書き取り・模試', async (b) => {
   const d = await device(b, { saved: saved({ rate: 0.9 }), hash: '#toeic', clips: true, noVoice: true }), p = d.page; const tile = p.locator('.ptile', { hasText: 'Part 2' }); if (!(await tile.isVisible())) await p.locator('.fold', { has: tile }).locator('summary').first().click(); await tile.click(); await idle(p); let q = await T(p, () => window.__T.getL().queue[0]), h = (await heard(p)).pop();
   ok(q.t === 'p2' && !(await T(p, () => window.__blocked)), 'TOEIC のページから始めても、押したのは1回だけで流れる');
   ok(h && texts([h]).join('|') === [q.qtext, 'A', q.choices[0], 'B', q.choices[1], 'C', q.choices[2]].join('|'), '問い → A → B → C が、画面の順番どおりに流れる', JSON.stringify([q.qtext, q.choices, h]));
-  ok(h && h.clips.every((c) => c.packs.includes(q._q)) && Math.abs(h.rate - 0.9) < 0.001, 'その問題の録音だけを、設定した速さで使う', JSON.stringify(h)); ok(/もう一度/.test(await p.textContent('.tplay')), '終わると「もう一度」になる');
+  ok(h && h.clips.every((c) => c.packs.includes(q.pack || q._q)) && Math.abs(h.rate - 0.9) < 0.001, 'その問題の録音だけを、設定した速さで使う', JSON.stringify(h)); ok(/もう一度/.test(await p.textContent('.tplay')), '終わると「もう一度」になる');
   await answer(p); await sounded(p); ok((await heard(p)).length === 1, '2問目からは、押さなくても流れる');
   await p.click('.lbar .icon-btn'); await p.waitForTimeout(100); ok(await T(p, () => window.__audio.paused), '× で抜けると止まる'); await T(p, () => { window.__plays.length = 0; });
   await T(p, () => window.__T.startPart('p34', { n: 1 })); await p.click('.tplay'); await idle(p); q = await T(p, () => window.__T.getL().queue[0].set); h = (await heard(p)).pop(); ok(h && texts([h]).join('|') === q.lines.map((l) => l[1]).join('|') && h.clips.every((c) => c.packs.includes(q.id)), 'Part 3・4 は、せりふの順に流れる', JSON.stringify([q.id, h]));
@@ -253,7 +253,7 @@ test('録音：Part 1', async (b) => {
 
 test('録音：読めないとき・鳴らせないとき', async (b) => {
   let d = await device(b, { saved: saved(), hash: '#toeic', clips: /./, noVoice: true }), p = d.page; await until(p, () => !window.__T.canSpeak()); await T(p, () => window.__T.startPart('p2', { n: 1 })); ok(!(await p.locator('.tplay').count()) && /音声が出ない/.test(await p.textContent('.lesson')), 'どのファイルも読めなければ、鳴らないボタンを出さず、文字で出す'); await d.close();
-  d = await device(b, { saved: saved(), hash: '#toeic', clips: /audio\/[px]/, noVoice: true }); p = d.page; await T(p, () => window.__T.startPart('p2', { n: 1 })); ok(!(await p.locator('.lesson .script').count()), 'はじめは文字を見せない'); await until(p, () => /再生|もう一度/.test(document.querySelector('.tplay').textContent)); await p.click('.tplay'); await p.locator('.lesson .subtle', { hasText: '文字で読む' }).click(); ok(await p.locator('.lesson .script').count() === 1 && await p.locator('.abc .choice').count() === 3, '1つだけ読めないときは、「文字で読む」が出て先へ進める');
+  d = await device(b, { saved: saved(), hash: '#toeic', clips: /audio\/[pxy]/, noVoice: true }); p = d.page; await T(p, () => window.__T.startPart('p2', { n: 1 })); ok(!(await p.locator('.lesson .script').count()), 'はじめは文字を見せない'); await until(p, () => /再生|もう一度/.test(document.querySelector('.tplay').textContent)); await p.click('.tplay'); await p.locator('.lesson .subtle', { hasText: '文字で読む' }).click(); ok(await p.locator('.lesson .script').count() === 1 && await p.locator('.abc .choice').count() === 3, '1つだけ読めないときは、「文字で読む」が出て先へ進める');
   await p.click('.lbar .icon-btn'); await T(p, () => window.__T.startMock()); await p.click('.tplay'); await p.waitForTimeout(150); ok(!(await p.locator('.tplay[disabled]').count()), '模試で鳴らなかったら、再生ずみにしない'); await p.locator('.lesson .subtle', { hasText: '文字で読む' }).click(); ok(await T(p, () => window.__T.getL().mock.mute) === 1, '模試で文字を読んだら、音なしの点として扱う'); await d.close();
   d = await device(b, { saved: saved(), hash: '#toeic', clips: true, noVoice: true }); p = d.page; await T(p, () => window.__T.startPart('p2', { n: 1 })); await until(p, () => window.__blocked > 1); await p.waitForTimeout(100); ok(!(await p.locator('.lesson .subtle', { hasText: '文字で読む' }).count()) && (await p.textContent('.tplay')) === '再生', '自動再生を端末に止められただけなら、故障あつかいにせず「再生」を待つ'); await p.click('.tplay'); await sounded(p); ok((await heard(p)).length === 1, '押せば鳴る'); await d.close();
   d = await device(b, { saved: saved(), hash: '#toeic', clips: true, noVoice: true, noBlob: true }); p = d.page; await T(p, () => window.__T.startPart('p2', { n: 1 })); await p.click('.tplay'); await idle(p); const h = await heard(p); ok(h.length === 1 && h[0].data && h[0].clips.length === 7, 'blob: を鳴らせない環境では、別の渡し方でもう一度ためす', JSON.stringify(h)); await d.close();
@@ -291,6 +291,18 @@ test('録音：アプリが読む文に抜けがない', async (b) => {
     return { n, miss: [...miss] };
   });
   ok(r.n > 5000 && !r.miss.length, `単語・コース・TOEIC の全部（のべ${r.n}文）に録音がある`, JSON.stringify(r.miss.slice(0, 8))); await d.close();
+});
+
+test('やさしい問題の追加ぶん', async (b) => {
+  const d = await device(b, { saved: saved({ hist: {}, last: { 'p5.1': -1, 'p34.c1': 1 } }), hash: '#toeic', clips: true, noVoice: true }), p = d.page;
+  const r = await T(p, () => { const t = window.__T, isNew = (q) => /^(y\d|p\d+\.y)/.test(q.id), got = {}; for (const [part, n] of [['p2', 60], ['p34', 12], ['p5', 120], ['p7', 10]]) got[part] = t.pickQs(part, n).filter((q) => isNew(q) && q.lv === 1).length;
+    const mock = new Set(t.TD.p2.filter((q) => t.RESERVED.has(q.id)).map((q) => q.q)); return { got, all: t.TD.p2.concat(t.TD.p34, t.TD.p5, t.TD.p7).filter((q) => isNew(q) && q.lv === 1).length, dict: t.dictPool().talk.length, leak: t.dictPool().talk.filter((x) => mock.has(x.text)).length }; });
+  ok(r.got.p2 + r.got.p34 + r.got.p5 + r.got.p7 === r.all && r.all > 80, 'いまの300点の設定で、レベル1の追加ぶんが全部まわってくる。古い記録のままでも開ける', JSON.stringify(r)); ok(r.dict > 40 && r.leak === 0, '書き取りにも、模試専用の問題は出ない', JSON.stringify(r));
+  const mixed = await T(p, () => { const t = window.__T; return t.TD.p2.map((q) => t.p2Ex(q)).filter((e) => new Set(t.soundsOf(e).flatMap((l) => t.clipParts(l)).map((c) => t.AUDIO.packs[c[0]][0])).size !== 1).map((e) => e._q); });
+  ok(!mixed.length, 'Part 2 は、A・B・C の声と答えの声が、どの問題でも同じ束から出る', mixed.slice(0, 8).join());
+  await T(p, () => { const t = window.__T; t.openLesson(['y2.0', 'y2.9'].map((id) => t.p2Ex(t.TD.p2.find((q) => q.id === id))), { title: 'Part 2' }); }); await p.click('.tplay');
+  for (const pack of ['y2p0', 'y2p1']) { await idle(p); const h = (await heard(p)).pop(), q = await T(p, () => window.__T.getL().queue[0]); ok(h && texts([h]).join('|') === [q.qtext, ...q.choices.flatMap((c, i) => ['ABC'[i], c])].join('|') && h.clips.every((c) => c.packs.includes(pack)), `8問で1つの束でも、問い → A → B → C が画面の順に流れる（${pack}）`, JSON.stringify(h)); await answer(p); }
+  await d.close();
 });
 
 test('文法レッスンが勝手に閉じない・START が読める', async (b) => {

@@ -121,7 +121,7 @@
   }
   // Part 1 は4つの文、Part 2 は問いと3つの答え、Part 3・4 は会話のせりふ。id は録音の束、clip は切り出す文、gap は前の間（ミリ秒）
   const p1Lines = (ex) => ex.choices.map((c, i) => ({ text: 'ABCD'[i] + '. ' + c, voice: ex.voice, id: 'p1.' + ex.art, clip: ['ABCD'[i], c], gap: i ? 900 : 200 }));
-  const p2Lines = (ex) => [{ text: ex.qtext, voice: ex.voices[0], id: ex._q }, ...ex.choices.map((c, i) => ({ text: 'ABC'[i] + '. ' + c, voice: ex.voices[1], id: ex._q, clip: ['ABC'[i], c], gap: i ? 700 : 900 }))];
+  const p2Lines = (ex, id = ex.pack || ex._q) => [{ text: ex.qtext, voice: ex.voices[0], id }, ...ex.choices.map((c, i) => ({ text: 'ABC'[i] + '. ' + c, voice: ex.voices[1], id, clip: ['ABC'[i], c], gap: i ? 700 : 900 }))];
   const setLines = (s) => s.lines.map(([sp, text]) => ({ text, voice: VOICE_OF[sp] || 'buttery', id: s.id }));
   // 再生中にもう一度押すと止まる。once（模試）は本番と同じで1回しか流れない。鳴らなかったときは failed を呼ぶ
   function playBtn(lines, once, failed) {
@@ -261,7 +261,7 @@
   }
   function p2Ex(q) {
     const order = shuffle([0, 1, 2]); const v = sampleN(VOICES, 2);
-    return { t: 'p2', q: '最も適切な応答を選ぼう', tag: 'Part 2 ・ 応答問題', qtext: q.q, choices: order.map((i) => q.choices[i]), a: order.indexOf(0), ex: q.ex, voices: v, _q: q.id, _cat: 'p2', _sec: 'L' };
+    return { t: 'p2', q: '最も適切な応答を選ぼう', tag: 'Part 2 ・ 応答問題', qtext: q.q, choices: order.map((i) => q.choices[i]), a: order.indexOf(0), ex: q.ex, voices: v, pack: q.pack, _q: q.id, _cat: 'p2', _sec: 'L' };
   }
   const DOC_JA = { email: 'メール', memo: '社内連絡', letter: '手紙', notice: 'お知らせ', ad: '広告', article: '記事' };
   function setEx(s, part) {
@@ -273,7 +273,7 @@
   function dictPool() {
     const lv = phaseNow().lv; const seen = TD.words.filter((w) => wordBox(w) >= 0);
     const words = (seen.length >= 5 ? seen : TD.words.filter((w) => w.band <= 450)).filter((w) => w.ex && w.ex.split(' ').length >= 3).map((w) => ({ text: w.ex, ja: w.exJa }));
-    const talk = TD.p2.filter((q) => q.lv <= lv).map((q) => ({ text: q.q, ja: '' }));
+    const talk = poolOf('p2').filter((q) => q.lv <= lv).map((q) => ({ text: q.q, ja: '' }));
     return { words, talk };
   }
   const exOf = { p5: p5Ex, p1: p1Ex, p2: p2Ex, p34: (x) => setEx(x, 'p34'), p6: (x) => setEx(x, 'p6'), p7: (x) => setEx(x, 'p7') };
