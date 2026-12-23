@@ -41,6 +41,19 @@ for (const [i, f] of T.mock.entries()) {
 // 模試の問題とそっくりな問題が練習に残っていないか（練習で答えを覚えてしまう）
 const bag = (x) => new Set(x.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter((w) => w.length > 2)), like = (a, b) => { const n = [...a].filter((x) => b.has(x)).length; return n / (a.size + b.size - n); };
 for (const [part, th] of [['p5', 0.55], ['p2', 0.6]]) { const l = T[part].map((q) => [q, bag(q.q)]); for (const [a, x] of l) if (used.has(a.id)) for (const [b, y] of l) if (a !== b && like(x, y) >= th) fail(`模試の ${a.id} とそっくり：${b.id}`); }
+// 中身を読まなくても当たる「選択肢の癖」がないか：いちばん長い（短い）選択肢だけを選び続けたときの正解率が、当てずっぽうより12ポイント以上高ければ失敗（同じ長さが並んだら山分け）
+const one = (l) => l.flatMap((s) => s.qs || [s]), chars = (c) => c.length, wordsIn = (c) => c.trim().split(/\s+/).length;
+const hitRate = (qs, score) => qs.reduce((a, q) => { const v = q.choices.map(score), m = Math.max(...v); return a + (v[0] === m ? 1 / v.filter((x) => x === m).length : 0); }, 0) / qs.length;
+const TRICKS = { '長い（文字数）': chars, '長い（語数）': wordsIn, '短い（文字数）': (c) => -chars(c), '短い（語数）': (c) => -wordsIn(c) };
+const drill = (part, f = () => true) => one(T[part].filter((q) => !used.has(q.id) && f(q))), inMock = (f, parts) => one(parts.flatMap((p) => f[p].map((id) => T[p].find((x) => x.id === id)).filter(Boolean)));
+const groups = [...[1, 2, 3].map((lv) => [`Part 2 レベル${lv}`, drill('p2', (q) => q.lv === lv)]), ['Part 3・4', drill('p34')], ['Part 5', drill('p5')], ['Part 5 語彙', drill('p5', (q) => q.cat === 'vocab')], ['Part 7', drill('p7')],
+  ...T.mock.flatMap((f, i) => [[`模試${i + 1} リスニング`, inMock(f, ['p2', 'p34'])], [`模試${i + 1} リーディング`, inMock(f, ['p5', 'p7'])]])];
+let worst = [0, ''];
+for (const [name, qs] of groups) for (const [trick, score] of Object.entries(TRICKS)) {
+  const luck = qs.reduce((a, q) => a + 1 / q.choices.length, 0) / qs.length, over = hitRate(qs, score) - luck; if (over > worst[0]) worst = [over, `${name}・いちばん${trick}`];
+  if (over >= 0.12) fail(`${name}：いちばん${trick}選択肢を選ぶだけで ${Math.round((luck + over) * 100)}% 当たる（当てずっぽうは ${Math.round(luck * 100)}%）`);
+}
+console.log(`選択肢の長さの癖：当てずっぽうとの差は最大 ${Math.round(worst[0] * 100)} ポイント（${worst[1]}）`);
 const cats = {}; for (const q of T.p5) cats[q.cat] = (cats[q.cat] || 0) + 1;
 console.log('単語', T.words.length, bands, '/ Part5', T.p5.length, cats, '/ Part2', T.p2.length, '/ Part3・4', T.p34.length, 'セット', T.p34.reduce((a, s) => a + s.qs.length, 0), '問 / Part7', T.p7.length, '文書', T.p7.reduce((a, s) => a + s.qs.length, 0), '問 / 文法レッスン', T.grammar.length);
 console.log(bad ? `NG ${bad}件` : 'toeic data OK');

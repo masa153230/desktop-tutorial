@@ -179,18 +179,18 @@ be動詞|1|The store ___ closed on Sundays.|is|does|do|are|0|closed（閉まっ�
 関係詞|4|We are looking for a candidate ___ experience includes project management.|who|whose|which|whom|1|名詞 experience の前で「その人の」→ 所有格 whose。訳：プロジェクト管理の経験がある候補者を探している。
 関係詞|5|___ wins the contest will receive a free trip to Hawaii.|Whoever|Whatever|Whichever|However|0|「〜する人は誰でも」で文の主語になる → Whoever。訳：コンテストで優勝した人はハワイ旅行を無料でもらえる。
 関係詞|5|The report clearly shows ___ the company needs to fix first.|what|which|who|that|0|shows の目的語で、fix の目的語も欠けている → 先行詞を含む what（〜こと）。訳：報告書は、会社がまず直すべきことをはっきり示している。
-語彙|3|Please ___ the attached form and return it by Friday.|complete|attend|arrive|happen|0|form を目的語にとって「用紙に記入する」は complete。訳：添付の用紙に記入し、金曜日までに返送してください。
-語彙|3|The hotel offers ___ breakfast to all guests.|complimentary|punctual|confident|frequent|0|「無料の朝食」は complimentary breakfast。訳：ホテルは全宿泊客に無料の朝食を出している。
+語彙|3|Please ___ the attached form and return it by Friday.|complete|apologize|arrive|happen|0|form を目的語にとって「用紙に記入する」は complete。訳：添付の用紙に記入し、金曜日までに返送してください。
+語彙|3|The hotel offers ___ breakfast to all guests.|complimentary|punctual|knowledgeable|frequent|0|「無料の朝食」は complimentary breakfast。訳：ホテルは全宿泊客に無料の朝食を出している。
 語彙|3|We need to ___ a meeting room for Thursday.|reserve|deserve|preserve|observe|0|会議室を「予約する」は reserve。形の似た語に注意。訳：木曜日の会議室を予約する必要がある。
 語彙|3|Our new product will be ___ next month.|launched|lunched|landed|lent|0|新製品を「発売する」は launch。訳：新製品は来月発売される。
 語彙|4|The deadline for the project has been ___ to May 30.|extended|expanded|exceeded|expected|0|締め切りを「延長する」は extend。expand は規模を広げること。訳：プロジェクトの締め切りは5月30日まで延長された。
 語彙|4|Ms. Ortiz is ___ for training new employees.|responsible|reliable|reasonable|respective|0|be responsible for 〜（〜を担当している）。訳：オルティスさんは新入社員の研修を担当している。
 語彙|4|All employees must ___ with the new safety regulations.|comply|obey|follow|observe|0|後ろに with があるのは comply（comply with 〜に従う）。obey, follow, observe は with をとらない。訳：全従業員は新しい安全規則に従わなければならない。
-語彙|4|The store will offer a 20 percent ___ on all items this weekend.|discount|account|amount|count|0|「20%引き」は a 20 percent discount。訳：その店は今週末、全商品を20%引きにする。
+語彙|4|The store will offer a 20 percent ___ on all items this weekend.|discount|account|amount|percentage|0|「20%引き」は a 20 percent discount。訳：その店は今週末、全商品を20%引きにする。
 語彙|5|The company plans to ___ its operations into two new markets next year.|expand|explain|exceed|expire|0|事業を新しい市場へ「拡大する」は expand A into B。訳：その会社は来年、事業を2つの新市場に広げる予定だ。
 語彙|5|The new manager quickly established a good ___ with her team.|rapport|report|support|resort|0|「〜とよい信頼関係を築く」は establish a good rapport with 〜。訳：新しい部長はすぐにチームとよい信頼関係を築いた。
 語彙|5|Due to ___ weather, the outdoor concert has been postponed.|inclement|incumbent|inaugural|indispensable|0|「荒天」は inclement weather。訳：悪天候のため、野外コンサートは延期された。
-語彙|6|Salary will be ___ with experience and qualifications.|commensurate|competent|complacent|compulsory|0|be commensurate with 〜（〜に見合った）。訳：給与は経験と資格に見合った額となる。
+語彙|6|Salary will be ___ with experience and qualifications.|commensurate|complimentary|complacent|compulsory|0|be commensurate with 〜（〜に見合った）。訳：給与は経験と資格に見合った額となる。
 語彙|6|The CEO's speech ___ the importance of customer satisfaction.|underscored|undertook|underwent|underpaid|0|「重要性を強調した」→ underscore。undertake は引き受ける、undergo は経験する。訳：CEOの演説は顧客満足の重要性を強調した。
 語彙|6|Please ___ from using mobile phones during the performance.|refrain|restrain|prevent|avoid|0|後ろに from が続き「〜を控える」は refrain from。avoid なら avoid using で from は不要。訳：公演中は携帯電話のご使用をお控えください。
 一致|4|The list of participants ___ been sent to all managers.|has|have|having|are|0|主語の中心は The list（単数）なので has。of participants にまどわされない。訳：参加者名簿は全部長に送られた。
@@ -209,49 +209,49 @@ be動詞|1|The store ___ closed on Sundays.|is|does|do|are|0|closed（閉まっ�
 const P2 = `
 1|Where is the station?|It's next to the bank.|At three o'clock.|Yes, it is.|0|駅はどこですか。→ 銀行の隣です。Where には場所で答える。
 1|What time does the store open?|At nine o'clock.|In the shopping mall.|I bought some milk.|0|店は何時に開きますか。→ 9時です。
-1|Who is your teacher?|Ms. Brown is.|In Room 5.|Every Monday.|0|あなたの先生は誰ですか。→ ブラウン先生です。Who には人で答える。
-1|How are you today?|I'm fine, thank you.|By bus.|It's ten dollars.|0|今日の調子はどうですか。→ 元気です、ありがとう。
+1|Who is your teacher?|Ms. Brown is.|In Room 5.|Every Monday morning.|0|あなたの先生は誰ですか。→ ブラウン先生です。Who には人で答える。
+1|How are you today?|I'm fine, thank you.|I usually come by bus.|It's ten dollars.|0|今日の調子はどうですか。→ 元気です、ありがとう。
 1|Is this your bag?|Yes, it's mine.|It's on the table.|I'd like a new one.|0|これはあなたのかばんですか。→ はい、私のものです。
 1|When is the meeting?|On Friday afternoon.|In the conference room.|Mr. Lee will.|0|会議はいつですか。→ 金曜日の午後です。When には時で答える。
-1|How much is this shirt?|It's twenty dollars.|It's blue.|Size medium.|0|このシャツはいくらですか。→ 20ドルです。
-1|Do you like coffee?|Yes, very much.|At the cafe.|Two sugars.|0|コーヒーは好きですか。→ はい、とても。
+1|How much is this shirt?|It's twenty dollars.|It's light blue.|I'd like a medium, please.|0|このシャツはいくらですか。→ 20ドルです。
+1|Do you like coffee?|Yes, very much.|At the cafe on the corner.|It's two dollars a cup.|0|コーヒーは好きですか。→ はい、とても。
 2|Why was the train late?|Because of the heavy snow.|At platform 4.|It leaves at six.|0|なぜ電車は遅れたのですか。→ 大雪のためです。
-2|Could you help me carry these boxes?|Sure, where do they go?|Yes, they're heavy boxes.|I bought them yesterday.|0|この箱を運ぶのを手伝ってもらえますか。→ いいですよ、どこに運びますか。質問の語（boxes）をくり返す選択肢はひっかけが多い。
+2|Could you help me carry these boxes?|Sure, where do they go?|The boxes were empty.|I bought them yesterday.|0|この箱を運ぶのを手伝ってもらえますか。→ いいですよ、どこに運びますか。質問の語（boxes）をくり返す選択肢はひっかけが多い。
 2|Would you like some tea?|Yes, please.|I'd like to go.|No, it's Tuesday.|0|お茶はいかがですか。→ はい、お願いします。
 2|Which bus goes to the airport?|The number 15.|About thirty minutes.|At the airport.|0|どのバスが空港に行きますか。→ 15番です。同じ語（airport）を使った選択肢に注意。
 2|Who's in charge of the new project?|Mr. Tanaka is.|It's a new project.|Next month.|0|新しいプロジェクトの担当は誰ですか。→ 田中さんです。
-2|How long does it take to get there?|About twenty minutes by car.|It's very long.|Turn left at the corner.|0|そこへ行くのにどれくらいかかりますか。→ 車で約20分です。
-2|Have you finished the report?|Almost. I'll send it soon.|Yes, a long report.|He reported it.|0|報告書は終わりましたか。→ もうすぐです。すぐ送ります。
+2|How long does it take to get there?|About twenty minutes by car.|It's a long table.|Turn left at the corner.|0|そこへ行くのにどれくらいかかりますか。→ 車で約20分です。
+2|Have you finished the report?|Almost. I'll send it soon.|Yes, he's a reporter.|He reported it.|0|報告書は終わりましたか。→ もうすぐです。すぐ送ります。
 2|Where should I put these files?|On my desk, please.|They're important files.|Yesterday morning.|0|これらのファイルはどこに置けばいいですか。→ 私の机の上にお願いします。
 3|When will the new manager start?|Not until next month.|At the main office.|She's very experienced.|0|新しい部長はいつから来ますか。→ 来月になってからです。
 3|Why don't we take a break?|Good idea. I'm tired.|Because it's broken.|I didn't take it.|0|休憩しませんか。→ いいですね、疲れました。Why don't we 〜? は理由ではなく提案。
-3|Do you know where the meeting room is?|It's on the third floor.|Yes, I know the meeting.|At two o'clock.|0|会議室がどこか知っていますか。→ 3階です。Do you know where 〜? には場所で答えるのが自然。
-3|Should I call the client now or later?|Now would be better.|She called yesterday.|Yes, you should.|0|今、顧客に電話すべきですか、後にすべきですか。→ 今のほうがいいでしょう。A or B の質問に Yes/No では答えない。
-3|The printer isn't working again.|I'll call the repair service.|I printed it this morning.|It works for a company.|0|プリンターがまた動きません。→ 修理業者に電話します。質問でない文には対応を答える。
-3|How did the presentation go?|Very well, thanks.|It goes to Room B.|By train.|0|発表はどうでしたか。→ とてもうまくいきました。
+3|Do you know where the meeting room is?|It's on the third floor.|Yes, I know him from the meeting.|At two o'clock.|0|会議室がどこか知っていますか。→ 3階です。Do you know where 〜? には場所で答えるのが自然。
+3|Should I call the client now or later?|Now would be better.|He's called Peter Long.|Yes, you should.|0|今、顧客に電話すべきですか、後にすべきですか。→ 今のほうがいいでしょう。A or B の質問に Yes/No では答えない。
+3|The printer isn't working again.|I'll call the repair service.|She works at a print shop.|About fifty pages.|0|プリンターがまた動きません。→ 修理業者に電話します。質問でない文には対応を答える。
+3|How did the presentation go?|Very well, thanks.|It goes next to the window.|By train.|0|発表はどうでしたか。→ とてもうまくいきました。
 3|Isn't the store open on Sundays?|Only in the afternoon.|I didn't buy anything.|It's next to the bank.|0|その店は日曜日は開いていないのですか。→ 午後だけ開いています。
-3|Who should I give this invoice to?|The accounting department handles that.|I gave it a try.|By next Friday.|0|この請求書は誰に渡せばいいですか。→ 経理部が担当しています。人名でなく部署で答える型。
-3|Can I park my car here?|Only for fifteen minutes.|It's a new car.|The park is near here.|0|ここに車をとめてもいいですか。→ 15分だけなら。似た音（park）のひっかけに注意。
-3|What did you think of the new design?|I liked the colors.|I'll design it.|About an hour ago.|0|新しいデザインをどう思いましたか。→ 色が気に入りました。
+3|Who should I give this invoice to?|Accounting takes care of those.|I gave it a try.|It has to be paid by next Friday.|0|この請求書は誰に渡せばいいですか。→ 経理部が担当しています。人名でなく部署で答える型。
+3|Can I park my car here?|Only for fifteen minutes.|It's a car I bought last year.|The park is near here.|0|ここに車をとめてもいいですか。→ 15分だけなら。似た音（park）のひっかけに注意。
+3|What did you think of the new design?|I liked the colors.|My sister is a designer.|About an hour ago.|0|新しいデザインをどう思いましたか。→ 色が気に入りました。
 4|When is the shipment expected to arrive?|It should be here by Thursday.|To the warehouse.|We shipped it ourselves.|0|荷物はいつ届く予定ですか。→ 木曜日までには届くはずです。
 4|Why hasn't the budget been approved yet?|The director is still reviewing it.|About fifty thousand dollars.|Yes, I approve.|0|なぜ予算はまだ承認されていないのですか。→ 部長がまだ検討中です。
-4|Would you mind closing the window?|Not at all.|Yes, it's closed on Mondays.|I don't mind the rain.|0|窓を閉めていただけますか。→ いいですよ。Would you mind 〜? に「かまわない」と答えるのは Not at all。
+4|Would you mind closing the window?|Not at all.|Yes, it's closed on Mondays.|He changed his mind.|0|窓を閉めていただけますか。→ いいですよ。Would you mind 〜? に「かまわない」と答えるのは Not at all。
 4|Where can I find the instruction manual?|It's in the top drawer.|Follow the instructions.|I found it interesting.|0|取扱説明書はどこにありますか。→ 一番上の引き出しです。
-4|Has the conference room been reserved?|I'll check the schedule.|It's a large room.|Yes, the conference was great.|0|会議室は予約されていますか。→ 予定表を確認します。「確認します」「わかりません」も正解になる。
+4|Has the conference room been reserved?|I'll check the schedule.|About forty people.|Yes, the conference was great.|0|会議室は予約されていますか。→ 予定表を確認します。「確認します」「わかりません」も正解になる。
 4|Are you going to the trade show or staying here?|I haven't decided yet.|Yes, it was a great show.|At the convention center.|0|見本市に行きますか、ここに残りますか。→ まだ決めていません。
-4|How often is the equipment inspected?|Every three months.|For about an hour.|By a technician.|0|機器はどのくらいの頻度で点検されますか。→ 3か月ごとです。How often は頻度。
-4|We're running out of paper.|I placed an order this morning.|It's on the paper.|He runs every day.|0|紙がなくなりそうです。→ 今朝、注文しておきました。
+4|How often is the equipment inspected?|Every three months.|It takes about an hour.|By a technician from the factory.|0|機器はどのくらいの頻度で点検されますか。→ 3か月ごとです。How often は頻度。
+4|We're running out of paper.|I placed an order this morning.|It's on the paper.|He runs in the park every morning.|0|紙がなくなりそうです。→ 今朝、注文しておきました。
 4|Who will be leading the training session?|It hasn't been decided yet.|In the training room.|For new employees.|0|研修は誰が担当しますか。→ まだ決まっていません。
 4|Didn't you receive my e-mail?|Sorry, I haven't checked my inbox.|Yes, I sent it.|The mail carrier comes at noon.|0|私のメールを受け取っていませんか。→ すみません、受信箱を見ていません。
 5|Do you want me to forward the report to the client?|Let's wait until it's been revised.|It's a quarterly report.|I'll go forward.|0|報告書を顧客に転送しましょうか。→ 修正されるまで待ちましょう。
-5|Why don't you ask Ms. Kim for help with the spreadsheet?|She's out of the office this week.|Because it's a spreadsheet.|Yes, she asked me.|0|表計算のことでキムさんに助けてもらっては。→ 彼女は今週不在です。できない理由を答える間接的な応答。
-5|The quarterly figures look better than expected.|The new marketing campaign must have helped.|It's a quarter past ten.|I expected you earlier.|0|四半期の数字は予想よりよいですね。→ 新しい販促キャンペーンが効いたのでしょう。
+5|Why don't you ask Ms. Kim for help with the spreadsheet?|She's out of the office this week.|Because the spreadsheet has five pages.|Yes, she asked me.|0|表計算のことでキムさんに助けてもらっては。→ 彼女は今週不在です。できない理由を答える間接的な応答。
+5|The quarterly figures look better than expected.|The new marketing campaign must have helped.|It's a quarter past ten.|She works at the front desk.|0|四半期の数字は予想よりよいですね。→ 新しい販促キャンペーンが効いたのでしょう。
 5|How soon can you get the estimate to us?|By the end of the day.|It's an accurate estimate.|We got it from the supplier.|0|見積もりはいつまでにもらえますか。→ 今日中に。How soon は「どのくらい早く」。
 5|Isn't Mr. Patel supposed to be leading this meeting?|His flight was delayed.|Yes, the meeting room is ready.|He's a good leader.|0|パテルさんがこの会議を進行するはずでは。→ 彼の便が遅れたのです。
-5|Should we hire a temporary worker or ask the current staff to work overtime?|The budget won't cover overtime.|She works temporarily.|We hired him last year.|0|臨時職員を雇うか、今の職員に残業を頼むか。→ 残業代は予算でまかなえません（だから臨時職員を）。
-6|I can't believe the merger was called off.|The terms just weren't favorable.|We merged onto the highway.|Please call me back.|0|合併が中止になったなんて信じられません。→ 条件がよくなかったんですよ。
-6|Whose turn is it to update the client database?|Check the rotation chart on the wall.|It turns left here.|The data is updated.|0|顧客データベースの更新は誰の番ですか。→ 壁の当番表を見てください。
-6|Will the renovation be finished before the inspection?|That depends on the contractor.|The inspector was satisfied.|It's a big renovation.|0|改装は検査の前に終わりますか。→ 業者次第です。
+5|Should we hire a temporary worker or ask the current staff to work overtime?|The budget won't cover overtime.|She works at the temporary office downtown.|We hired him in the spring of last year.|0|臨時職員を雇うか、今の職員に残業を頼むか。→ 残業代は予算でまかなえません（だから臨時職員を）。
+6|I can't believe the merger was called off.|The terms just weren't favorable.|We merged onto the highway.|It's across from the bank.|0|合併が中止になったなんて信じられません。→ 条件がよくなかったんですよ。
+6|Whose turn is it to update the client database?|Check the rotation chart on the wall.|It turns left here.|About two thousand names.|0|顧客データベースの更新は誰の番ですか。→ 壁の当番表を見てください。
+6|Will the renovation be finished before the inspection?|That depends on the contractor.|The inspector was satisfied.|About ten years ago.|0|改装は検査の前に終わりますか。→ 業者次第です。
 `;
 
 // Part 3・4：W は女性、M は男性の声で読む。kind: conv 会話 / talk 説明文。a は c の正解番号
@@ -275,7 +275,7 @@ const P34 = [
     ja: "歯科医院のディアスさんが、届かないインクについて電話。雪嵐で遅れていたため、男性が追加料金なしの速達で翌日届けると申し出る。",
     qs: [{ q: "Why is the woman calling?", c: ["To place a new order", "To report a late delivery", "To cancel an appointment", "To ask about prices"], a: 1, ex: "注文したインクがまだ届かない、と連絡している。" },
       { q: "What caused the delay?", c: ["A wrong address", "A snowstorm", "A computer problem", "A holiday"], a: 1, ex: "because of the snowstorm（雪嵐のため）。" },
-      { q: "What does the man offer to do?", c: ["Give a refund", "Send an item by express delivery for free", "Call the delivery company", "Visit the dental office"], a: 1, ex: "at no extra charge（追加料金なしで）→ for free の言い換え。" }] },
+      { q: "What does the man offer to do?", c: ["Give a full refund for the printer ink", "Send an item by express delivery for free", "Call the delivery company about the snowstorm", "Visit the dental office"], a: 1, ex: "at no extra charge（追加料金なしで）→ for free の言い換え。" }] },
   { lv: 3, kind: "talk", lines: [["W", "Hi, Mr. Wilson. This is Amy from Parkview Apartments."], ["W", "I'm calling about the apartment you visited on Saturday."], ["W", "The owner has agreed to lower the rent to twelve hundred dollars a month."], ["W", "If you're still interested, please call me back by Wednesday so I can prepare the lease."], ["W", "My number is 555-0182."]],
     ja: "不動産のエイミーからの留守電。オーナーが家賃を月1,200ドルに下げることに同意した。興味があれば、契約書を準備するので水曜日までに折り返し電話がほしい。",
     qs: [{ q: "Who most likely is the speaker?", c: ["A real estate agent", "A bank clerk", "A building inspector", "A moving company worker"], a: 0, ex: "内見したアパートや賃貸契約（lease）の話なので不動産業者。" },
@@ -284,7 +284,7 @@ const P34 = [
   { lv: 4, kind: "conv", lines: [["M", "Jenna, have you had a chance to look at the résumés for the marketing position?"], ["W", "Yes. I think two of the candidates are very strong. Both have experience with social media campaigns."], ["M", "Great. Can you set up interviews with them for next week?"], ["W", "Sure. But I'm out of the office on Monday and Tuesday for the trade show in Chicago."], ["M", "Then let's do them on Thursday. I'll ask Robert to join us, since the new hire will be on his team."]],
     ja: "マーケティング職の有力候補2人の面接を木曜日に設定。女性は月・火にシカゴの見本市で不在。採用者はロバートのチームに入るので彼も同席する。",
     qs: [{ q: "What are the speakers discussing?", c: ["Filling a job opening", "Planning a trade show", "Launching a product", "Changing an office layout"], a: 0, ex: "マーケティング職の履歴書と面接の話 → 求人を埋めること。" },
-      { q: "What does the woman say about Monday and Tuesday?", c: ["She will be at a trade show.", "She will interview candidates.", "She has a medical appointment.", "She will be training staff."], a: 0, ex: "I'm out of the office ... for the trade show in Chicago." },
+      { q: "What does the woman say about Monday and Tuesday?", c: ["She will be at a trade show.", "She will interview candidates.", "She has a medical appointment.", "She will be out for a training course."], a: 0, ex: "I'm out of the office ... for the trade show in Chicago." },
       { q: "Why will Robert join the interviews?", c: ["He is the department head.", "The new employee will work on his team.", "He has social media experience.", "He wrote the job posting."], a: 1, ex: "the new hire will be on his team（新しく雇う人が彼のチームに入る）。" }] },
   { lv: 4, kind: "talk", lines: [["M", "Good morning, and welcome to Hartwell Insurance. I'm Paul Reyes from human resources."], ["M", "This morning we'll go over the company's benefits, and then you'll pick up your ID badges at the security desk."], ["M", "At noon, lunch will be provided in the cafeteria on the second floor, so there's no need to go out."], ["M", "In the afternoon, each of you will meet your team leader and set up your computer."], ["M", "Before we start, please turn to page three of your handbook and check that your contact information is correct."]],
     ja: "保険会社の新入社員オリエンテーション。午前は福利厚生の説明とIDカードの受け取り、昼食は2階の食堂で用意される。午後はチームリーダーと会い、パソコンを設定する。始める前に、手引きの3ページで自分の連絡先が正しいか確かめるよう頼んでいる。",
@@ -293,18 +293,18 @@ const P34 = [
       { q: "What are the listeners asked to do first?", c: ["Set up a computer", "Go to the security desk", "Introduce themselves", "Check some personal information"], a: 3, ex: "Before we start のあとに「連絡先が正しいか確認して」。contact information → personal information の言い換え。" }] },
   { lv: 5, kind: "conv", lines: [["W", "Hiroshi, the board approved the budget for the new inventory software."], ["M", "That's good news. When are we supposed to have it up and running?"], ["W", "By the start of the next quarter. But the vendor says installation will take two weeks, and the warehouse staff will need training."], ["M", "Hmm, our busiest season starts in October."], ["W", "Right. That's why I'd like to schedule the training for early September."], ["M", "I'll talk to the warehouse supervisor about rearranging shifts."]],
     ja: "取締役会が在庫管理ソフトの予算を承認。次の四半期の初めまでに稼働させたいが、導入に2週間かかり研修も必要。10月は繁忙期なので研修は9月初めに。男性は倉庫の責任者とシフト調整を話す。",
-    qs: [{ q: "What did the board approve?", c: ["A new warehouse", "Funding for software", "Extra staff", "A delivery schedule"], a: 1, ex: "the budget for the new inventory software → funding for software の言い換え。" },
+    qs: [{ q: "What did the board approve?", c: ["A new warehouse building", "Funding for software", "Extra staff for the busy season", "A different delivery schedule"], a: 1, ex: "the budget for the new inventory software → funding for software の言い換え。" },
       { q: "Why does the man say, \"our busiest season starts in October\"?", c: ["To suggest canceling the project", "To express concern about the timing", "To ask for a raise", "To complain about the vendor"], a: 1, ex: "導入・研修の時期が繁忙期と重なる心配。女性が That's why（だから9月に）と受けているのがヒント。" },
       { q: "What will the man most likely do next?", c: ["Contact the vendor", "Speak with a supervisor", "Install the software", "Prepare a budget"], a: 1, ex: "I'll talk to the warehouse supervisor（倉庫の責任者と話す）。" }] },
   { lv: 5, kind: "talk", lines: [["W", "Thanks for joining, everyone. I'd like to share the results of last month's customer survey."], ["W", "Overall satisfaction was higher than we had anticipated, particularly with our repair service."], ["W", "However, nearly a third of respondents said they had trouble finding the user guide on our website."], ["W", "So rather than redesigning the entire site, as we had originally planned, we'll focus on the support page first."], ["W", "Daniel's team will present a draft of the new layout at next Monday's meeting, so please come with your suggestions."]],
     ja: "会議での報告。先月の顧客アンケートでは、修理サービスを中心に満足度が予想より高かった。ただ回答者の約3分の1が、サイトで使用説明書を見つけにくいと答えた。当初はサイト全体を作り直す予定だったが、まずサポートのページに絞る。来週月曜の会議でダニエルのチームが新しい配置の案を発表する。",
     qs: [{ q: "What is the talk mainly about?", c: ["Feedback from customers", "A new repair service", "The cost of advertising", "The hiring of a designer"], a: 0, ex: "the results of last month's customer survey → feedback from customers の言い換え。" },
-      { q: "What problem did some customers mention?", c: ["Long waiting times", "Difficulty locating a guide online", "Damaged products", "An error on an invoice"], a: 1, ex: "had trouble finding the user guide on our website → difficulty locating a guide online。" },
+      { q: "What problem did some customers mention?", c: ["Long waiting times for repair service", "Difficulty locating a guide online", "Products that were damaged in shipping", "An error on an invoice they received"], a: 1, ex: "had trouble finding the user guide on our website → difficulty locating a guide online。" },
       { q: "What does the speaker imply about the website project?", c: ["It is already finished.", "It was suggested by Daniel.", "It has been scaled back.", "It will cost more than expected."], a: 2, ex: "サイト全体の作り直し（redesigning the entire site）をやめ、サポートのページに絞る → scaled back（規模を縮小した）。" }] },
   { lv: 6, kind: "conv", lines: [["M", "Ms. Alvarez, I've finished going over the contract from Brightline Logistics."], ["W", "Anything we should be concerned about?"], ["M", "Mostly it's what we discussed, but there's a clause that lets them raise their rates by up to eight percent if fuel prices go up."], ["W", "That wasn't in the draft we saw. And with our margins as thin as they are..."], ["M", "Exactly. I'd suggest we ask them to cap any increase at three percent, or at least require sixty days' notice."], ["W", "Let's propose both. Could you draft a reply before tomorrow's call with their account manager?"]],
     ja: "物流会社の契約書に、燃料費が上がれば最大8%値上げできる条項があった。利益が薄いので、上限3%か60日前の通知を求めることに。両方を提案し、男性が返信の下書きを作る。",
     qs: [{ q: "What has the man been doing?", c: ["Reviewing a contract", "Negotiating fuel prices", "Preparing a budget", "Interviewing an account manager"], a: 0, ex: "going over the contract → reviewing a contract の言い換え。" },
-      { q: "What does the woman imply when she says, \"with our margins as thin as they are\"?", c: ["The company cannot easily absorb higher costs.", "The company should hire more staff.", "The contract is too long.", "Fuel prices will go down."], a: 0, ex: "利益が薄いので値上げを吸収できない、という含み。" },
+      { q: "What does the woman imply when she says, \"with our margins as thin as they are\"?", c: ["The company cannot easily absorb higher costs.", "The company should hire more staff.", "The contract is too long.", "Fuel prices will go down before the contract starts."], a: 0, ex: "利益が薄いので値上げを吸収できない、という含み。" },
       { q: "What does the woman ask the man to do?", c: ["Call the account manager", "Write a response", "Cancel the contract", "Calculate fuel costs"], a: 1, ex: "draft a reply → write a response の言い換え。" }] },
 ];
 
@@ -321,7 +321,7 @@ const P7 = [
   { lv: 3, title: "Advertisement（広告）", text: "Sunrise Fitness Center: Grand Opening!\n\nJoin us at our new location at 250 Oak Street, just across from Central Station. To celebrate our opening, we are offering a special membership rate of $30 per month for anyone who signs up before June 15. That is $15 less than our regular price.\n\nMembers enjoy:\n- Access to the gym from 6 A.M. to 11 P.M.\n- Free yoga classes on weekends\n- Free parking for up to two hours\n\nVisit www.sunrisefitness.com to sign up online.",
     qs: [{ q: "What is being advertised?", c: ["A new gym", "A train service", "A parking garage", "A yoga teacher"], a: 0, ex: "フィットネスセンターの開店広告。" },
       { q: "What is the regular monthly price?", c: ["$15", "$30", "$45", "$60"], a: 2, ex: "$30 は通常より$15安い → 通常は$45。計算が必要な設問。" },
-      { q: "What is NOT mentioned as a benefit for members?", c: ["Free yoga classes", "Free parking", "Free personal training", "Access until 11 P.M."], a: 2, ex: "パーソナルトレーニングは書かれていない。NOT 問題は選択肢を本文と1つずつ照らし合わせる。" }] },
+      { q: "What is NOT mentioned as a benefit for members?", c: ["Free yoga classes on weekends", "Free parking for up to two hours", "Free personal training", "Access until 11 P.M."], a: 2, ex: "パーソナルトレーニングは書かれていない。NOT 問題は選択肢を本文と1つずつ照らし合わせる。" }] },
   { lv: 3, title: "Text messages（チャット）", text: "Kenji Mori [9:12 A.M.]\nHi, Laura. I'm stuck in traffic on Route 9. I don't think I'll make it to the 9:30 meeting with Mr. Hart.\n\nLaura Benson [9:14 A.M.]\nNo problem. I can start the meeting and go over the sales figures first.\n\nKenji Mori [9:15 A.M.]\nThanks. The slides are in the shared folder.\n\nLaura Benson [9:16 A.M.]\nGot it. I'll ask him to wait for you before we discuss the contract.",
     qs: [{ q: "Why does Mr. Mori send the first message?", c: ["He will be late.", "He lost his slides.", "He wants to cancel the meeting.", "He forgot the address."], a: 0, ex: "渋滞で9時半の会議に間に合わない。" },
       { q: "At 9:16 A.M., what does Ms. Benson most likely mean when she writes, \"Got it\"?", c: ["She knows where the slides are.", "She received a package.", "She found Mr. Hart.", "She finished the contract."], a: 0, ex: "スライドが共有フォルダにある、という直前のメッセージを了解した。" },
@@ -329,17 +329,17 @@ const P7 = [
   { lv: 4, title: "Article（記事）", text: "HARBOR CITY: Bayside Books, a family-owned bookstore that has served Harbor City for over forty years, will move to a larger location on Market Street next month. Owner Diane Cole said the store had simply outgrown its current space. \"Our customers have been asking for more seating and a bigger children's section,\" she explained.\n\nThe new store will include a small cafe and an event space for author readings and book club meetings. The current shop on Elm Avenue will close on August 20, and the new location is scheduled to open on September 1. To thank its loyal customers, Bayside Books will offer a 20 percent discount on all purchases during the opening week.",
     qs: [{ q: "Why is Bayside Books moving?", c: ["Its rent increased.", "It needs more space.", "It was sold to a new owner.", "Its building will be renovated."], a: 1, ex: "outgrown its current space（今の店が手狭になった）。" },
       { q: "What will the new store have that the current one does not?", c: ["A children's section", "A cafe", "Used books", "Longer hours"], a: 1, ex: "The new store will include a small cafe. 児童書コーナーは「より大きく」なるだけ。" },
-      { q: "When will customers be able to get a discount?", c: ["Before August 20", "On August 20", "During the first week of September", "All of September"], a: 2, ex: "新店は9月1日開店で、オープン週が割引 → 9月の第1週。" }] },
+      { q: "When will customers be able to get a discount?", c: ["Before August 20", "On August 20", "During the first week of September", "During the last two weeks of August"], a: 2, ex: "新店は9月1日開店で、オープン週が割引 → 9月の第1週。" }] },
   { lv: 4, title: "Invoice（請求書）", text: "Lumen Office Supply\nInvoice #4471 / Date: October 3\nBill to: Ridgeway Accounting, 18 Pine Road\n\nPrinter paper (box) x 5 ........ $120.00\nBlack ink cartridges x 4 ...... $96.00\nDesk lamps x 2 ................ $70.00\nSubtotal ...................... $286.00\nDelivery ...................... $0.00\nTotal ......................... $286.00\n\nPayment is due within 30 days. Orders over $250 qualify for free delivery. Questions about this invoice? Call our billing office at 555-0140.",
     qs: [{ q: "Why was there no delivery charge?", c: ["The customer picked up the items.", "The order was over $250.", "It was a first order.", "A coupon was used."], a: 1, ex: "Orders over $250 qualify for free delivery. 合計は$286。" },
       { q: "By when should Ridgeway Accounting pay?", c: ["By October 3", "Within 30 days", "Within 7 days", "At the time of delivery"], a: 1, ex: "Payment is due within 30 days." },
       { q: "Which item was ordered in the largest quantity?", c: ["Printer paper", "Ink cartridges", "Desk lamps", "Envelopes"], a: 0, ex: "数量は紙が5、インクが4、ランプが2。" }] },
   { lv: 5, title: "Letter（手紙）", text: "Dear Mr. Okafor,\n\nThank you for your interest in the Senior Analyst position at Veltrix Consulting. After reviewing your application, our hiring committee would like to invite you to a second interview on Tuesday, April 12, at 10:00 A.M. at our downtown office.\n\nThis interview will consist of a 30-minute case study exercise followed by a conversation with two of our partners. Please bring a copy of your portfolio and a valid photo ID, which is required to enter the building.\n\nIf the proposed time is inconvenient, kindly contact me by April 5 so that we can arrange an alternative. We look forward to meeting you again.\n\nSincerely,\nGrace Lindqvist\nHuman Resources Manager",
-    qs: [{ q: "What is the purpose of the letter?", c: ["To offer Mr. Okafor a job", "To schedule a follow-up interview", "To request references", "To reject an application"], a: 1, ex: "second interview（二次面接）への招待 → follow-up interview の言い換え。" },
+    qs: [{ q: "What is the purpose of the letter?", c: ["To offer Mr. Okafor a job as Senior Analyst", "To schedule a follow-up interview", "To request references", "To reject an application"], a: 1, ex: "second interview（二次面接）への招待 → follow-up interview の言い換え。" },
       { q: "What is suggested about Mr. Okafor?", c: ["He has already met with the company.", "He works for Veltrix Consulting.", "He is a partner at the firm.", "He lives downtown."], a: 0, ex: "second interview や meeting you again から、すでに一度面接を受けているとわかる。" },
       { q: "Why must Mr. Okafor bring a photo ID?", c: ["To complete a case study", "To get into the building", "To receive payment", "To register for parking"], a: 1, ex: "which is required to enter the building（入館に必要）。" }] },
   { lv: 6, title: "Schedule and e-mail（予定表とメール）", text: "[Schedule] Westbrook Regional Trade Expo, Day 2\n9:00 A.M.   Keynote: The Future of Retail (Hall A)\n10:30 A.M.  Panel: Sustainable Packaging (Room 204)\n1:00 P.M.   Workshop: Pricing Strategies (Room 110)\n3:00 P.M.   Networking Reception (Atrium)\n\n[E-mail]\nTo: Daniel Ruiz\nFrom: Priya Nair\nSubject: Day 2 plans\n\nDaniel,\nI've been asked to fill in for one of the panelists whose flight was canceled, so I'll be in Room 204 preparing for most of the morning. Could you attend the keynote in my place and take notes? I'll meet you at the workshop afterward, since I'm particularly keen on that topic. Also, the organizers mentioned that the reception has been moved to the rooftop terrace due to the expected crowd size.\nPriya",
     qs: [{ q: "Why will Ms. Nair miss the keynote?", c: ["Her flight was canceled.", "She will be taking part in a panel.", "She has to meet a client.", "She is organizing the expo."], a: 1, ex: "fill in for one of the panelists（パネリストの代役）→ 午前は Room 204 で準備。欠航したのは別のパネリスト。" },
       { q: "At what time will Ms. Nair meet Mr. Ruiz?", c: ["9:00 A.M.", "10:30 A.M.", "1:00 P.M.", "3:00 P.M."], a: 2, ex: "I'll meet you at the workshop → 予定表で Workshop は午後1時。2つの文書を組み合わせる設問。" },
-      { q: "What has changed about the event?", c: ["The keynote speaker", "The location of the reception", "The time of the workshop", "The topic of the panel"], a: 1, ex: "reception has been moved to the rooftop terrace → 懇親会の場所が Atrium から変更。" }] },
+      { q: "What has changed about the event?", c: ["The speaker giving the keynote address", "The location of the reception", "The starting time of the workshop", "The topic of the morning panel"], a: 1, ex: "reception has been moved to the rooftop terrace → 懇親会の場所が Atrium から変更。" }] },
 ];

@@ -109,6 +109,10 @@ test('ミニ模試：専用の問題・途中保存・点数', async (b) => {
   const d = await device(b, { saved: saved(), hash: '#toeic', tts: 30 }), p = d.page;
   const mix = await T(p, () => { const t = window.__T, out = []; for (const part of ['p2', 'p34', 'p5', 'p7']) for (let i = 0; i < 40; i++) for (const q of t.pickQs(part, 400)) if (t.RESERVED.has(q.id)) out.push(q.id); return { leak: new Set(out).size, n: t.RESERVED.size }; });
   ok(mix.leak === 0 && mix.n === 87, '模試の問題は練習に出ない', JSON.stringify(mix));
+  const cheat = await T(p, () => { const t = window.__T, qs = (part, id) => { const x = t.TD[part].find((q) => q.id === id); return x.qs || [x]; };
+    const hits = (f, parts, dir) => { let a = 0, n = 0; for (const part of parts) for (const id of f[part]) for (const q of qs(part, id)) { const v = q.choices.map((c) => c.length * dir), m = Math.max(...v); n++; if (v[0] === m) a += 1 / v.filter((x) => x === m).length; } return [a, n]; };
+    return t.TD.mock.flatMap((f) => [1, -1].map((dir) => t.mockScore({ L: hits(f, ['p2', 'p34'], dir), R: hits(f, ['p5', 'p7'], dir) }).mid)); });
+  ok(cheat.length === 6 && Math.max(...cheat) <= 230, '中身を読まずに長い（短い）選択肢だけを選んでも、推定スコアは当てずっぽう並み', cheat.join());
   await T(p, () => window.__T.startMock()); for (let i = 0; i < 18; i++) await answer(p, i % 3 !== 0);
   const left = await T(p, () => window.__T.qLeft(window.__T.getL())); await p.goto(d.url.split('#')[0] + '#home'); await reload(p);
   ok(new RegExp(`残り${left}問`).test(await p.textContent('.five')), 'ホームに途中の模試が出る', await p.textContent('.five'));
