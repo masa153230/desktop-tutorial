@@ -786,7 +786,7 @@ notwithstanding|前|〜にもかかわらず|*Notwithstanding* the delay, the pr
 
   // ---- 「900点ロード」の教材を合流する（src/toeic-extra。同じ単語は先に入っている方を残す） ----
   const X = typeof TOEIC_EXTRA !== 'undefined' ? TOEIC_EXTRA : (typeof require === 'function' ? require('./toeic-extra/load.js') : null);
-  let grammar = [];
+  let grammar = [], p6 = [];
   if (X) {
     const POS = { n: '名', v: '動', a: '形', ad: '副', p: '前', c: '接' };
     const BAND = { 1: 300, 2: 450, 3: 600, 4: 730, 5: 860, 6: 990 };
@@ -815,14 +815,15 @@ notwithstanding|前|〜にもかかわらず|*Notwithstanding* the delay, the pr
     X.P34.forEach((o, i) => p34.push({ id: 'p34.x' + i, lv: lv3(o.lv), kind: o.kind, title: '', lines: o.lines, ja: o.ja, qs: o.qs.map((q) => ({ q: q.q, choices: firstOf(q.c, q.a) })), ex: exOf(o.qs) }));
     const kindOf = (t) => (/mail/i.test(t) ? 'email' : /advert/i.test(t) ? 'ad' : /article/i.test(t) ? 'article' : 'notice');
     X.P7.forEach((o, i) => p7.push({ id: 'p7.x' + i, lv: lv3(o.lv), label: o.title, docs: [{ kind: kindOf(o.title), title: '', body: o.text, pre: true }], ja: '', qs: o.qs.map((q) => ({ q: q.q, choices: firstOf(q.c, q.a) })), ex: exOf(o.qs) }));
+    p6 = X.P6.map((s) => ({ id: 'p6.' + s.id, lv: s.lv, docs: [{ kind: s.kind, head: s.head, title: s.title, body: s.body }], ja: s.ja, qs: s.qs.map(([a, b, c, d, ex]) => ({ q: '', choices: [a, b, c, d], ex })) }));
     grammar = X.LESSONS.map((g) => Object.assign({}, g, { cat: TAGCAT[g.tag] || null }));
   }
-  // ---- ミニ模試：練習には出さない専用の問題。3回分とも同じ構成（Part 2＝10問、会話と説明文を1つずつ、Part 5＝15問、文書2つ） ----
+  // ---- ミニ模試：練習には出さない専用の問題。3回分とも同じ構成（Part 2＝10問、会話と説明文を1つずつ、Part 5＝15問、Part 6＝1文書、Part 7＝2文書） ----
   const mock = [
-    { p2: 'p2.2 p2.7 x2.15 p2.22 p2.24 x2.30 x2.34 p2.35 p2.45 x2.39', p34: 'p34.c3 p34.t2', p5: 'p5.0 p5.3 p5.7 p5.12 p5.17 p5.26 p5.34 p5.49 p5.55 p5.57 p5.72 p5.78 p5.87 p5.99 p5.107', p7: 'p7.r4 p7.x6' },
-    { p2: 'p2.6 p2.13 x2.11 p2.23 p2.28 p2.29 x2.31 p2.42 p2.46 x2.36', p34: 'p34.c5 p34.t3', p5: 'p5.2 p5.5 p5.9 p5.13 p5.22 p5.29 p5.37 p5.46 p5.60 p5.65 p5.76 p5.80 p5.90 p5.94 p5.101', p7: 'p7.r5 p7.r8' },
-    { p2: 'p2.10 p2.14 x2.5 p2.27 p2.30 x2.24 x2.33 p2.39 p2.43 x2.42', p34: 'p34.x5 p34.x4', p5: 'p5.4 p5.6 p5.10 p5.14 p5.24 p5.31 p5.39 p5.47 p5.51 p5.63 p5.77 p5.83 p5.93 p5.96 p5.104', p7: 'p7.x2 p7.r10' },
+    { p2: 'p2.2 p2.7 x2.15 p2.22 p2.24 x2.30 x2.34 p2.35 p2.45 x2.39', p34: 'p34.c3 p34.t2', p5: 'p5.0 p5.3 p5.7 p5.12 p5.17 p5.26 p5.34 p5.49 p5.55 p5.57 p5.72 p5.78 p5.87 p5.99 p5.107', p6: 'p6.21', p7: 'p7.r4 p7.x6' },
+    { p2: 'p2.6 p2.13 x2.11 p2.23 p2.28 p2.29 x2.31 p2.42 p2.46 x2.36', p34: 'p34.c5 p34.t3', p5: 'p5.2 p5.5 p5.9 p5.13 p5.22 p5.29 p5.37 p5.46 p5.60 p5.65 p5.76 p5.80 p5.90 p5.94 p5.101', p6: 'p6.22', p7: 'p7.r5 p7.r8' },
+    { p2: 'p2.10 p2.14 x2.5 p2.27 p2.30 x2.24 x2.33 p2.39 p2.43 x2.42', p34: 'p34.x5 p34.x4', p5: 'p5.4 p5.6 p5.10 p5.14 p5.24 p5.31 p5.39 p5.47 p5.51 p5.63 p5.77 p5.83 p5.93 p5.96 p5.104', p6: 'p6.23', p7: 'p7.x2 p7.r10' },
   ].map((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.split(' ')])));
-  return { words, p5, p2, p34, p7, grammar, mock };
+  return { words, p5, p2, p34, p6, p7, grammar, mock };
 })();
 if (typeof module !== 'undefined') module.exports = TOEIC_DATA;

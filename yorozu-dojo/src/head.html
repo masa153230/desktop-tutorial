@@ -634,6 +634,18 @@ details.tip p { margin: 6px 0 2px; font-size: 14px; line-height: 1.7; }
 .mqs { display: flex; flex-direction: column; gap: 16px; }
 .mq .mqq { font-weight: 800; margin-bottom: 8px; line-height: 1.5; }
 .mq .choice { min-height: 46px; padding: 9px 12px; font-size: 15px; }
+.mq .choices.grid { gap: 8px; }
+.mq .choices.grid .choice { gap: 8px; padding-inline: 9px; }
+.mq .sx { margin-top: 8px; }
+.mq { scroll-margin-top: 12px; }
+.gap { cursor: pointer; font-weight: 800; color: var(--cc); }
+.gap i { font-style: normal; font-size: 12px; font-family: var(--font-num); }
+.gap.on { background: color-mix(in srgb, var(--cc) 14%, transparent); border-radius: 5px; padding: 1px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.gap.done { color: var(--good); }
+.gap.miss i { color: var(--bad); }
+.gq { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; border: 0; background: none; padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 800; text-align: left; }
+.gq b { font-family: var(--font-num); font-size: 16px; color: var(--cc); }
+.gq small { margin-left: auto; color: var(--muted); font-size: 12.5px; }
 .ddiff { font-size: 17px; line-height: 1.8; }
 .ddiff .ok { color: var(--good); font-weight: 800; }
 .ddiff .nm { color: var(--muted); }

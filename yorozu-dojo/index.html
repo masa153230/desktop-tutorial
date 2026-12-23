@@ -640,6 +640,18 @@ details.tip p { margin: 6px 0 2px; font-size: 14px; line-height: 1.7; }
 .mqs { display: flex; flex-direction: column; gap: 16px; }
 .mq .mqq { font-weight: 800; margin-bottom: 8px; line-height: 1.5; }
 .mq .choice { min-height: 46px; padding: 9px 12px; font-size: 15px; }
+.mq .choices.grid { gap: 8px; }
+.mq .choices.grid .choice { gap: 8px; padding-inline: 9px; }
+.mq .sx { margin-top: 8px; }
+.mq { scroll-margin-top: 12px; }
+.gap { cursor: pointer; font-weight: 800; color: var(--cc); }
+.gap i { font-style: normal; font-size: 12px; font-family: var(--font-num); }
+.gap.on { background: color-mix(in srgb, var(--cc) 14%, transparent); border-radius: 5px; padding: 1px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.gap.done { color: var(--good); }
+.gap.miss i { color: var(--bad); }
+.gq { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; border: 0; background: none; padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 800; text-align: left; }
+.gq b { font-family: var(--font-num); font-size: 16px; color: var(--cc); }
+.gq small { margin-left: auto; color: var(--muted); font-size: 12.5px; }
 .ddiff { font-size: 17px; line-height: 1.8; }
 .ddiff .ok { color: var(--good); font-weight: 800; }
 .ddiff .nm { color: var(--muted); }
@@ -1904,7 +1916,229 @@ const P7 = [
       { q: "What has changed about the event?", c: ["The speaker giving the keynote address", "The location of the reception", "The starting time of the workshop", "The topic of the morning panel"], a: 1, ex: "reception has been moved to the rooftop terrace → 懇親会の場所が Atrium から変更。" }] },
 ];
 
-return { VOCAB, LESSONS, P5, P2, P34, P7 };
+/* Part 6（長文穴埋め）。すべてオリジナル。1文書に空所が4つで、うち1つは文を入れる問題（本番と同じ）
+ * body の {1}〜{4} が空所。qs は空所の順に [正解, 誤1, 誤2, 誤3, 解説]。文の選択肢は、文末のピリオドまで書く
+ * id は番号そのもの。並べ替えても記録はずれないが、一度使った番号を別の文書に付け替えない
+ * 21〜23 はミニ模試専用（toeic-data.js の mock）。練習には出ないので、似た題材の文書を練習に足さない
+ */
+const P6 = [
+  // ---- レベル1 ----
+  { id: 1, lv: 1, kind: 'notice', title: 'NOTICE: Elevator Repairs',
+    body: 'The elevator in the north building will be {1} on Monday, May 12, and Tuesday, May 13. Workers will replace some old parts {2} this time.\n{3} If you need help with heavy items, please call the front desk.\nWe are sorry for any trouble. Thank you for your {4}.\n— Building Office',
+    ja: '【お知らせ：エレベーターの修理】北館のエレベーターは、5月12日（月）と13日（火）に修理します。この間に、作業員が古い部品をいくつか交換します。階段か、南館のエレベーターをお使いください。重い荷物でお困りの場合は、フロントにお電話ください。ご迷惑をおかけして申し訳ありません。ご理解に感謝いたします。— 管理事務所',
+    qs: [
+      ['repaired', 'repairing', 'repairs', 'repair', 'エレベーターは「修理される」側なので受け身。will be ＋ 過去分詞。'],
+      ['during', 'while', 'because', 'between', 'うしろが this time（名詞）なので、前置詞の during（〜の間に）。while と because のうしろには文（主語＋動詞）が来る。between は「AとBの間」で、2つのものが要る。'],
+      ['Please use the stairs or the elevator in the south building.', 'You can buy the old parts at the front desk of the building.', 'The north building was the tallest in the city for ten years.', 'You can use this elevator at any time on those days.', 'エレベーターが使えないという話の続きなので、代わりの手段を案内する文が入る。次の「重い荷物で困ったら」にもつながる。'],
+      ['understanding', 'understand', 'understood', 'understandable', 'your のうしろは名詞。Thank you for your understanding.（ご理解に感謝します）は、お知らせの決まり文句。'],
+    ] },
+  { id: 2, lv: 1, kind: 'email', head: ['To: Maria Lopez', 'From: Seaside Hotel', 'Date: June 3', 'Subject: Your reservation'],
+    body: 'Dear Ms. Lopez,\nThank you for {1} Seaside Hotel. Your room is reserved for three nights, from July 10 to July 13.\nCheck-in starts at 3:00 P.M. {2} you arrive early, we can keep your bags at the front desk. {3} It is served on the second floor from 6:30 to 10:00 every morning.\nIf you need to change your reservation, please contact {4} at least two days before your arrival.\nSeaside Hotel',
+    ja: 'ロペス様。シーサイド・ホテルをお選びいただき、ありがとうございます。お部屋は7月10日から13日まで、3泊でご予約いただいています。チェックインは午後3時からです。早くお着きの場合は、フロントでお荷物をお預かりします。お部屋の料金には朝食が含まれています。毎朝6時半から10時まで、2階でお出ししています。ご予約の変更は、ご到着の2日前までにご連絡ください。— シーサイド・ホテル',
+    qs: [
+      ['choosing', 'choose', 'chose', 'chosen', '前置詞 for のうしろに動詞を置くときは -ing の形にする。Thank you for ＋ 〜ing（〜してくれてありがとう）。'],
+      ['If', 'But', 'Or', 'So', '「早く着いたら、荷物を預かれる」という条件の文。文の頭に置いて2つの文をつなげるのは if だけ。'],
+      ['Breakfast is included in the price of your room.', 'The front desk is open twenty-four hours a day.', 'Your room has a beautiful view of the sea.', 'There is a bus stop in front of the hotel.', '次の It is served（出される）が決め手。2階で毎朝出されるもの ＝ 朝食。'],
+      ['us', 'our', 'we', 'ours', '動詞 contact（連絡する）の目的語なので us。our は名詞の前、we は主語、ours は「私たちのもの」。'],
+    ] },
+  { id: 3, lv: 1, kind: 'ad', title: 'Learn to Cook Italian Food!',
+    body: 'Do you love Italian food? Come to Bella Kitchen and learn how to cook it {1}!\nOur classes are {2} for beginners, so you do not need any experience. Each class is two hours long. {3} You can also take some of the food home with you.\nClasses are held every Saturday at 10:00 A.M., and the price is $35 per person. Please sign up early {4} only ten people can join each class.',
+    ja: '【イタリア料理を習おう！】イタリア料理はお好きですか？ベラ・キッチンで、自分で作れるようになりましょう！クラスは初心者に向いているので、経験は要りません。1回2時間です。最後に、みんなで席について一緒に食べます。料理の一部を持ち帰ることもできます。クラスは毎週土曜の午前10時からで、料金は1人35ドルです。各クラス10人までなので、お早めにお申し込みください。',
+    qs: [
+      ['yourself', 'your', 'yours', 'you', '「自分で作る」の「自分で」。命令文の隠れた主語は you なので yourself。your は名詞の前、yours は「あなたのもの」。'],
+      ['suitable', 'suitably', 'suitability', 'suit', 'are のうしろで「〜に向いている」なので形容詞。be suitable for（〜に向いている）の形で覚える。'],
+      ['At the end, everyone sits down and eats together.', 'Our classes are only for people with experience.', 'Our teacher will move back to Italy next month.', 'Many families in Italy have dinner late at night.', '次の文の also（〜もできる）が決め手。「みんなで食べる」→「持ち帰ることもできる」とつながる。「経験者だけ」は、経験は要らないという本文と食い違う。'],
+      ['because', 'because of', 'during', 'unless', 'うしろが only ten people can join（主語＋動詞）で、「10人しか入れないので」と理由を表す because。because of と during のうしろは名詞。unless は「〜でない限り」で意味が合わない。'],
+    ] },
+  { id: 4, lv: 1, kind: 'email', head: ['To: Kevin Brown', 'From: Susan Clark, Human Resources', 'Date: March 20', 'Subject: Your first day'],
+    body: 'Dear Kevin,\nWelcome to Grant Motors! We are very happy {1} you on our team.\nYour first day is Monday, April 3. Please come to the main entrance {2} 9:00 A.M. {3} She will show you around the office and introduce you to your coworkers. In the afternoon, you {4} a short training session about our computer system.\nIf you have any questions, please call me at 555-0142.\nSusan Clark',
+    ja: 'ケビンさん。グラント・モーターズへようこそ！チームにお迎えできて、とてもうれしく思います。初出勤日は4月3日（月）です。午前9時に正面入口へ来てください。アシスタントのエイミー・リーが、そこでお迎えします。彼女が社内を案内し、同僚に紹介します。午後は、コンピューターシステムの短い研修に出ていただきます。質問があれば、555-0142 に電話してください。— 人事部 スーザン・クラーク',
+    qs: [
+      ['to have', 'have', 'has', 'had', 'happy ＋ to 不定詞で「〜してうれしい」。We are happy to have you ＝ あなたを迎えられてうれしい。'],
+      ['at', 'on', 'in', 'of', '時刻の前は at。曜日と日付の前は on、月と年の前は in。'],
+      ['My assistant, Amy Lee, will meet you there.', 'The office is closed on Mondays and Tuesdays.', 'Your desk is next to the window on the left.', 'Please send me your resume before Friday.', '次の文が She で始まるので、この文には女性が1人出てくるはず。there は「正面入口で」のこと。'],
+      ['will attend', 'attended', 'attending', 'have attended', 'メールの日付は3月20日、初出勤日は4月3日。これから先のことなので will attend。attending だけでは文の動詞になれない。'],
+    ] },
+  { id: 5, lv: 1, kind: 'notice', title: 'To All Customers of Green Market',
+    body: 'Our parking lot will be {1} this Thursday, October 8. We are going to paint new lines on the ground. {2} It is only a three-minute walk from our store.\nThe store will be open as {3}, from 8:00 A.M. to 9:00 P.M. You can use our parking lot again from Friday morning.\nWe are sorry for the {4}.\nGreen Market',
+    ja: '【グリーン・マーケットのお客様へ】当店の駐車場は、今週木曜日の10月8日は閉鎖します。地面に新しい線を引くためです。ヒル通りの市営駐車場をご利用ください。当店から歩いてわずか3分です。お店はいつもどおり、午前8時から午後9時まで営業します。駐車場は金曜の朝からまたご利用いただけます。ご不便をおかけして申し訳ありません。— グリーン・マーケット',
+    qs: [
+      ['closed', 'full', 'free', 'crowded', '次の文（地面に線を引く）と、後半の「金曜の朝からまた使える」から、木曜は使えない ＝ closed。前後を読んで決める語彙の問題。'],
+      ['Please use the city parking lot on Hill Street.', 'Please do not touch the new lines for two hours.', 'The store sells paint in many different colors.', 'Our staff will wash your car for free today.', '次の It is only a three-minute walk（歩いて3分）の It が指すもの ＝ 市営駐車場。「新しい線に触らないで」は前の文とは合うが、次の It につながらない。'],
+      ['usual', 'usually', 'use', 'used', 'as usual（いつもどおり）で決まった言い方。'],
+      ['inconvenience', 'inconvenient', 'inconveniently', 'convenient', 'the のうしろで文が終わるので名詞。We are sorry for the inconvenience.（ご不便をおかけします）は、お知らせの決まり文句。'],
+    ] },
+  { id: 6, lv: 1, kind: 'email', head: ['To: Tom Harris', "From: Miller's Auto Repair", 'Date: November 9', 'Subject: Your car is ready'],
+    body: "Dear Mr. Harris,\nYour car is now ready. We have changed the oil and {1} the front lights. Everything is working well.\nYou can pick up your car any day this week. We are open {2} 8:00 A.M. to 6:00 P.M., Monday through Saturday. {3} We accept cash and all major credit cards.\nWe also think you should buy new tires soon. Your old ones are still {4}, but they will not work well on snowy roads.\nMiller's Auto Repair",
+    ja: 'ハリス様。お車の準備ができました。オイルを交換し、前のライトを修理しました。すべて問題なく動いています。今週ならいつでもお引き取りいただけます。営業時間は、月曜から土曜の午前8時から午後6時までです。作業の料金は、合計で180ドルです。現金と主要なクレジットカードがお使いいただけます。また、近いうちに新しいタイヤを買うことをおすすめします。いまのタイヤはまだ安全ですが、雪道ではうまく走れません。— ミラーズ自動車修理',
+    qs: [
+      ['repaired', 'repair', 'repairing', 'repairs', 'We have changed ... and repaired ...。and の前とうしろで形をそろえる。have のうしろなので、どちらも過去分詞。'],
+      ['from', 'since', 'until', 'during', 'from A to B（AからBまで）。うしろの to 6:00 P.M. が目印。'],
+      ['The total cost of the work is $180.', 'The front lights are still not working.', 'You have already paid for the work.', 'Please bring your car to us on Monday.', '次の文が「現金とカードが使えます」という支払いの話なので、金額の文が入る。ライトは直っていて、車はもう店にあり、支払いずみなら払い方の案内は要らない。'],
+      ['safe', 'safely', 'safety', 'save', 'are のうしろで「安全な」なので形容詞の safe。safely は副詞、safety は名詞、save は動詞（救う・節約する）。'],
+    ] },
+  { id: 7, lv: 1, kind: 'email', head: ['To: Paul Green', 'From: Fine Books Online', 'Date: August 31', 'Subject: Your order'],
+    body: 'Dear Mr. Green,\nThank you for your order. The two books you ordered {1} this morning. They should {2} at your house by Friday, September 4.\n{3} We will send it to you next week. You do not have to pay again.\nYou can check your order on our website at any time. Just enter your order number, {4} is 20587.\nFine Books Online',
+    ja: 'グリーン様。ご注文ありがとうございます。ご注文の本2冊は、今朝発送しました。9月4日（金）までにご自宅に届く予定です。カレンダーもご注文いただきましたが、まだ準備ができていません。来週お送りします。もう一度お支払いいただく必要はありません。ご注文の状況は、ウェブサイトでいつでも確認できます。注文番号（20587）を入力してください。— ファイン・ブックス・オンライン',
+    qs: [
+      ['were sent', 'sent', 'sending', 'have sent', '本は「送られる」側なので受け身。this morning のことなので過去の were sent。'],
+      ['arrive', 'arrived', 'arriving', 'arrives', '助動詞 should のうしろは動詞の原形。'],
+      ['You also ordered a calendar, but it is not ready yet.', 'Our store sells books and calendars for small children.', 'The first book is about the history of world music.', 'Your house is very far away from our main office.', '次の We will send it to you next week（来週お送りします）の it に注目。本2冊はもう送ったので、まだ送っていない別の品物が要る。'],
+      ['which', 'who', 'what', 'where', 'order number（物）のあとにコンマを打って「それは20587です」とつけ足す which。who は人に使う。what は前に名詞があるときは使えない。'],
+    ] },
+  { id: 8, lv: 1, kind: 'memo', head: ['To: All staff', 'From: Linda Park', 'Date: May 6', 'Subject: Company picnic'],
+    body: "This year's company picnic will {1} on Saturday, May 30, at Lake Park. It starts at 11:00 A.M. and ends at 3:00 P.M. Your family members are {2} welcome.\nLunch and drinks will be free. {3} We need four people to set up the tables and two people to cook.\nIf you would like to come, please write your name on the list {4} the coffee machine by May 20. I hope to see you all there!",
+    ja: '【会社のピクニック】今年の会社のピクニックは、5月30日（土）にレイク・パークで行います。午前11時に始まり、午後3時に終わります。ご家族も歓迎です。昼食と飲み物は無料です。ただ、まだ手伝いが足りません。テーブルを並べる人が4人、料理をする人が2人必要です。参加したい人は、5月20日までに、コーヒーマシンの隣の名簿に名前を書いてください。皆さんに会えるのを楽しみにしています！— リンダ・パーク',
+    qs: [
+      ['take place', 'take part', 'take off', 'take over', '行事が「行われる」は take place。take part は人が「参加する」、take off は「離陸する・脱ぐ」、take over は「引き継ぐ」。'],
+      ['also', 'either', 'yet', 'ago', '「家族も歓迎」の「も」は also。either は「〜もない」という否定の文で使う。yet は「まだ」、ago は「〜前に」。'],
+      ['However, we still need some help.', 'Please bring your own food and drinks.', 'Lake Park is closed on Saturdays.', 'The picnic has been canceled.', '次の文で「4人と2人が必要」と頼んでいるので、その前置きになる文が入る。ほかの3つは「食事は無料」「土曜に行う」と食い違う。'],
+      ['next to', 'next', 'among', 'into', '「コーヒーマシンの隣の名簿」は next to。next だけでは前置詞にならない。among は3つ以上のものの間、into は「中へ」。'],
+    ] },
+
+  // ---- レベル2 ----
+  { id: 9, lv: 2, kind: 'email', head: ['To: Janet Reed', 'From: Greenfield Storage', 'Date: November 4', 'Subject: Your storage unit'],
+    body: 'Dear Ms. Reed,\nWe have received your request to close your account. We are sorry {1} you as a customer.\nYour contract will end on November 30. {2}, you may continue to use your storage unit as usual. {3} Please return them to our office on or before your last visit.\nWe have also {4} a short survey about your experience. Your answers will help us improve our service.\nGreenfield Storage',
+    ja: 'リード様。ご解約の依頼を受け取りました。お客様を失うのは残念です。ご契約は11月30日に終わります。それまでは、これまでどおり倉庫をお使いいただけます。当社の記録では、お客様はまだ門の鍵を2本お持ちです。最後にお越しになる日までに、事務所へお返しください。また、ご利用の感想をうかがう短いアンケートを添付しました。いただいた回答は、サービスの改善に役立てます。— グリーンフィールド・ストレージ',
+    qs: [
+      ['to lose', 'lose', 'lost', 'losing', 'be sorry to ＋ 動詞の原形で「〜して残念だ」。to lose you as a customer ＝ お客様を失うこと。'],
+      ['Until then', 'After that', 'Since then', 'For example', '契約が終わるのは11月30日。「それまでは使い続けられる」なので Until then。After that（そのあと）だと、契約が切れたあとも使えることになってしまう。'],
+      ['Our records show that you still have two gate keys.', 'Your unit will be checked by our staff in December.', 'The office has moved to a building on Grant Road.', 'Prices for new customers will go up next year.', '次の文の return them（それらを返す）の them が指すもの ＝ 2本の鍵。返せる「複数のもの」が出てくる文は、これだけ。'],
+      ['attached', 'attended', 'attracted', 'admired', 'メールにアンケートを「添付した」。attach（添付する）、attend（出席する）、attract（引きつける）は形が似ているので注意。'],
+    ] },
+  { id: 10, lv: 2, kind: 'memo', head: ['To: All employees', 'From: Accounting Department', 'Date: February 1', 'Subject: Travel expenses'],
+    body: 'Starting March 1, all travel expenses must be {1} through our new online system. Paper forms will no longer be accepted after that date.\nThe new system is easy to use. {2} you have taken a photo of each receipt, you can upload it from your phone or computer. {3} In the past, employees often had to wait more than a month for their money.\nTraining sessions will be held on February 15 and 16. Employees who travel {4} are strongly encouraged to attend.',
+    ja: '【出張費について】3月1日から、出張費はすべて新しいオンラインシステムで提出してください。その日以降、紙の用紙は受け付けません。新しいシステムは簡単です。領収書の写真を撮ったら、スマホかパソコンからアップロードできます。そのあと、5営業日以内に支払われます。以前は、お金を受け取るまで1か月以上待つことがよくありました。2月15日と16日に研修会を開きます。よく出張する社員は、ぜひ参加してください。— 経理部',
+    qs: [
+      ['submitted', 'submitting', 'submit', 'submission', '経費は「提出される」側なので、must be ＋ 過去分詞。'],
+      ['Once', 'Unless', 'Whether', 'Despite', '「写真を撮ったら、アップロードできる」。Once ＋ 主語＋動詞で「いったん〜したら」。Unless（〜しない限り）と Whether（〜かどうか）は意味が通らず、Despite のうしろは名詞。'],
+      ['You will then be paid within five business days.', 'The old system will be used until next year.', 'Please send the paper form to your manager.', 'The number of business trips has gone up.', '次の In the past（以前は1か月以上待った）と対比になる文が入る。「いまは5営業日で払われる」。紙の用紙も古いシステムも、3月1日で終わる。'],
+      ['frequently', 'frequent', 'frequency', 'frequented', '動詞 travel を説明するので副詞。travel frequently ＝ よく出張する。'],
+    ] },
+  { id: 11, lv: 2, kind: 'article', title: 'Grand Theater to Reopen Next Month',
+    body: 'WESTFIELD (March 4) — After two years of renovation, the Grand Theater will reopen to the public on April 10. The theater, {1} was built in 1932, is one of the oldest buildings in Westfield.\nThe renovation cost nearly four million dollars. {2} The rest was collected from local businesses and residents.\n"We wanted to keep the original look of the building," said theater manager Joan Ellis. "{3}, we needed to make it safer and more comfortable." The theater now has new seats, better lighting, and two elevators.\nTickets for the opening concert are {4} to go on sale on March 15.',
+    ja: '【グランド劇場、来月再開へ】ウェストフィールド（3月4日）— 2年間の改修を終え、グランド劇場が4月10日に再び開く。1932年に建てられたこの劇場は、ウェストフィールドで最も古い建物の1つだ。改修には400万ドル近くかかった。その約半分は市が負担した。残りは、地元の企業と住民から集めた。「建物の元の姿を残したいと思いました」と、支配人のジョーン・エリス氏は言う。「同時に、もっと安全で快適にする必要もありました」。劇場には、新しい座席とより良い照明、2台のエレベーターが入った。再開記念コンサートのチケットは、3月15日に発売される見込みだ。',
+    qs: [
+      ['which', 'where', 'whose', 'it', '空所は was built の主語になっている。The theater（物）を説明して主語になる関係代名詞は which。where のうしろには、主語のそろった文が来る。it では文がつながらない。'],
+      ['The city government paid about half of that amount.', 'Most residents have never been inside the theater.', 'The work took much longer than the city had planned.', 'Tickets for the concert were more expensive than usual.', '次の The rest（残り）が決め手。「残り」と言うには、その前に「全体のうち、どれだけか」の話が要る。400万ドルの約半分を市が出し、残りを企業と住民から集めた。'],
+      ['At the same time', 'As a result', 'For example', 'In that case', '「元の姿を残したい」と「安全で快適にしたい」という2つの目標を並べている。At the same time（同時に・その一方で）。As a result（その結果）だと、残したいから安全にする、というおかしな話になる。'],
+      ['expected', 'expecting', 'expect', 'expectation', 'be expected to ＋ 動詞の原形で「〜する見込みだ」。チケットは「予想される」側なので受け身。'],
+    ] },
+  { id: 12, lv: 2, kind: 'notice', title: 'Hamilton Museum of Art: Information for Visitors',
+    body: 'Visitors may take photographs in most areas of the museum for personal use. {1}, the use of flash is not allowed because bright light can damage the paintings.\nLarge bags and umbrellas cannot be taken into the galleries. {2} They are located on the ground floor, next to the gift shop.\nFood and drinks are permitted {3} in the café and the garden.\nGuided tours in English and Spanish {4} twice a day, at 11:00 A.M. and 2:00 P.M. No reservation is necessary.',
+    ja: '【ハミルトン美術館 ご来館の方へ】館内のほとんどの場所で、個人で楽しむための写真撮影ができます。ただし、強い光は絵を傷めることがあるため、フラッシュは使えません。大きなかばんと傘は、展示室に持ち込めません。これらの荷物には、無料のロッカーがあります。ロッカーは1階の売店の隣です。飲食は、カフェと庭でのみできます。英語とスペイン語のガイドツアーを、午前11時と午後2時の1日2回行っています。予約は要りません。',
+    qs: [
+      ['However', 'Therefore', 'For instance', 'Meanwhile', '「撮影してよい」→「フラッシュは禁止」と話が逆に向くので However（ただし）。'],
+      ['Free lockers are available for these items.', 'This rule will change at the end of the year.', 'Children under six do not need a ticket.', 'It often rains in this area in the spring.', '次の They are located（それらは〜にある）の They ＝ ロッカー。these items は、直前の「大きなかばんと傘」。'],
+      ['only', 'ever', 'almost', 'quite', '「カフェと庭でだけ飲食できる」。場所を表す in the café の前に置いて「〜でだけ」と限定するのは only。'],
+      ['are offered', 'offer', 'offering', 'have offered', 'ツアーは「提供される」側なので受け身。offer のうしろには「何を」が要るのに、ここにはない。'],
+    ] },
+  { id: 13, lv: 2, kind: 'email', head: ['To: Dr. Elena Rossi', 'From: Mark Jensen, National Food Safety Association', 'Date: January 12', 'Subject: Invitation to speak'],
+    body: 'Dear Dr. Rossi,\nI am writing on behalf of the National Food Safety Association. We would be honored if you {1} at our annual conference in Denver on May 21 and 22.\nLast year, more than 600 people from across the country attended the event. Many of them have {2} your recent book on food packaging, and we are sure that they would love to hear from you.\n{3} We will also cover the cost of your flight and two nights at a nearby hotel.\nPlease let us know by February 5 {4} you are able to join us.\nMark Jensen',
+    ja: 'ロッシ博士。全国食品安全協会を代表してご連絡します。5月21日と22日にデンバーで開く年次大会で、ご講演いただければ光栄です。昨年は、全国から600人以上が参加しました。その多くが、食品包装についての先生の最近のご著書を高く評価しており、ぜひお話を聞きたいはずです。講演者には、1時間の講演につき1,500ドルをお支払いします。飛行機代と、近くのホテル2泊分の費用も負担いたします。ご参加いただけるかどうか、2月5日までにお知らせください。— マーク・ジェンセン',
+    qs: [
+      ['could speak', 'speaking', 'to speak', 'have spoken', 'We would be honored if you could 〜（〜していただければ光栄です）は、ていねいな頼み方。大会は5月でこれから先のことなので、have spoken は合わない。'],
+      ['praised', 'raised', 'pleased', 'promised', '「本をほめた」は praise。raise（上げる）、please（喜ばせる）、promise（約束する）は形が似ているだけで、意味が通らない。'],
+      ['Speakers receive a fee of $1,500 for a one-hour talk.', 'Speakers must pay for their own travel and hotel.', 'We have not yet chosen a city for the conference.', "Last year's event was canceled because of snow.", '次の We will also cover（〜の費用も負担します）の also が決め手。その前に、協会が出すお金の話が来る。ほかの3つは、本文と食い違う。'],
+      ['whether', 'although', 'which', 'despite', 'let us know whether 〜 で「〜かどうかを知らせる」。despite のうしろは名詞、although は「〜だけれども」。'],
+    ] },
+  { id: 14, lv: 2, kind: 'ad', title: 'Bright & Clean Office Services',
+    body: 'Is your office looking a little tired? Let Bright & Clean take care of it! For over fifteen years, we {1} offices of all sizes in the Portland area.\nOur trained staff can visit daily, weekly, or just once. We work in the evenings and on weekends {2} your employees will not be disturbed.\n{3} Our products contain no strong chemicals, and we recycle as much as possible.\nCall us today to arrange a free visit. We will look at your office and send you an {4} of the cost within two days.',
+    ja: '【ブライト＆クリーン オフィス清掃】オフィスが少しくたびれて見えませんか？ブライト＆クリーンにお任せください！当社は15年以上、ポートランド地域で大小さまざまなオフィスを清掃してきました。訓練を受けたスタッフが、毎日でも、毎週でも、1回だけでもうかがいます。社員の皆さんの邪魔にならないように、夜と週末に作業します。環境にも気を配っています。当社の洗剤には強い薬品が入っておらず、できるだけリサイクルをしています。無料訪問のご予約は、今日お電話で。オフィスを拝見し、2日以内に費用の見積もりをお送りします。',
+    qs: [
+      ['have cleaned', 'clean', 'will clean', 'are cleaned', 'For over fifteen years（15年以上）続けてきたことなので、現在完了。'],
+      ['so that', 'in order to', 'because of', 'as if', 'うしろが your employees will not be disturbed（主語＋動詞）で、「〜するように」と目的を表す so that。in order to のうしろは動詞の原形、because of のうしろは名詞。'],
+      ['We also care about the environment.', 'Your employees can clean it themselves.', 'Our prices will go up in the spring.', 'We are now closed on weekends.', '次の文が「強い薬品なし・リサイクル」という環境の話なので、その見出しになる文が入る。週末も作業するので「週末は休み」は食い違う。'],
+      ['estimate', 'estimated', 'estimates', 'estimating', 'an のうしろなので、数えられる名詞の単数。an estimate of the cost ＝ 費用の見積もり。'],
+    ] },
+  { id: 15, lv: 2, kind: 'letter',
+    body: 'Dear Mr. Owens,\nThank you for being a loyal reader of Travel World. Our records show that your subscription will {1} on August 31.\nIf you renew before that date, you will receive twelve issues for only $24. That is 40 percent {2} than the regular price in stores. {3} It includes maps and tips for more than fifty cities.\nTo renew, please complete the enclosed card and mail it back to us. No stamp is {4}.\nTravel World Customer Service',
+    ja: 'オーウェンズ様。いつも「トラベル・ワールド」をご愛読いただき、ありがとうございます。当社の記録では、お客様の定期購読は8月31日で切れます。それまでに更新していただくと、12号分がわずか24ドルになります。これは店頭の通常価格より40％安い価格です。さらに、人気のシティガイドも無料でお送りします。50を超える都市の地図と役立つ情報が載っています。更新するには、同封のカードに記入して返送してください。切手は要りません。— トラベル・ワールド お客様係',
+    qs: [
+      ['expire', 'explore', 'export', 'expect', '定期購読が「切れる」は expire。explore（探検する）、export（輸出する）、expect（予想する）は形が似ているだけ。'],
+      ['less', 'least', 'little', 'few', 'うしろの than が目印。比べているので比較級の less（40 percent less than 〜 ＝ 〜より40％安い）。'],
+      ['We will also send you our popular city guide for free.', 'Your payment for this year has already been received.', 'Our main office will be closed until the end of August.', 'The price of paper has gone up in the last few years.', '次の It includes maps and tips（地図と役立つ情報が載っている）の It が指すもの ＝ シティガイド。'],
+      ['necessary', 'necessarily', 'necessity', 'necessitate', 'is のうしろで「必要な」なので形容詞。No stamp is necessary. ＝ 切手は要りません。'],
+    ] },
+
+  // ---- レベル3 ----
+  { id: 16, lv: 3, kind: 'article', title: 'Bike-Sharing Program Exceeds Expectations',
+    body: "MILTON (October 9) — Six months after its launch, Milton's bike-sharing program has attracted far more users than city officials {1}. According to a report released on Tuesday, residents have made over 90,000 trips, nearly twice the original target.\nThe program initially met with skepticism. Critics argued that the city's steep hills would discourage people {2} cycling. {3} Electric models, which account for two-thirds of the bicycles, have proved especially popular with commuters.\nThe city now intends to add twenty stations by next summer. Funding has yet to be {4}, but officials are optimistic that local businesses will contribute.",
+    ja: '【自転車シェア、予想を上回る人気】ミルトン（10月9日）— 開始から6か月、ミルトン市の自転車シェア事業は、市の職員の予想をはるかに上回る利用者を集めている。火曜日に発表された報告書によると、住民の利用は9万回を超え、当初の目標の2倍近い。初めは、この事業を疑う声があった。急な坂が多いので、人々は自転車に乗る気にならないだろう、という批判だ。しかし、その心配は当たらなかったようだ。自転車の3分の2を占める電動車は、通勤客に特に人気がある。市は来年の夏までに、貸出場所を20か所増やすつもりだ。資金はまだ確保できていないが、地元の企業が出してくれるだろうと、職員は楽観している。',
+    qs: [
+      ['had anticipated', 'will anticipate', 'are anticipating', 'anticipating', '「実際の利用者」と「始める前の予想」を比べている。予想したのは has attracted より前なので、過去完了の had anticipated。'],
+      ['from', 'to', 'of', 'against', 'discourage 人 from 〜ing（人に〜する気をなくさせる）。prevent や stop と同じ形。'],
+      ['Those concerns, however, appear to have been unfounded.', 'Consequently, none of the bicycles are powered by electricity.', 'As a result, the city has decided to end the program early.', 'Residents have therefore made fewer trips than were expected.', '批判のあとに、電動車が人気だという逆の事実が続く。「その心配は根拠がなかったようだ」が橋渡しになる。ほかの3つは、電動車が3分の2・貸出場所を増やす・目標の2倍近い、という本文と食い違う。'],
+      ['secured', 'refunded', 'withdrawn', 'exceeded', 'have yet to 〜 は「まだ〜していない」。「資金はまだ確保されていないが、企業が出してくれそうだ」とつながるのは secure（確保する）。refund（返金する）、withdraw（引き出す・取り下げる）、exceed（超える）は合わない。'],
+    ] },
+  { id: 17, lv: 3, kind: 'email', head: ['To: Naomi Fisher, Fisher Interiors', 'From: Alan Drew, Drew Textiles', 'Date: November 5', 'Subject: Prices for next year'],
+    body: 'Dear Ms. Fisher,\nAs you may be aware, the cost of cotton has risen sharply over the past year. We have {1} these increases ourselves for as long as we could. {2}, we must now raise the prices of our cotton fabrics by six percent, effective January 1.\nWe value your business and want to make this change as easy as possible for you. {3} This applies to both new orders and those already scheduled, provided that they are confirmed by December 20.\nThe prices of our linen and wool products will remain {4}. An updated price list is attached.\nAlan Drew',
+    ja: 'フィッシャー様。ご存じかもしれませんが、綿の価格がこの1年で大きく上がりました。当社はできる限り長く、この値上がり分を自社で負担してきました。残念ながら、1月1日から、綿の生地の価格を6％上げなければなりません。御社とのお取引は大切なので、この変更によるご負担をできるだけ減らしたいと考えています。そこで、3月までの納品分は、いまの価格のままとします。これは新しいご注文にも、すでに予定されているご注文にも適用されますが、12月20日までに確定していただくことが条件です。麻と羊毛の製品の価格は変わりません。新しい価格表を添付します。— アラン・ドリュー',
+    qs: [
+      ['absorbed', 'acquired', 'resolved', 'exceeded', '値上がり分を「自社で吸収（負担）してきた」が absorb。acquire（手に入れる）、resolve（解決する）、exceed（超える）では、「できる限り長く」とつながらない。'],
+      ['Regrettably', 'Similarly', 'Otherwise', 'Conversely', '「できる限り負担してきた」→「値上げせざるを得ない」。悪い知らせの前に置く Regrettably（残念ながら）。Similarly は「同様に」、Otherwise は「さもなければ」、Conversely は「逆に言えば」。'],
+      ['We will therefore honor current prices on deliveries made through March.', 'We will therefore stop taking any new orders after the end of this month.', 'We will therefore apply the new prices to every order from next week.', 'We will therefore move our sales team to a larger office in January.', '「負担を減らしたい」を受けて、次の This applies to ... orders（これは〜の注文に適用される）につながる「優遇」の文が入る。honor current prices ＝ いまの価格を守る。来週から値上げするのは「1月1日から」と、11月で受注を止めるのは「12月20日までに確定」と食い違う。'],
+      ['unchanged', 'changing', 'exchange', 'to change', 'remain のうしろは形容詞で「〜のままである」。綿だけが値上がりで、麻と羊毛は remain unchanged（据え置き）。'],
+    ] },
+  { id: 18, lv: 3, kind: 'memo', head: ['To: All department heads', 'From: Patricia Hale, Chief Operating Officer', 'Date: April 22', 'Subject: Remote work trial'],
+    body: 'The six-month remote work trial came to an end last Friday, and I would like to share some of the results.\nOverall, the findings are encouraging. Productivity rose slightly in most departments, and employee satisfaction reached its highest level {1} we began measuring it in 2015. {2} Several teams reported that new staff members had difficulty getting the support they needed.\nIn light of these findings, the policy will be made permanent, {3} with one change: employees in their first six months will be expected to work in the office at least four days a week.\nDetailed guidelines will be {4} next week. Until then, please direct any questions to Human Resources.',
+    ja: '【在宅勤務の試行について】6か月間の在宅勤務の試行が先週の金曜日に終わったので、結果の一部をお伝えします。全体として、心強い結果でした。ほとんどの部署で生産性が少し上がり、社員の満足度は、2015年に測り始めてから最も高くなりました。しかし、試行に問題がなかったわけではありません。新しい社員が必要な支援を受けにくかった、という報告が複数のチームからありました。こうした結果を踏まえ、この制度は正式なものにします。ただし、1つだけ変更があります。入社6か月以内の社員には、週4日以上の出社を求めます。詳しい指針は来週配ります。それまで、質問は人事部へお願いします。— 最高執行責任者 パトリシア・ヘイル',
+    qs: [
+      ['since', 'until', 'before', 'whereas', '最上級 ＋ since 〜 で「〜以来、最も」。its highest level since we began measuring it ＝ 測り始めてから最高。'],
+      ['The trial was not without its problems, however.', 'The trial will therefore continue for six more months.', 'Satisfaction was measured for the first time this spring.', 'No department reported any difficulties during the trial.', '前は良い結果、次は「新しい社員が困った」という悪い報告。流れを変える文が入る。not without its problems ＝ 問題がなかったわけではない。試行はもう終わり、満足度は2015年から測っているので、「続く」「初めて測った」は食い違う。'],
+      ['albeit', 'despite', 'unless', 'whether', 'albeit with one change ＝ 1つ変更はあるけれども。albeit は although の硬い言い方で、うしろに句だけを置ける。despite は前置詞なので、with の前には置けない。'],
+      ['distributed', 'contributed', 'attributed', 'substituted', '指針を「配る」は distribute。contribute（貢献する・寄付する）、attribute（〜のせいにする）、substitute（代わりに使う）は形が似ているだけ。'],
+    ] },
+  { id: 19, lv: 3, kind: 'letter',
+    body: 'Dear Ms. Whitfield,\nOn behalf of the Lakeland Wildlife Trust, I would like to express our sincere {1} for your generous donation.\nThanks to supporters like you, we were able to complete the restoration of the Harlow wetlands {2} ahead of schedule. {3} Among them are two species that had not been observed in the area for over thirty years.\nWe would be delighted if you could join us for a guided walk around the site on May 9. {4} you be unable to attend, we would be happy to arrange a private visit at a later date.\nHenry Colbert, Director',
+    ja: 'ウィットフィールド様。レイクランド野生生物基金を代表して、多大なご寄付に心から感謝申し上げます。皆様のご支援のおかげで、ハーロー湿地の復元を、予定よりかなり早く終えることができました。それ以来、何十種もの鳥が湿地に戻ってきています。その中には、この地域で30年以上見られなかった2種も含まれています。5月9日に現地をご案内する散策会を開きますので、ご参加いただければ幸いです。もしご都合がつかない場合は、後日、個別の見学を喜んで手配いたします。— 理事長 ヘンリー・コルバート',
+    qs: [
+      ['gratitude', 'grateful', 'gratefully', 'gratify', 'our sincere のうしろなので名詞。express our gratitude ＝ 感謝を伝える。'],
+      ['well', 'very', 'too', 'such', 'ahead of schedule（予定より早く）を「かなり」と強めるのは well や far。very は ahead を強められない。'],
+      ['Since then, dozens of bird species have returned to the wetlands.', 'Work on the project is expected to begin early next spring.', 'Volunteers will be needed to clean the site before the event.', 'The remaining funds will be returned to all of our donors.', '次の Among them are two species（その中には2つの種がいる）の them が指すもの ＝ 戻ってきた鳥の種。復元はもう終わったので「来春に始まる」は食い違う。'],
+      ['Should', 'Unless', 'Although', 'Whether', 'If you should be unable to attend の if を省いて、should を前に出した形。Should you be unable to 〜 ＝ 万一〜できない場合は。うしろが you be と原形なのが目印。'],
+    ] },
+  { id: 20, lv: 3, kind: 'article', title: 'Vantor Appliances Names New Chief Executive',
+    body: 'CHICAGO (August 30) — Vantor Appliances announced today that Denise Holt will succeed Martin Boyle as chief executive officer, {1} October 1. Mr. Boyle, who has led the company for eleven years, will stay on as an adviser until the end of the year.\nMs. Holt joined Vantor in 2009 as a product engineer and {2} several senior positions since then, most recently that of factory operations director. {3} Under her direction, the company cut its energy use by a third and shortened delivery times considerably.\n"Denise knows this company inside and out," said Mr. Boyle. "I could not imagine anyone better {4} to lead it through the years ahead."',
+    ja: '【バンター・アプライアンス、新しい最高経営責任者を発表】シカゴ（8月30日）— バンター・アプライアンスは本日、デニース・ホルト氏が10月1日付で、マーティン・ボイル氏の後任の最高経営責任者になると発表した。11年間会社を率いてきたボイル氏は、年末まで顧問として残る。ホルト氏は2009年に製品の技術者として入社し、それ以来、いくつもの上級職を務めてきた。直近は工場の運営責任者だ。その立場で、同社の工場の大がかりな改革を指揮した。彼女の指揮のもとで、会社はエネルギーの使用量を3分の1減らし、納期も大幅に縮めた。「デニースはこの会社を隅から隅まで知っている」とボイル氏は言う。「これからの会社を率いるのに、彼女ほどふさわしい人は思いつかない」',
+    qs: [
+      ['effective', 'effectively', 'effect', 'effecting', 'effective ＋ 日付で「〜付で・〜から有効」。人事や値上げの知らせでよく出る、決まった言い方。'],
+      ['has held', 'holds', 'held', 'is holding', 'since then（それ以来）があるので現在完了。2009年からいままで、いくつもの役職を務めてきた。'],
+      ["In that role, she oversaw a major reform of the firm's plants.", 'She will be joining the company for the first time in October.', 'It remains unclear who will be chosen to replace Mr. Boyle.', 'She turned down the offer in order to spend time with family.', 'In that role（その役職で）＝ 直前の工場の運営責任者。次の「彼女の指揮のもとで」にもつながる。ほかの3つは、2009年から会社にいる・後任はもう決まった、という本文と食い違う。'],
+      ['equipped', 'equipping', 'equipment', 'equips', 'anyone better equipped to lead ＝ 率いる力をもっと備えた人。過去分詞がうしろから anyone を説明している。'],
+    ] },
+
+  // ---- ミニ模試専用（レベル2。3つとも、時制・つなぐ語・文を入れる・品詞が1問ずつ） ----
+  { id: 21, lv: 2, kind: 'memo', head: ['To: All employees at the Harbor Road office', 'From: Security Office', 'Date: September 14', 'Subject: New ID cards'],
+    body: 'On October 1, the company {1} a new security system at all of its entrances. After that date, your current ID card will no longer open the doors.\n{2} It takes only a few minutes, and no appointment is necessary. Please come to Room 105 between 9:00 A.M. and 4:00 P.M. any day this week or next.\nYour new card will be ready two days later. {3}, you should continue to use your current one.\nIf you lose your new card, please report it {4} to the Security Office.',
+    ja: '【新しい社員証について】10月1日に、会社はすべての入口に新しいセキュリティシステムを導入します。その日以降、いまの社員証ではドアが開きません。社員は全員、新しい写真を撮る必要があります。数分で終わり、予約は要りません。今週か来週の好きな日に、午前9時から午後4時の間に、105号室へ来てください。新しい社員証は、2日後にできます。それまでは、いまの社員証を使い続けてください。新しい社員証をなくしたら、すぐにセキュリティ室へ届け出てください。',
+    qs: [
+      ['will introduce', 'introduced', 'introducing', 'has introduced', 'この連絡の日付は9月14日で、10月1日はこれから先。次の文の will no longer open も手がかり。'],
+      ['Every employee will need to have a new photo taken.', 'Your current card can be used until the end of next year.', 'The doors will be locked at 7:00 P.M. every evening.', 'The old system was put in more than ten years ago.', '次の It takes only a few minutes（数分で終わる）の It ＝ 写真を撮ること。「105号室へ来て」にもつながる。いまの社員証は10月1日で使えなくなるので「来年末まで使える」は食い違う。'],
+      ['In the meantime', 'For the first time', 'In contrast', 'Similarly', '「新しい社員証は2日後にできる」→「それまでは、いまのを使う」。In the meantime ＝ その間は。'],
+      ['immediately', 'immediate', 'immediacy', 'more immediate', '動詞 report（報告する）を説明するので副詞。'],
+    ] },
+  { id: 22, lv: 2, kind: 'notice', title: "Riverside Farmers' Market: Summer Season",
+    body: "The Riverside Farmers' Market will open for the summer season on Saturday, June 6. More than forty local farmers {1} fresh fruit, vegetables, and cheese every Saturday until the end of September.\nThis year, the market will be held in Miller Park. The park is easy to reach by bus from downtown. {2}, there are only a few parking spaces, so we ask visitors not to come by car if possible.\n{3} Children can paint, plant flowers, and feed small animals.\nWould you like to sell your own products at the market? {4} from new sellers must be received by May 15. Forms are available on our website.",
+    ja: '【リバーサイド・ファーマーズマーケット 夏の開催】リバーサイド・ファーマーズマーケットは、6月6日（土）に夏の営業を始めます。9月の終わりまで毎週土曜日、40軒を超える地元の農家が、新鮮な果物、野菜、チーズを売ります。今年の会場は、ミラー公園です。公園へは、中心街からバスで簡単に行けます。ただし、駐車場は数台分しかないので、できるだけ車での来場はお控えください。家族で楽しめる催しもあります。子どもたちは、絵を描いたり、花を植えたり、小さな動物にえさをやったりできます。あなたも市場で自分の商品を売りませんか？新しい出店者の申し込みは、5月15日必着です。用紙は、当市場のウェブサイトにあります。',
+    qs: [
+      ['will sell', 'have sold', 'are sold', 'selling', '市場が開くのはこれから（will open）。農家は「売る」側なので、受け身の are sold は合わない。'],
+      ['However', 'For example', 'Similarly', 'In that case', '「バスで行きやすい」→「駐車場は少ない」と、良い点から困る点に変わるので However。'],
+      ['There will also be activities for families.', 'Visitors under eighteen are not allowed to enter.', 'The park will be closed to visitors in June.', 'Vegetables have become more expensive recently.', '次の文が「子どもは絵を描いたり、花を植えたりできる」なので、家族向けの催しがあるという文が入る。18歳未満お断り・6月は閉園は、本文と食い違う。'],
+      ['Applications', 'Applicable', 'Applied', 'Applying', 'must be received（受け取られなければならない）の主語なので名詞。Applications from new sellers ＝ 新しい出店者からの申し込み。'],
+    ] },
+  { id: 23, lv: 2, kind: 'email', head: ['To: All customers', 'From: Crestline Bank', 'Date: November 2', 'Subject: Our new app'],
+    body: 'Dear Customer,\nWe are pleased to announce that our new mobile app {1} on November 16. With the app, you can check your balance, pay bills, and send money at any time. {2}, you can receive a message each time your card is used.\n{3} Just search for "Crestline Go" in your app store. You can use the same user name and password as before.\nOur old app will stop working on December 31, so we {4} recommend that you switch to the new one before then.\nCrestline Bank',
+    ja: 'お客様各位。新しいスマホアプリを11月16日に公開いたします。アプリでは、残高の確認、請求の支払い、送金がいつでもできます。さらに、カードが使われるたびにメッセージを受け取れます。アプリの入手は簡単です。アプリストアで「Crestline Go」を検索するだけです。ユーザー名とパスワードは、これまでと同じものが使えます。これまでのアプリは12月31日で使えなくなるので、それまでに新しいアプリへ切り替えることを強くおすすめします。— クレストライン銀行',
+    qs: [
+      ['will be released', 'had been released', 'is releasing', 'has released', 'メールの日付は11月2日で、11月16日はこれから先。アプリは「公開される」側なので受け身。'],
+      ['In addition', 'Otherwise', 'Even so', 'In that case', 'アプリでできることを、さらにもう1つ足している。In addition ＝ さらに。'],
+      ['Getting the app is quick and easy.', 'Your new card will arrive by mail.', 'We will open a new branch in May.', 'The app is no longer available.', '次の Just search for ...（〜を検索するだけ）は、アプリの手に入れ方。その前置きになる文が入る。'],
+      ['strongly', 'strong', 'strength', 'stronger', '動詞 recommend（勧める）を説明するので副詞。strongly recommend（強くおすすめする）は決まった組み合わせ。'],
+    ] },
+];
+
+return { VOCAB, LESSONS, P5, P2, P34, P7, P6 };
 })();
 </script>
 <script>
@@ -4693,7 +4927,7 @@ notwithstanding|前|〜にもかかわらず|*Notwithstanding* the delay, the pr
 
   // ---- 「900点ロード」の教材を合流する（src/toeic-extra。同じ単語は先に入っている方を残す） ----
   const X = typeof TOEIC_EXTRA !== 'undefined' ? TOEIC_EXTRA : (typeof require === 'function' ? require('./toeic-extra/load.js') : null);
-  let grammar = [];
+  let grammar = [], p6 = [];
   if (X) {
     const POS = { n: '名', v: '動', a: '形', ad: '副', p: '前', c: '接' };
     const BAND = { 1: 300, 2: 450, 3: 600, 4: 730, 5: 860, 6: 990 };
@@ -4722,15 +4956,16 @@ notwithstanding|前|〜にもかかわらず|*Notwithstanding* the delay, the pr
     X.P34.forEach((o, i) => p34.push({ id: 'p34.x' + i, lv: lv3(o.lv), kind: o.kind, title: '', lines: o.lines, ja: o.ja, qs: o.qs.map((q) => ({ q: q.q, choices: firstOf(q.c, q.a) })), ex: exOf(o.qs) }));
     const kindOf = (t) => (/mail/i.test(t) ? 'email' : /advert/i.test(t) ? 'ad' : /article/i.test(t) ? 'article' : 'notice');
     X.P7.forEach((o, i) => p7.push({ id: 'p7.x' + i, lv: lv3(o.lv), label: o.title, docs: [{ kind: kindOf(o.title), title: '', body: o.text, pre: true }], ja: '', qs: o.qs.map((q) => ({ q: q.q, choices: firstOf(q.c, q.a) })), ex: exOf(o.qs) }));
+    p6 = X.P6.map((s) => ({ id: 'p6.' + s.id, lv: s.lv, docs: [{ kind: s.kind, head: s.head, title: s.title, body: s.body }], ja: s.ja, qs: s.qs.map(([a, b, c, d, ex]) => ({ q: '', choices: [a, b, c, d], ex })) }));
     grammar = X.LESSONS.map((g) => Object.assign({}, g, { cat: TAGCAT[g.tag] || null }));
   }
-  // ---- ミニ模試：練習には出さない専用の問題。3回分とも同じ構成（Part 2＝10問、会話と説明文を1つずつ、Part 5＝15問、文書2つ） ----
+  // ---- ミニ模試：練習には出さない専用の問題。3回分とも同じ構成（Part 2＝10問、会話と説明文を1つずつ、Part 5＝15問、Part 6＝1文書、Part 7＝2文書） ----
   const mock = [
-    { p2: 'p2.2 p2.7 x2.15 p2.22 p2.24 x2.30 x2.34 p2.35 p2.45 x2.39', p34: 'p34.c3 p34.t2', p5: 'p5.0 p5.3 p5.7 p5.12 p5.17 p5.26 p5.34 p5.49 p5.55 p5.57 p5.72 p5.78 p5.87 p5.99 p5.107', p7: 'p7.r4 p7.x6' },
-    { p2: 'p2.6 p2.13 x2.11 p2.23 p2.28 p2.29 x2.31 p2.42 p2.46 x2.36', p34: 'p34.c5 p34.t3', p5: 'p5.2 p5.5 p5.9 p5.13 p5.22 p5.29 p5.37 p5.46 p5.60 p5.65 p5.76 p5.80 p5.90 p5.94 p5.101', p7: 'p7.r5 p7.r8' },
-    { p2: 'p2.10 p2.14 x2.5 p2.27 p2.30 x2.24 x2.33 p2.39 p2.43 x2.42', p34: 'p34.x5 p34.x4', p5: 'p5.4 p5.6 p5.10 p5.14 p5.24 p5.31 p5.39 p5.47 p5.51 p5.63 p5.77 p5.83 p5.93 p5.96 p5.104', p7: 'p7.x2 p7.r10' },
+    { p2: 'p2.2 p2.7 x2.15 p2.22 p2.24 x2.30 x2.34 p2.35 p2.45 x2.39', p34: 'p34.c3 p34.t2', p5: 'p5.0 p5.3 p5.7 p5.12 p5.17 p5.26 p5.34 p5.49 p5.55 p5.57 p5.72 p5.78 p5.87 p5.99 p5.107', p6: 'p6.21', p7: 'p7.r4 p7.x6' },
+    { p2: 'p2.6 p2.13 x2.11 p2.23 p2.28 p2.29 x2.31 p2.42 p2.46 x2.36', p34: 'p34.c5 p34.t3', p5: 'p5.2 p5.5 p5.9 p5.13 p5.22 p5.29 p5.37 p5.46 p5.60 p5.65 p5.76 p5.80 p5.90 p5.94 p5.101', p6: 'p6.22', p7: 'p7.r5 p7.r8' },
+    { p2: 'p2.10 p2.14 x2.5 p2.27 p2.30 x2.24 x2.33 p2.39 p2.43 x2.42', p34: 'p34.x5 p34.x4', p5: 'p5.4 p5.6 p5.10 p5.14 p5.24 p5.31 p5.39 p5.47 p5.51 p5.63 p5.77 p5.83 p5.93 p5.96 p5.104', p6: 'p6.23', p7: 'p7.x2 p7.r10' },
   ].map((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.split(' ')])));
-  return { words, p5, p2, p34, p7, grammar, mock };
+  return { words, p5, p2, p34, p6, p7, grammar, mock };
 })();
 if (typeof module !== 'undefined') module.exports = TOEIC_DATA;
 </script>
@@ -8363,7 +8598,7 @@ const Mahjong3D = (() => {
   const WBY = Object.fromEntries(TD.words.map((w) => [w.id, w]));
   const BANDS = [300, 450, 600, 730, 860, 990];
   const CAT_JA = { pos: '品詞', verb: '動詞の形', prep: '前置詞・接続詞', pron: '代名詞', rel: '関係詞', vocab: '語彙', comp: '比較・その他' };
-  const PART_JA = { p2: 'Part 2 応答問題', p34: 'Part 3・4 会話・説明文', p5: 'Part 5 文法・語彙', p7: 'Part 7 読解', dict: 'ディクテーション', words: '単語' };
+  const PART_JA = { p2: 'Part 2 応答問題', p34: 'Part 3・4 会話・説明文', p5: 'Part 5 文法・語彙', p6: 'Part 6 長文穴埋め', p7: 'Part 7 読解', dict: 'ディクテーション', words: '単語' };
   const POS_JA = { 名: '名詞', 動: '動詞', 形: '形容詞', 副: '副詞', 前: '前置詞', 接: '接続詞', 句: '熟語' };
   const VOICE_OF = { M: 'rounded', W: 'airy', W2: 'glassy', N: 'buttery' };
   const VOICES = ['buttery', 'airy', 'glassy', 'rounded'];
@@ -8387,11 +8622,11 @@ const Mahjong3D = (() => {
   const PHASES = [
     { to: 450, name: '土台', hours: '300〜400時間', lv: 1, menu: ['words', 'course', 'p2', 'dict', 'p5'],
       focus: '中学英語の文法（英語コースの入門・基礎と、下の文法レッスン）、300〜600点レベルの単語、英語の音を聞き取る耳（ディクテーション・Part 2）。この段階で Part 7 の長文に手を出しても伸びない。' },
-    { to: 600, name: '型', hours: '約300時間', lv: 2, menu: ['words', 'p5', 'p2', 'p34', 'dict'],
-      focus: 'Part 5 の頻出パターン（品詞・動詞の形・前置詞と接続詞）、730点レベルの単語、Part 3・4 で話の流れを追う。' },
-    { to: 750, name: '速さ', hours: '300〜400時間', lv: 2, menu: ['words', 'p5', 'p34', 'p7', 'p2'],
+    { to: 600, name: '型', hours: '約300時間', lv: 2, menu: ['words', 'p5', 'p6', 'p2', 'p34', 'dict'],
+      focus: 'Part 5 の頻出パターン（品詞・動詞の形・前置詞と接続詞）、それを文章の中で使う Part 6、730点レベルの単語、Part 3・4 で話の流れを追う。' },
+    { to: 750, name: '速さ', hours: '300〜400時間', lv: 2, menu: ['words', 'p5', 'p6', 'p34', 'p7', 'p2'],
       focus: 'Part 7 を1問1分で解く、Part 3・4 は設問を先に読んでから聞く、860点レベルの単語。' },
-    { to: 991, name: '精度', hours: '400〜600時間', lv: 3, menu: ['words', 'p5', 'p34', 'p7', 'p2'],
+    { to: 991, name: '精度', hours: '400〜600時間', lv: 3, menu: ['words', 'p5', 'p6', 'p34', 'p7', 'p2'],
       focus: 'Part 5 を1問15秒、990点レベルの単語、模試で自分のミスの型（ひっかけ・時間切れ）をつぶす。' },
   ];
   const phaseIdx = (s) => { const i = PHASES.findIndex((p) => s < p.to); return i < 0 ? PHASES.length - 1 : i; };
@@ -8594,7 +8829,7 @@ const Mahjong3D = (() => {
 
   // ---------- 問題の選び方 ----------
   const RESERVED = new Set(TD.mock.flatMap((f) => Object.values(f).flat())); // 模試専用の問題。練習に混ぜると、模試で「見たことのある問題」になってしまう
-  const allOf = (part) => ({ p5: TD.p5.concat(AI.p5), p2: TD.p2, p34: TD.p34.concat(AI.p34), p7: TD.p7.concat(AI.p7) })[part];
+  const allOf = (part) => ({ p5: TD.p5.concat(AI.p5), p2: TD.p2, p34: TD.p34.concat(AI.p34), p6: TD.p6, p7: TD.p7.concat(AI.p7) })[part];
   const poolOf = (part) => allOf(part).filter((q) => !RESERVED.has(q.id));
   // 1日以上前に間違えた問題（半分まで）→ まだ解いていない問題 → 残りの間違えた問題 → 1つ上のレベル → 今日間違えた問題 → 正解した問題を古い順
   function choose(pool, n, lv = phaseNow().lv) {
@@ -8618,8 +8853,10 @@ const Mahjong3D = (() => {
     const order = shuffle([0, 1, 2]); const v = sampleN(VOICES, 2);
     return { t: 'p2', q: '最も適切な応答を選ぼう', tag: 'Part 2 ・ 応答問題', qtext: q.q, choices: order.map((i) => q.choices[i]), a: order.indexOf(0), ex: q.ex, voices: v, _q: q.id, _cat: 'p2', _sec: 'L' };
   }
+  const DOC_JA = { email: 'メール', memo: '社内連絡', letter: '手紙', notice: 'お知らせ', ad: '広告', article: '記事' };
   function setEx(s, part) {
-    const qs = s.qs.map((q) => { const order = shuffle([0, 1, 2, 3]); return { q: q.q, choices: order.map((i) => q.choices[i]), a: order.indexOf(0) }; });
+    const qs = s.qs.map((q) => { const order = shuffle([0, 1, 2, 3]); return { q: q.q, choices: order.map((i) => q.choices[i]), a: order.indexOf(0), ex: q.ex }; });
+    if (part === 'p6') return { t: 'set', part, q: '空所に入る最も適切なものを選ぼう', tag: `Part 6 ・ ${DOC_JA[s.docs[0].kind]}`, set: Object.assign({}, s, { qs }), _q: s.id, _sec: 'R' };
     const tag = part === 'p7' ? `Part 7 ・ ${s.label || (s.docs.length > 1 ? '複数の文書' : '1つの文書')}${s.ai ? ' ・ AI作成' : ''}` : `${s.kind === 'talk' ? 'Part 4 ・ 説明文' : 'Part 3 ・ 会話'}${s.ai ? ' ・ AI作成' : ''}`;
     return { t: 'set', part, q: part === 'p7' ? '文書を読んで設問に答えよう' : '設問を先に読んでから再生しよう', tag, set: Object.assign({}, s, { qs }), _q: s.id, _sec: part === 'p7' ? 'R' : 'L' };
   }
@@ -8629,18 +8866,19 @@ const Mahjong3D = (() => {
     const talk = TD.p2.filter((q) => q.lv <= lv).map((q) => ({ text: q.q, ja: '' }));
     return { words, talk };
   }
-  const exOf = { p5: p5Ex, p2: p2Ex, p34: (x) => setEx(x, 'p34'), p7: (x) => setEx(x, 'p7') };
+  const exOf = { p5: p5Ex, p2: p2Ex, p34: (x) => setEx(x, 'p34'), p6: (x) => setEx(x, 'p6'), p7: (x) => setEx(x, 'p7') };
   function exById(id) { for (const part of Object.keys(exOf)) { const q = allOf(part).find((x) => x.id === id); if (q) return exOf[part](q); } return null; }
   function dictEx(o) { return { t: 'dict', q: '聞こえた英文を書き取ろう', tag: 'ディクテーション', text: o.text, ja: o.ja, _cat: 'dict' }; }
 
   // ---------- セッション開始 ----------
   const startToeic = (exs, title, menuKey, extra) => openLesson(exs, Object.assign({ title, menuKey, back: { name: 'toeic' } }, extra || {}));
-  const SIZES = { p5: [10, 10, 15, 20], p2: [10, 10, 10, 10], p34: [1, 1, 2, 2], p7: [1, 1, 1, 2] };
+  const SIZES = { p5: [10, 10, 15, 20], p2: [10, 10, 10, 10], p34: [1, 1, 2, 2], p6: [1, 1, 2, 2], p7: [1, 1, 1, 2] };
   function startPart(part, opts = {}) {
     const pi = phaseIdx(curScore()); const n = opts.n || SIZES[part][pi], menu = opts.menu ? part : null;
     if (part === 'p5') return startToeic(pickQs('p5', n, opts).map(p5Ex), opts.title || 'Part 5 文法・語彙', menu);
     if (part === 'p2') return startToeic(pickQs('p2', n).map(p2Ex), 'Part 2 応答問題', menu);
     if (part === 'p34') return startToeic((n > 1 ? [...pickQs('p34', 1, { kind: 'conv' }), ...pickQs('p34', n - 1, { kind: 'talk' })] : pickQs('p34', 1)).map(exOf.p34), 'Part 3・4', menu);
+    if (part === 'p6') return startToeic(pickQs('p6', n).map(exOf.p6), 'Part 6 長文穴埋め', menu);
     return startToeic(pickQs('p7', n).map(exOf.p7), 'Part 7 読解', menu);
   }
   function startWords(menu) { return startToeic(wordSession(), '単語', menu ? 'words' : null); }
@@ -8695,7 +8933,7 @@ const Mahjong3D = (() => {
     if (resumeLesson('mock')) return true;
     const used = TS().forms || {}; const form = [0, 1, 2].sort((a, b) => (used[a] || 0) - (used[b] || 0) || a - b)[0]; const f = TD.mock[form];
     const get = (part, mix) => { const e = f[part].map(exById); return mix ? shuffle(e) : e; };
-    return startToeic([...get('p2', true), ...get('p34'), ...get('p5', true), ...get('p7')], 'ミニ模試', null, { mock: { form, L: [0, 0], R: [0, 0], miss: [], mute: canSpeak() ? 0 : 1 } });
+    return startToeic([...get('p2', true), ...get('p34'), ...get('p5', true), ...get('p6'), ...get('p7')], 'ミニ模試', null, { mock: { form, L: [0, 0], R: [0, 0], miss: [], mute: canSpeak() ? 0 : 1 } });
   }
   function saveMock() {
     const m = L.mock, t = TS(), r = mockScore(m);
@@ -8717,6 +8955,7 @@ const Mahjong3D = (() => {
     dict: { name: 'ディクテーション', sub: () => '5文・聞いて書く', start: () => startDict(true), audio: true, hard: true },
     p5: { name: 'Part 5 文法・語彙', sub: () => `${SIZES.p5[phaseIdx(curScore())]}問・1問20秒が目安`, start: () => startPart('p5', { menu: true }) },
     p34: { name: 'Part 3・4 会話・説明文', sub: () => `${SIZES.p34[phaseIdx(curScore())]}セット・先読みしてから聞く`, start: () => startPart('p34', { menu: true }), audio: true },
+    p6: { name: 'Part 6 長文穴埋め', sub: () => `${SIZES.p6[phaseIdx(curScore())]}文書・1文書2分が目安`, start: () => startPart('p6', { menu: true }) },
     p7: { name: 'Part 7 読解', sub: () => `${SIZES.p7[phaseIdx(curScore())]}文書・1問1分が目安`, start: () => startPart('p7', { menu: true }) },
   };
   function todayMenu() {
@@ -8777,27 +9016,35 @@ const Mahjong3D = (() => {
       reveal: () => finish(false),
     };
   }
-  function docEl(d) {
+  // Part 6 の本文では、{1}〜{4} の場所に空所（gaps）が入る
+  const withGaps = (text, gaps) => (gaps ? text.split(/\{(\d)\}/).map((x, i) => (i % 2 ? gaps[x - 1] : x)) : text);
+  function docEl(d, gaps) {
     if (d.kind === 'chat') return h('div', { class: 'doc chat' }, ...d.lines.map(([who, time, text]) => h('div', { class: 'cmsg' }, h('div', { class: 'cwho' }, who, ' ', h('span', {}, time)), h('div', { class: 'ctext en' }, text))));
     return h('div', { class: 'doc ' + (d.kind || 'notice') },
       d.head && d.head.length ? h('div', { class: 'dhead en' }, ...d.head.map((x) => h('div', {}, x))) : null,
       d.title ? h('div', { class: 'dtitle en' }, d.title) : null,
-      ...(d.pre ? [h('div', { class: 'dpre en' }, String(d.body || ''))] : String(d.body || '').split('\n').filter(Boolean).map((p) => h('p', { class: 'en' }, p))));
+      ...(d.pre ? [h('div', { class: 'dpre en' }, String(d.body || ''))] : String(d.body || '').split('\n').filter(Boolean).map((p) => h('p', { class: 'en' }, withGaps(p, gaps)))));
   }
   function rSet(ex, ctx, host) {
-    const s = ex.set; const isL = ex.part === 'p34'; const t0 = Date.now(); let pb = null;
+    const s = ex.set; const isL = ex.part === 'p34', isG = ex.part === 'p6'; const t0 = Date.now(); let pb = null;
+    // Part 6：選んだ語句は本文の空所に入る。空所を押すと設問へ、設問の番号を押すと本文へ動く
+    const jump = (el, block = 'start') => el.scrollIntoView({ block, behavior: 'smooth' }), isSent = (q) => /[.!?]$/.test(q.choices[0]), qEls = [];
+    const gaps = isG ? s.qs.map((q, i) => h('span', { class: 'gap', onclick: () => jump(qEls[i]) })) : null;
+    const setGap = (i, text, cls, mark = '') => { gaps[i].className = 'gap ' + cls; gaps[i].replaceChildren(h('i', {}, `(${i + 1})${mark}`), ' ' + text); };
+    if (isG) s.qs.forEach((q, i) => setGap(i, '_______' + (isSent(q) ? '.' : ''), ''));
     const transcript = () => scriptEl([h('div', { class: 'sc-h' }, 'スクリプト'), ...s.lines.map(([sp, text]) => h('div', { class: 'sc-l en' }, h('b', {}, sp === 'N' ? '' : (sp === 'W2' ? 'W2' : sp) + ': '), text))]);
     const audio = isL && canSay(setLines(s));
     if (isL) {
       if (audio) { const r = playRow(setLines(s), transcript, h('span', { class: 'tnote' }, L.mock ? '流れるのは1回だけ。先に設問を読んでから' : '本番では1回しか流れません')); pb = r.pb; host.append(r.box); }
       else host.append(h('div', { class: 'tnote' }, 'この環境では音声が出ないので、スクリプトを読んで答えます。'), transcript());
-    } else host.append(h('div', { class: 'docs' }, ...s.docs.map(docEl)));
+    } else host.append(h('div', { class: 'docs' }, ...s.docs.map((d) => docEl(d, gaps))));
     const sel = s.qs.map(() => -1); let locked = false; const lists = [];
     const qwrap = h('div', { class: 'mqs' });
     s.qs.forEach((q, qi) => {
-      const list = h('div', { class: 'choices' });
-      q.choices.forEach((c, i) => list.append(h('button', { class: 'choice', onclick: () => { if (locked) return; sel[qi] = i; [...list.children].forEach((x, j) => x.classList.toggle('sel', j === i)); ctx.ready(sel.every((v) => v >= 0)); } }, h('span', { class: 'kbd' }, 'ABCD'[i]), h('span', { class: 'ct en' }, c))));
-      lists.push(list); qwrap.append(h('div', { class: 'mq' }, h('div', { class: 'mqq en' }, `${qi + 1}. ${q.q}`), list));
+      const list = h('div', { class: 'choices' + (isG && q.choices.every((c) => c.length <= 14) ? ' grid' : '') });
+      q.choices.forEach((c, i) => list.append(h('button', { class: 'choice', onclick: () => { if (locked) return; sel[qi] = i; if (isG) setGap(qi, c, 'on'); [...list.children].forEach((x, j) => x.classList.toggle('sel', j === i)); ctx.ready(sel.every((v) => v >= 0)); } }, h('span', { class: 'kbd' }, 'ABCD'[i]), h('span', { class: 'ct en' }, c))));
+      const head = isG ? h('button', { class: 'gq', onclick: () => jump(gaps[qi], 'center') }, h('b', {}, `(${qi + 1})`), isSent(q) ? '入る文' : '入る語句', h('small', {}, '本文を見る ↑')) : h('div', { class: 'mqq en' }, `${qi + 1}. ${q.q}`);
+      lists.push(list); qEls.push(h('div', { class: 'mq' }, head, list)); qwrap.append(qEls[qi]);
     });
     host.append(qwrap);
     const finish = () => {
@@ -8806,22 +9053,24 @@ const Mahjong3D = (() => {
         const ok = sel[qi] === q.a; if (ok) right++;
         qRecord(`${s.id}#${qi}`, ok, ex, ex.part);
         [...lists[qi].children].forEach((b, j) => { b.disabled = true; if (j === q.a) b.classList.add('right'); else if (j === sel[qi]) b.classList.add('wrong'); });
+        if (isG) { setGap(qi, q.choices[q.a], ok ? 'done' : 'done miss', ok ? '' : '×'); qEls[qi].append(h('div', { class: 'sx' }, q.ex)); }
       });
       if (!ex._tries) TS().last[s.id] = right === s.qs.length ? nowMin() : -nowMin();
+      if (isG && !L.mock && right < s.qs.length) jump(qEls[s.qs.findIndex((q, i) => sel[i] !== q.a)]); // 最初に間違えた設問の解説を見せる
       const secs = Math.round((Date.now() - t0) / 1000);
       const box = h('div', { class: 'review-box' });
       if (audio) box.append(transcript());
       if (s.ja) box.append(h('details', { class: 'tip', open: true }, h('summary', {}, isL && s.lines.length && s.ja.length < 80 ? '内容' : '日本語訳'), h('p', {}, s.ja)));
       if (!s.ja || (isL && s.ja.length < 80)) box.append(explainEl('ja:' + s.id, '全文の日本語訳（Claude）', () => `次の英文${isL ? '（TOEIC Part 3/4 の音声スクリプト）' : '（TOEIC Part 7 の文書）'}を、自然な日本語に全文訳してください。訳だけを書き、解説や書式記号（**や#）は付けないこと。\n\n${isL ? s.lines.map(([sp, t]) => (sp === 'N' ? '' : sp + ': ') + t).join('\n') : s.docs.map((d) => d.body || (d.lines || []).map((l) => l.join(' ')).join('\n')).join('\n\n')}`));
-      box.append(h('div', { class: 'sx pre' }, s.ex));
+      if (s.ex) box.append(h('div', { class: 'sx pre' }, s.ex));
       host.append(box);
       return { right, secs };
     };
     return {
       check: () => {
         const { right, secs } = finish(); const n = s.qs.length;
-        const pace = !isL ? `・1問あたり ${Math.round(secs / n)}秒（目安60秒）` : pb && pb.plays() > 1 ? `・再生 ${pb.plays()}回（本番は1回）` : '';
-        return { ok: right === n, noRetry: true, noBank: true, note: `${n}問中 ${right}問正解${pace}`, ex: '画面の下に訳と解説があります。', answer: null };
+        const pace = !isL ? `・1問あたり ${Math.round(secs / n)}秒（目安${isG ? 30 : 60}秒）` : pb && pb.plays() > 1 ? `・再生 ${pb.plays()}回（本番は1回）` : '';
+        return { ok: right === n, noRetry: true, noBank: true, note: `${n}問中 ${right}問正解${pace}`, ex: isG ? '解説は各問の下、全文の訳はいちばん下。' : '画面の下に訳と解説があります。', answer: null };
       },
       reveal: () => { finish(); return null; },
     };
@@ -9097,9 +9346,10 @@ const Mahjong3D = (() => {
       tile('Part 2', '応答問題 10問', () => startPart('p2')),
       tile('Part 3・4', '会話・説明文', () => startPart('p34', { n: 2 })),
       tile('Part 5', `文法・語彙 ${SIZES.p5[pi]}問`, () => startPart('p5')),
+      tile('Part 6', `長文穴埋め ${SIZES.p6[pi]}文書`, () => startPart('p6')),
       tile('Part 7', '読解 2文書', () => startPart('p7', { n: 2 })),
       canSpeak() ? tile('ディクテーション', '聞いて書く 5文', () => startDict(false)) : null,
-      tile('ミニ模試', mk ? `続きから（残り${qLeft(mk)}問）` : '38問・約20分。月1回で十分', startMock)].filter(Boolean));
+      tile('ミニ模試', mk ? `続きから（残り${qLeft(mk)}問）` : '42問・20〜25分。月1回で十分', startMock)].filter(Boolean));
     const chips = h('div', { class: 'catchips' }, h('span', {}, 'Part 5 を分野別に：'));
     for (const [c, name] of Object.entries(CAT_JA)) chips.append(h('button', { class: 'chip tog', onclick: () => startPart('p5', { cats: [c], n: 8 }) }, name));
     const wk = weakCats(); if (wk.length) chips.append(h('button', { class: 'chip tog on', onclick: () => startPart('p5', { cats: wk, n: 10, title: 'Part 5：苦手分野' }) }, '苦手分野'));
@@ -9129,7 +9379,7 @@ const Mahjong3D = (() => {
       h('p', { class: 'tnote left' }, `全${TD.words.length}語。900点には1万語近い語彙が要ると言われるので、ここにあるのは頻出の芯だけです。`)));
 
     // 正答率
-    const rows = [['words', '単語'], ['p2', 'Part 2'], ['p34', 'Part 3・4'], ['dict', 'ディクテーション'], ['p7', 'Part 7'], ...Object.entries(CAT_JA).map(([c, n]) => ['p5:' + c, 'Part 5 ' + n])];
+    const rows = [['words', '単語'], ['p2', 'Part 2'], ['p34', 'Part 3・4'], ['dict', 'ディクテーション'], ['p6', 'Part 6'], ['p7', 'Part 7'], ...Object.entries(CAT_JA).map(([c, n]) => ['p5:' + c, 'Part 5 ' + n])];
     const acc = h('div', { class: 'acc-list' }); let any = false;
     for (const [k, name] of rows) { const a = accOf(k); if (!a) continue; any = true; const pc = Math.round(a.p * 100); acc.append(h('div', { class: 'arow' + (a.n >= 3 && pc < 60 ? ' weak' : '') }, h('span', {}, name), h('div', { class: 'abar' }, h('i', { style: `width:${pc}%` })), h('span', { class: 'num' }, `${pc}%`), h('small', { class: 'num' }, `${a.n}問`))); }
     root.append(foldEl('acc', '正答率', '最近30問', any ? acc : null, h('p', { class: 'tnote left' }, any ? '数えるのは最初の答えだけ。その場のやり直しで正解しても上がりません。' : 'まだ記録がありません。問題を解くとここに出ます。')));
