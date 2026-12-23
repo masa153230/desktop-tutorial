@@ -9028,7 +9028,7 @@ const Mahjong3D = (() => {
         mk ? h('button', { class: 'linkbtn', onclick: () => resumeLesson('mock') }, `途中のミニ模試を続ける（残り${qLeft(mk)}問）`) : null);
     };
     const run = () => goDaily(back);
-    if (pz) return card('続きから', `「${pz.title}」の途中。残り${qLeft(pz)}問。`, '続ける', run, pz.menuKey === 'daily' ? null : ['これはやめて、今日の5分へ', () => { dropPaused('toeic'); goDaily(back); }]);
+    if (pz) return card('続きから', `「${pz.title}」の途中。${pz.check ? `残りは多くても${pz.total - pz.cleared}問` : `残り${qLeft(pz)}問`}。`, '続ける', run, pz.menuKey === 'daily' ? null : ['これはやめて、今日の5分へ', () => { dropPaused('toeic'); goDaily(back); }]);
     if (!TS().check) return card('まず3分の実力チェック', '単語の意味を選ぶだけ。音は出ない。知っている単語を飛ばして、ちょうどいい所から始めるため。', 'はじめる', run,
       ['チェックしないで、いちばん簡単な所から', () => { TS().check = { at: nowMin(), skip: 1, band: BANDS[0], r: [], miss: [] }; save(); startDaily(back); }]);
     const p = dailyPlan(), what = [p.rev.length ? `復習 ${p.rev.length}` : '', p.fresh.length ? `新しい単語 ${p.fresh.length}` : '', `Part 5 ${p.p5}問`].filter(Boolean).join(' ＋ ');

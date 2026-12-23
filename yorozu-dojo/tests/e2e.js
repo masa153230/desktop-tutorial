@@ -24,6 +24,16 @@ test('実力チェック：帯を飛ばして始める', async (b) => {
   ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
 });
 
+test('実力チェック：途中で閉じる', async (b) => {
+  const d = await device(b), p = d.page;
+  await p.click('.five .cta'); await finish(p, (i) => i !== 16, 17); await reload(p); await T(p, () => window.__T.go({ name: 'home' })); // 730点レベルの2問目だけ外して、閉じる
+  const s = await p.textContent('.five p'); ok(/残りは多くても13問/.test(s), '残りは、次のレベルに進んだときの分まで数える', s);
+  await p.click('.five .cta'); ok(await T(p, () => window.__T.getL().cleared) === 17, '18問目から始まる');
+  const n = await finish(p); ok(n === 13, '書いてあったとおり、多くても13問で終わる', String(n));
+  const c = await T(p, () => window.__T.TS().check); ok(c.all && c.miss.length === 1, '前に答えた分も合わせて判定する', JSON.stringify(c.r));
+  ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
 test('実力チェック：全部わかる人・何もわからない人', async (b) => {
   let d = await device(b); await d.page.click('.five .cta'); ok(await finish(d.page) === 30, '全問正解なら30問'); ok((await T(d.page, () => window.__T.TS().check)).all === true && /全部の帯を通過/.test(await d.page.textContent('.result h2')), '全部通過と出る'); await d.close();
   d = await device(b); await d.page.click('.five .cta'); ok(await finish(d.page, () => false) === 2, '2問で終わる'); ok((await T(d.page, () => window.__T.TS().check.band)) === 300, 'いちばん下から'); await d.close();
