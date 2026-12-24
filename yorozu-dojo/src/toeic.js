@@ -44,15 +44,15 @@
   // t.last[問題]＝最後に答えた時刻（分）。不正解はマイナスで持つ（古い記録は 1＝正解・0＝不正解）
   const lastAt = (id) => Math.abs(TS().last[id] || 0);
   // 数えるのは最初の答えだけ。その場のやり直しと、答えを見たあとの見直しは正答率に入れない
-  function qRecord(id, ok, ex, cat = ex._cat) {
+  function qRecord(id, ok, ex, cat = ex._cat, L0 = L) { // L0＝いまのレッスン。レッスンの外（麻雀の合間）からは {} を渡す
     if (ex._tries) return;
     const t = TS(); t.last[id] = ok ? nowMin() : -nowMin();
     const ks = Object.keys(t.last); if (ks.length > 800) for (const k of ks.sort((a, b) => lastAt(a) - lastAt(b)).slice(0, ks.length - 800)) delete t.last[k];
-    if (cat && !L.review && !L.mockRev) histPush(cat, ok);
-    if (L.mock && ex._sec) { const m = L.mock[ex._sec]; m[1]++; if (ok) m[0]++; }
+    if (cat && !L0.review && !L0.mockRev) histPush(cat, ok);
+    if (L0.mock && ex._sec) { const m = L0.mock[ex._sec]; m[1]++; if (ok) m[0]++; }
   }
-  function studyTick(sec) {
-    if (!L || (L.cid !== 'toeic' && L.cid !== 'en')) return;
+  function studyTick(sec) { if (L && (L.cid === 'toeic' || L.cid === 'en')) studyAdd(sec); }
+  function studyAdd(sec) {
     const t = TS(), d = today(); t.study[d] = Math.round((t.study[d] || 0) + sec); t.studyTotal = Math.round(t.studyTotal + sec);
     for (const k of Object.keys(t.study)) if (k < daysAgo(60)) delete t.study[k];
   }
@@ -316,6 +316,34 @@
     const probe = p.probe.map((w) => Object.assign(wordEx(w, 'w2m'), { _probe: 1, tag: `抜き打ち ・ 飛ばした${w.band}点レベルの語` }));
     // 新しい語は、カードを見てすぐではなく、Part 5 をはさんでから思い出させる
     return openLesson([...rev[0], ...p.fresh.map(cardEx), ...p5[0], ...shuffle(p.fresh).map(newQuiz), ...p5[1], ...probe, ...rev[1]], { title: '今日の5分', menuKey: 'daily', back });
+  }
+
+  // ---------- 麻雀の局の合間の1問（画面は play.js の mjEnSheet） ----------
+  // 対局ごとの控え。n＝答えた数、ok＝最初の答えで合った数、skip＝続けて飛ばした数、gap＝何度目の合間か、again＝[間違えた語, 間違えた合間]、seen＝この対局で出した問題
+  const newSide = () => ({ n: 0, ok: 0, skip: 0, gap: 0, again: [], seen: [] });
+  const SIDESKIP = 3; // 続けてこれだけ飛ばしたら、その対局ではもう出さない
+  // 2局前までに間違えた語 → 復習が来ている語 → 新しい語（1日の上限は「今日の5分」と共通）→ Part 5。音を聞く問題は出さない。
+  // 途中で閉じたレッスンに残っている問題は、続きをやるときに出るので、ここでは使わない
+  function sideQuestion(s) {
+    if (P.mjEn === false || s.skip >= SIDESKIP) return null;
+    const left = (pausedOf('toeic') || {}).queue || [], held = new Set(left.map((e) => (e.w ? e.w.id : e._item ? e._item.slice(3) : e._q)));
+    s.gap++; const show = (ex, id, tag) => { if (id) s.seen.push(id); return Object.assign(ex, tag ? { tag } : null); }, not = (id) => !s.seen.includes(id) && !held.has(id);
+    const i = s.again.findIndex(([id, at]) => s.gap - at >= 2 && WBY[id]);
+    if (i >= 0) return show(Object.assign(reviewEx(WBY[s.again.splice(i, 1)[0][0]], true), { _tries: 1 }), null, 'さっき間違えた単語');
+    const due = wordsDue().map((k) => WBY[k.slice(3)]).find((w) => not(w.id)); if (due) return show(reviewEx(due, true), due.id, `復習（${due.band}点レベル）`);
+    const nw = newLeft() > left.filter((e) => e._new && !P.srs[e._item]).length && freshWords().find((w) => not(w.id)); if (nw) return show(Object.assign(newQuiz(nw), { q: 'この単語の意味は？（勘でいい）' }), nw.id, `新しい単語（${nw.band}点レベル）`);
+    const q = choose(poolOf('p5').filter((x) => not(x.id)), 1)[0]; return q ? show(p5Ex(q), q.id) : null;
+  }
+  // 数えるのは最初の答えだけ（レッスンと同じ）
+  function sideAnswer(s, ex, i, sec) {
+    const ok = i === ex.a, word = ex._item ? ex._item.slice(3) : ''; s.skip = 0; studyAdd(Math.min(40, sec));
+    if (!ex._tries) {
+      s.n++; if (ok) s.ok++;
+      if (word) { wordTouch(ex, ok); if (!ex._new) histPush('words', ok); }
+      else { qRecord(ex._q, ok, ex, ex._cat, {}); if (ok) removeMistake('toeic', ex); else addMistake('toeic', ex); }
+    }
+    if (!ok && word) s.again.push([word, s.gap]);
+    awardXP(1); return ok;
   }
 
   // ---------- 実力チェック：帯ごとに5語。4語わかれば次の帯へ、2語わからなければそこから始める ----------

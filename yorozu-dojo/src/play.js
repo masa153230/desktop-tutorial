@@ -374,7 +374,7 @@
 
   // ---------------- 麻雀 ----------------
   const SEATN = ['あなた', '下家', '対面', '上家'];
-  const MP = { g: null, ui: { kind: 'idle' }, length: 'tonpu', hints: true, reveal: false, callPrompt: true, aka: true, quitArmed: false };
+  const MP = { g: null, ui: { kind: 'idle' }, length: 'tonpu', hints: true, reveal: false, callPrompt: true, aka: true, quitArmed: false, en: null, ask: false };
   const fmt = (n) => n.toLocaleString('ja-JP');
   const tT = (t, cls = '') => { const el = tileEl(MJ.code(t)); if (cls) el.className += ' ' + cls; return el; };
   function tId(id, cls = '') {
@@ -433,6 +433,7 @@
   function mjRefresh() { if (view.name === 'mjplay') { const y = window.scrollY; render(); window.scrollTo(0, y); } }
   function startMJ(resume) {
     MP.log = resume && resume.log ? resume.log : newLog(); MP.review = null; MP.peek = false;
+    MP.en = (resume && resume.en) || newSide(); MP.ask = false;
     if (resume) { MP.length = resume.rules.length; MP.aka = resume.rules.aka; }
     const human = {
       onTurn: (g, seat, opts) => new Promise((resolve) => {
@@ -449,7 +450,7 @@
       hooks: {
         emit: (ev, seat, meld) => {
           if (MP.g !== g || ev === 'result') return;
-          if (ev === 'start') { MP.news = MP.card = null; playSet('mj', Object.assign(g.snapshot(), { log: MP.log })); save(); }
+          if (ev === 'start') { MP.news = MP.card = null; playSet('mj', Object.assign(g.snapshot(), { log: MP.log, en: MP.en })); save(); }
           let text = null;
           if (ev === 'discard') { const rv = g.players[seat].river[g.players[seat].river.length - 1]; if (rv && rv.riichi) { text = 'リーチ'; if (seat === 0 && MP.log) MP.log.riichi++; } if (seat !== 0) sfx('tile'); }
           if (ev === 'discard' && seat === 0) MP.news = MP.card = null;
@@ -461,6 +462,10 @@
           if (!['turn', 'ron', 'call', 'auto'].includes(MP.ui.kind)) MP.ui = { kind: 'idle' }; mjRefresh();
         },
         sleep: (kind, seat) => {
+          if (kind === 'start' && MP.ask && MP.g === g) { // 次の局が配られ、保存も済んだところで1問。ここで閉じても、前の局の結果は消えない
+            MP.ask = false; let ex = null; try { ex = sideQuestion(MP.en); } catch { /* 出せなくても、対局は続ける */ }
+            if (ex) return new Promise((resolve) => { MP.ui = { kind: 'en', ex, resolve, at: Date.now(), pick: -1 }; mjRefresh(); }).then(() => wait(450));
+          }
           if (kind === 'call') return seat === 0 ? wait(250) : holdMJ(CALLMS);
           const card = MP.g === g && kind === 'discard' && MP.card && MP.card.seat === seat ? MP.card : null; // 鳴いた人の1打
           if (card) return holdMJ(CALLOUTMS).then(() => { if (MP.card === card) MP.card = null; });
@@ -766,6 +771,7 @@
     if (ui.kind === 'result' && ui.at && Date.now() - ui.at < 1300) setTimeout(() => { if (MP.ui === ui) mjRefresh(); }, 1350 - (Date.now() - ui.at));
     else if ((ui.kind === 'result' || ui.kind === 'end') && MP.peek) act.replaceChildren(h('button', { class: 'abtn', onclick: () => { MP.peek = false; mjRefresh(); } }, '結果に戻る'));
     else if (ui.kind === 'result' || ui.kind === 'end') root.append(mjResultSheet(g, ui));
+    else if (ui.kind === 'en') root.append(mjEnSheet(g, ui));
     const quit = () => { if (!MP.quitArmed && ui.kind !== 'end') { MP.quitArmed = true; mjRefresh(); setTimeout(() => { if (MP.quitArmed) { MP.quitArmed = false; mjRefresh(); } }, 3000); return; } quitMJ(); };
     const tog = (key, label) => h('button', { class: 'chip tog' + (MP[key] ? ' on' : ''), 'aria-pressed': String(MP[key]), onclick: () => { MP[key] = !MP[key]; mjRefresh(); } }, label);
     app.append(playTopbar('麻雀', null, () => go({ name: 'home' }), h('span', { class: 'togs' }, tog('hints', 'ヒント'), tog('callPrompt', '鳴き'), tog('reveal', '手牌'), box3d ? h('button', { class: 'chip tog', onclick: () => Mahjong3D.toggleView() }, '視点') : null)), root);
@@ -783,16 +789,47 @@
     (melds || []).forEach((m) => hd.append(meldEl(m, owner)));
     return hd;
   }
+  // 局の合間の英語。答えなくても次へ進める。音は、スピーカーを押したときだけ
+  function mjEnSheet(g, ui) {
+    const sh = h('div', { class: 'sheet ensheet', role: 'dialog', 'aria-label': '局の合間の英語', style: cvars('toeic') });
+    const at = g.kyokuName() + (g.honba ? `${g.honba}本場` : ''), ex = ui.ex;
+    const live = () => MP.ui === ui && Date.now() - ui.at > 400; // 「次の局へ」を続けて2度押した指で、答えや「とばす」まで押さないように
+    const close = () => { const r = ui.resolve; stopSpeech(); MP.ui = { kind: 'idle' }; mjRefresh(); r(); };
+    const keep = () => { if (P.play && P.play.mj) P.play.mj.en = MP.en; save(true); }; // 同期で P が差し替わっていても、この対局の控えを残す
+    const pen = document.createElement('canvas').getContext('2d'); pen.font = `700 16px ${getComputedStyle(document.body).fontFamily}`;
+    const room = (Math.min(window.innerWidth, 600) - 40) / 2 - 68, short = (t) => pen.measureText(t).width <= room; // 2列に並べても、選択肢が1行に収まるか
+    const fill = () => {
+      const done = ui.pick >= 0, ok = ui.pick === ex.a, foot = h('div', { class: 'enfoot' });
+      const list = h('div', { class: 'choices' + (ex.choices.every((c) => short(c.text)) ? ' grid' : '') });
+      ex.choices.forEach((c, i) => list.append(h('button', { class: 'choice' + (!done ? '' : i === ex.a ? ' right' : i === ui.pick ? ' wrong' : ''), disabled: done || !!ui.off, onclick: () => {
+        if (!live() || ui.pick >= 0) return; ui.pick = i; const right = sideAnswer(MP.en, ex, i, (Date.now() - ui.at) / 1000); ui.told = Date.now(); keep(); sfx(right ? 'good' : 'bad'); fill();
+      } }, h('span', { class: 'kbd' }, ex.letters ? 'ABCD'[i] : i + 1), choiceBody(c))));
+      const next = h('button', { class: 'cta', onclick: () => { if (MP.ui !== ui) return; if (ui.told) { studyAdd(Math.min(20, (Date.now() - ui.told) / 1000)); keep(); } close(); } }, `${at}へ`);
+      if (ui.off) foot.append(h('p', {}, 'わかった、もう出さない。'), h('p', { class: 'note' }, '戻すときは、ホームの「設定」で。'), next);
+      else if (done) {
+        const say = ex.audio || ex.sayAfter;
+        foot.append(h('div', { class: 'fb-title ' + (ok ? 'ok' : 'ng') }, icon(ok ? 'check' : 'x'), ok ? '正解' : `正解は ${choiceText(ex.choices[ex.a])}`),
+          h('div', { class: 'fb-ex' }, ex.ex, say && canSpeak() ? h('button', { class: 'mini-say', 'aria-label': '発音を聞く', onclick: () => speak(say) }, icon('speaker')) : null, !ok && ex._item ? h('span', { class: 'note' }, ' あとでもう一度出る。') : null), next);
+      } else {
+        foot.append(MP.en.skip === SIDESKIP - 1 ? h('p', { class: 'note' }, 'これもとばすと、この対局ではもう出ない。') : '',
+          h('div', { class: 'enskip' }, h('button', { class: 'linkbtn off', onclick: () => { if (!live()) return; P.mjEn = false; saveSet(); ui.off = true; fill(); } }, '今後は出さない'), // 「次の局へ」と同じ右下には置かない
+            h('button', { class: 'linkbtn', onclick: () => { if (!live()) return; MP.en.skip++; keep(); close(); } }, `とばして${at}へ`)));
+      }
+      sh.replaceChildren(h('div', { class: 'enh' }, h('small', {}, `局の合間の1問 ・ ${ex.tag}`), h('b', {}, ex.q)), promptEl(ex, true), list, foot);
+      if (done || ui.off) queueMicrotask(() => { sh.scrollTop = sh.scrollHeight; }); // 低い画面では、答えの説明と「次の局へ」が見えるところまで送る（卓ごと描き直したときは、画面に載ってから）
+    };
+    fill(); return h('div', { class: 'sheet-bg' }, sh);
+  }
   function mjResultSheet(g, ui) {
     const r = ui.r;
     const bg = h('div', { class: 'sheet-bg' }); const sh = h('div', { class: 'sheet', role: 'dialog', 'aria-label': '結果' }); bg.append(sh);
-    const next = (label) => h('button', { class: 'cta', onclick: () => { const res = ui.resolve; MP.ui = { kind: 'idle' }; MP.peek = false; mjRefresh(); res(); } }, label);
+    const next = (label) => h('button', { class: 'cta', onclick: () => { const res = ui.resolve; MP.ui = { kind: 'idle' }; MP.peek = false; MP.ask = true; mjRefresh(); res(); } }, label);
     const deltas = (d) => h('div', { class: 'deltas' }, ...[0, 1, 2, 3].map((s) => h('div', {}, h('div', { class: 'dn' }, SEATN[s]), h('div', { class: 'num ' + (d[s] > 0 ? 'plus' : d[s] < 0 ? 'minus' : '') }, d[s] > 0 ? '+' + fmt(d[s]) : d[s] ? fmt(d[s]) : '±0'), h('div', { class: 'num dn' }, fmt(g.scores[s])))));
     if (r.type === 'end') {
       sh.append(h('h3', {}, { single: '対局終了', tonpu: '東風戦 終了', hanchan: '半荘戦 終了' }[g.rules.length]));
       const t = h('table', { class: 'dtable rank' });
       r.rank.forEach((s, i) => t.append(h('tr', { class: s === 0 ? 'me' : '' }, h('td', {}, `${i + 1}位`), h('td', {}, SEATN[s]), h('td', { class: 'num' }, fmt(r.scores[s]) + '点'), h('td', { class: 'num' }, `${r.pts[s] > 0 ? '+' : ''}${r.pts[s].toFixed(1)}`))));
-      sh.append(t, h('p', { class: 'note' }, `30000点返し・ウマ10-30　+${r.xp || 0} XP`), h('button', { class: 'cta', style: 'margin-bottom:8px', onclick: () => { const res = ui.resolve; MP.g = null; if (res) res(); MP.review = MP.log; go({ name: 'mjreview' }); } }, 'この対局を振り返る'),
+      sh.append(t, h('p', { class: 'note' }, `30000点返し・ウマ10-30　+${r.xp || 0} XP`), MP.en && MP.en.n ? h('p', { class: 'ensum' }, `合間の英語：${MP.en.n}問中 ${MP.en.ok}問 正解`) : '', h('button', { class: 'cta', style: 'margin-bottom:8px', onclick: () => { const res = ui.resolve; MP.g = null; if (res) res(); MP.review = MP.log; go({ name: 'mjreview' }); } }, 'この対局を振り返る'),
         h('div', { class: 'row2' }, h('button', { class: 'cta', onclick: () => { const res = ui.resolve; MP.g = null; if (res) res(); startMJ(); } }, 'もう一回'), h('button', { class: 'cta alt', onclick: () => { const res = ui.resolve; MP.g = null; if (res) res(); go({ name: 'home' }); } }, 'ホーム')));
       return bg;
     }

@@ -555,6 +555,25 @@ details.tip p { margin: 6px 0 2px; font-size: 14px; line-height: 1.7; }
 .rv-h { font-family: var(--font-display); font-weight: 900; font-size: 17px; margin: 18px 0 8px; }
 .hintbar .explain { width: 100%; text-align: center; margin-top: 4px; }
 .mjfoot { margin-top: 10px; }
+/* 麻雀の局の合間の英語 */
+.ensheet { gap: 12px; max-height: 96%; }
+.ensheet > * { flex: none; }
+.ensheet p { margin: 0; }
+.enh { display: flex; flex-direction: column; gap: 3px; }
+.enh small { color: var(--cc); font-size: 12px; font-weight: 800; }
+.enh b { font-size: 18px; font-weight: 900; }
+.ensheet .prompt { margin-bottom: 0; }
+.ensheet .choices { gap: 8px; }
+.ensheet .choice { min-height: 48px; padding: 7px 12px; }
+.enfoot { min-height: 174px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
+@media (max-height: 700px) { .enfoot { min-height: 96px; } }
+@media (max-height: 600px) { .enfoot { min-height: 0; } }
+.enfoot .fb-title.ok { color: var(--good); }
+.enfoot .fb-title.ng { color: var(--bad); font-size: 18px; align-items: flex-start; }
+.enfoot .fb-ex { line-height: 1.6; }
+.enskip { display: flex; justify-content: space-between; gap: 8px; }
+.enskip .off { color: var(--muted); }
+.sheet .ensum { font-weight: 800; margin: -8px 0 0; }
 .mjfoot .sbtn { font-size: 13px; }
 /* ---- TOEIC ---- */
 :root { --c-toeic: var(--c-en); --d-toeic: var(--d-en); }

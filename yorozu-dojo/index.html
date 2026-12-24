@@ -561,6 +561,25 @@ details.tip p { margin: 6px 0 2px; font-size: 14px; line-height: 1.7; }
 .rv-h { font-family: var(--font-display); font-weight: 900; font-size: 17px; margin: 18px 0 8px; }
 .hintbar .explain { width: 100%; text-align: center; margin-top: 4px; }
 .mjfoot { margin-top: 10px; }
+/* 麻雀の局の合間の英語 */
+.ensheet { gap: 12px; max-height: 96%; }
+.ensheet > * { flex: none; }
+.ensheet p { margin: 0; }
+.enh { display: flex; flex-direction: column; gap: 3px; }
+.enh small { color: var(--cc); font-size: 12px; font-weight: 800; }
+.enh b { font-size: 18px; font-weight: 900; }
+.ensheet .prompt { margin-bottom: 0; }
+.ensheet .choices { gap: 8px; }
+.ensheet .choice { min-height: 48px; padding: 7px 12px; }
+.enfoot { min-height: 174px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
+@media (max-height: 700px) { .enfoot { min-height: 96px; } }
+@media (max-height: 600px) { .enfoot { min-height: 0; } }
+.enfoot .fb-title.ok { color: var(--good); }
+.enfoot .fb-title.ng { color: var(--bad); font-size: 18px; align-items: flex-start; }
+.enfoot .fb-ex { line-height: 1.6; }
+.enskip { display: flex; justify-content: space-between; gap: 8px; }
+.enskip .off { color: var(--muted); }
+.sheet .ensum { font-weight: 800; margin: -8px 0 0; }
 .mjfoot .sbtn { font-size: 13px; }
 /* ---- TOEIC ---- */
 :root { --c-toeic: var(--c-en); --d-toeic: var(--d-en); }
@@ -7725,7 +7744,7 @@ const Mahjong3D = (() => {
     if (!soon) pushRemote();
     else if (!Sync.timer) Sync.timer = setTimeout(pushRemote, Date.now() - Sync.pushedAt > 20000 ? 800 : 8000);
   }
-  const SETTINGS = ['goal', 'sound', 'reading', 'autoplay', 'hide', 'mnName', 'mnCyr', 'mnNameAsked', 'mj3d', 'board3d'];
+  const SETTINGS = ['goal', 'sound', 'reading', 'autoplay', 'hide', 'mnName', 'mnCyr', 'mnNameAsked', 'mj3d', 'board3d', 'mjEn'];
   function saveSet() { P.setAt = Date.now(); save(); }
   const stable = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((x) => [x, v[x]])) : v));
   const bare = (o) => { const c = Object.assign({}, o); delete c.rev; delete c.updatedAt; return stable(c); };
@@ -8662,12 +8681,12 @@ const Mahjong3D = (() => {
     return h('span', { class: 'ct ' + (c.cls || '').replace('big', '') }, c.text);
   }
   const choiceText = (c) => (c.tile ? MJ.name(c.tile) + '（' + MJ.yomi(c.tile) + '）' : c.text);
-  function promptEl(ex) {
+  function promptEl(ex, quiet) { // quiet：先に鳴らさず、押したときだけ鳴らす
     const wrap = h('div', { class: 'prompt' });
     if (ex.audio && canSpeak(ex.lang || 'en')) {
       const b = h('button', { class: 'say', 'aria-label': '発音を聞く', onclick: () => speak(ex.audio, false, ex.lang || 'en') }, icon('speaker'));
       wrap.append(b);
-      if (P.autoplay) later(wrap, () => speak(ex.audio, false, ex.lang || 'en'));
+      if (P.autoplay && !quiet) later(wrap, () => speak(ex.audio, false, ex.lang || 'en'));
     }
     wrap.append(h('div', { class: 'bubble' }, h('div', { class: 'main ' + (ex.mainCls || '') }, ex.main), ex.reading && (P.reading || ex.showReading) ? h('div', { class: 'reading' }, ex.reading) : null));
     return wrap;
@@ -9149,6 +9168,7 @@ const Mahjong3D = (() => {
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'モンゴル語の読みを表示'), h('small', {}, 'ローマ字とカナ（目安）')), sw('reading')),
       (() => { const pv = h('small', { class: P.mnCyr ? 'cyr' : null }, P.mnCyr || '物語と自己紹介で使う'); const inp = h('input', { class: 'tin', type: 'text', value: P.mnName || '', placeholder: 'ひらがな', 'aria-label': 'モンゴル語での名前（ひらがな）' }); inp.addEventListener('input', () => { const c = kana2cyr(inp.value); pv.className = c ? 'cyr' : ''; pv.textContent = c || 'ひらがなかカタカナで'; }); inp.addEventListener('change', () => { if (inp.value.trim() && setMnName(inp.value)) pv.textContent = P.mnCyr; }); return h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'モンゴル語での名前'), pv), inp); })(),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '麻雀の卓を3Dで表示'), h('small', {}, '牌・山・河を立体で。重い端末ではオフに')), (() => { const b = h('button', { class: 'switch' + (P.mj3d !== false ? ' on' : ''), role: 'switch', 'aria-checked': String(P.mj3d !== false) }); b.onclick = () => { P.mj3d = P.mj3d === false; b.classList.toggle('on', P.mj3d !== false); b.setAttribute('aria-checked', String(P.mj3d !== false)); if (P.mj3d) Mahjong3D.prepare(); saveSet(); }; return b; })()),
+      h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '麻雀の局の合間に英語を1問'), h('small', {}, 'とばしてもいい。音は勝手に鳴らない')), (() => { const b = h('button', { class: 'switch' + (P.mjEn !== false ? ' on' : ''), role: 'switch', 'aria-label': '麻雀の局の合間に英語を1問', 'aria-checked': String(P.mjEn !== false) }); b.onclick = () => { P.mjEn = P.mjEn === false; b.classList.toggle('on', P.mjEn !== false); b.setAttribute('aria-checked', String(P.mjEn !== false)); saveSet(); }; return b; })()),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'チェス盤を3Dで表示'), h('small', {}, '立体の駒と盤。スマホでは平面のほうが見やすい')), (() => { const b = h('button', { class: 'switch' + (P.board3d === true ? ' on' : ''), role: 'switch', 'aria-checked': String(P.board3d === true) }); b.onclick = () => { P.board3d = P.board3d !== true; b.classList.toggle('on', P.board3d === true); b.setAttribute('aria-checked', String(P.board3d === true)); if (P.board3d) Chess3D.load(); saveSet(); }; return b; })()),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '保存先'), syncEl)),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '最長連続'), h('small', { class: 'num' }, `${P.best}日`)), reset));
@@ -9398,15 +9418,15 @@ const Mahjong3D = (() => {
   // t.last[問題]＝最後に答えた時刻（分）。不正解はマイナスで持つ（古い記録は 1＝正解・0＝不正解）
   const lastAt = (id) => Math.abs(TS().last[id] || 0);
   // 数えるのは最初の答えだけ。その場のやり直しと、答えを見たあとの見直しは正答率に入れない
-  function qRecord(id, ok, ex, cat = ex._cat) {
+  function qRecord(id, ok, ex, cat = ex._cat, L0 = L) { // L0＝いまのレッスン。レッスンの外（麻雀の合間）からは {} を渡す
     if (ex._tries) return;
     const t = TS(); t.last[id] = ok ? nowMin() : -nowMin();
     const ks = Object.keys(t.last); if (ks.length > 800) for (const k of ks.sort((a, b) => lastAt(a) - lastAt(b)).slice(0, ks.length - 800)) delete t.last[k];
-    if (cat && !L.review && !L.mockRev) histPush(cat, ok);
-    if (L.mock && ex._sec) { const m = L.mock[ex._sec]; m[1]++; if (ok) m[0]++; }
+    if (cat && !L0.review && !L0.mockRev) histPush(cat, ok);
+    if (L0.mock && ex._sec) { const m = L0.mock[ex._sec]; m[1]++; if (ok) m[0]++; }
   }
-  function studyTick(sec) {
-    if (!L || (L.cid !== 'toeic' && L.cid !== 'en')) return;
+  function studyTick(sec) { if (L && (L.cid === 'toeic' || L.cid === 'en')) studyAdd(sec); }
+  function studyAdd(sec) {
     const t = TS(), d = today(); t.study[d] = Math.round((t.study[d] || 0) + sec); t.studyTotal = Math.round(t.studyTotal + sec);
     for (const k of Object.keys(t.study)) if (k < daysAgo(60)) delete t.study[k];
   }
@@ -9670,6 +9690,34 @@ const Mahjong3D = (() => {
     const probe = p.probe.map((w) => Object.assign(wordEx(w, 'w2m'), { _probe: 1, tag: `抜き打ち ・ 飛ばした${w.band}点レベルの語` }));
     // 新しい語は、カードを見てすぐではなく、Part 5 をはさんでから思い出させる
     return openLesson([...rev[0], ...p.fresh.map(cardEx), ...p5[0], ...shuffle(p.fresh).map(newQuiz), ...p5[1], ...probe, ...rev[1]], { title: '今日の5分', menuKey: 'daily', back });
+  }
+
+  // ---------- 麻雀の局の合間の1問（画面は play.js の mjEnSheet） ----------
+  // 対局ごとの控え。n＝答えた数、ok＝最初の答えで合った数、skip＝続けて飛ばした数、gap＝何度目の合間か、again＝[間違えた語, 間違えた合間]、seen＝この対局で出した問題
+  const newSide = () => ({ n: 0, ok: 0, skip: 0, gap: 0, again: [], seen: [] });
+  const SIDESKIP = 3; // 続けてこれだけ飛ばしたら、その対局ではもう出さない
+  // 2局前までに間違えた語 → 復習が来ている語 → 新しい語（1日の上限は「今日の5分」と共通）→ Part 5。音を聞く問題は出さない。
+  // 途中で閉じたレッスンに残っている問題は、続きをやるときに出るので、ここでは使わない
+  function sideQuestion(s) {
+    if (P.mjEn === false || s.skip >= SIDESKIP) return null;
+    const left = (pausedOf('toeic') || {}).queue || [], held = new Set(left.map((e) => (e.w ? e.w.id : e._item ? e._item.slice(3) : e._q)));
+    s.gap++; const show = (ex, id, tag) => { if (id) s.seen.push(id); return Object.assign(ex, tag ? { tag } : null); }, not = (id) => !s.seen.includes(id) && !held.has(id);
+    const i = s.again.findIndex(([id, at]) => s.gap - at >= 2 && WBY[id]);
+    if (i >= 0) return show(Object.assign(reviewEx(WBY[s.again.splice(i, 1)[0][0]], true), { _tries: 1 }), null, 'さっき間違えた単語');
+    const due = wordsDue().map((k) => WBY[k.slice(3)]).find((w) => not(w.id)); if (due) return show(reviewEx(due, true), due.id, `復習（${due.band}点レベル）`);
+    const nw = newLeft() > left.filter((e) => e._new && !P.srs[e._item]).length && freshWords().find((w) => not(w.id)); if (nw) return show(Object.assign(newQuiz(nw), { q: 'この単語の意味は？（勘でいい）' }), nw.id, `新しい単語（${nw.band}点レベル）`);
+    const q = choose(poolOf('p5').filter((x) => not(x.id)), 1)[0]; return q ? show(p5Ex(q), q.id) : null;
+  }
+  // 数えるのは最初の答えだけ（レッスンと同じ）
+  function sideAnswer(s, ex, i, sec) {
+    const ok = i === ex.a, word = ex._item ? ex._item.slice(3) : ''; s.skip = 0; studyAdd(Math.min(40, sec));
+    if (!ex._tries) {
+      s.n++; if (ok) s.ok++;
+      if (word) { wordTouch(ex, ok); if (!ex._new) histPush('words', ok); }
+      else { qRecord(ex._q, ok, ex, ex._cat, {}); if (ok) removeMistake('toeic', ex); else addMistake('toeic', ex); }
+    }
+    if (!ok && word) s.again.push([word, s.gap]);
+    awardXP(1); return ok;
   }
 
   // ---------- 実力チェック：帯ごとに5語。4語わかれば次の帯へ、2語わからなければそこから始める ----------
@@ -10599,7 +10647,7 @@ const Mahjong3D = (() => {
 
   // ---------------- 麻雀 ----------------
   const SEATN = ['あなた', '下家', '対面', '上家'];
-  const MP = { g: null, ui: { kind: 'idle' }, length: 'tonpu', hints: true, reveal: false, callPrompt: true, aka: true, quitArmed: false };
+  const MP = { g: null, ui: { kind: 'idle' }, length: 'tonpu', hints: true, reveal: false, callPrompt: true, aka: true, quitArmed: false, en: null, ask: false };
   const fmt = (n) => n.toLocaleString('ja-JP');
   const tT = (t, cls = '') => { const el = tileEl(MJ.code(t)); if (cls) el.className += ' ' + cls; return el; };
   function tId(id, cls = '') {
@@ -10658,6 +10706,7 @@ const Mahjong3D = (() => {
   function mjRefresh() { if (view.name === 'mjplay') { const y = window.scrollY; render(); window.scrollTo(0, y); } }
   function startMJ(resume) {
     MP.log = resume && resume.log ? resume.log : newLog(); MP.review = null; MP.peek = false;
+    MP.en = (resume && resume.en) || newSide(); MP.ask = false;
     if (resume) { MP.length = resume.rules.length; MP.aka = resume.rules.aka; }
     const human = {
       onTurn: (g, seat, opts) => new Promise((resolve) => {
@@ -10674,7 +10723,7 @@ const Mahjong3D = (() => {
       hooks: {
         emit: (ev, seat, meld) => {
           if (MP.g !== g || ev === 'result') return;
-          if (ev === 'start') { MP.news = MP.card = null; playSet('mj', Object.assign(g.snapshot(), { log: MP.log })); save(); }
+          if (ev === 'start') { MP.news = MP.card = null; playSet('mj', Object.assign(g.snapshot(), { log: MP.log, en: MP.en })); save(); }
           let text = null;
           if (ev === 'discard') { const rv = g.players[seat].river[g.players[seat].river.length - 1]; if (rv && rv.riichi) { text = 'リーチ'; if (seat === 0 && MP.log) MP.log.riichi++; } if (seat !== 0) sfx('tile'); }
           if (ev === 'discard' && seat === 0) MP.news = MP.card = null;
@@ -10686,6 +10735,10 @@ const Mahjong3D = (() => {
           if (!['turn', 'ron', 'call', 'auto'].includes(MP.ui.kind)) MP.ui = { kind: 'idle' }; mjRefresh();
         },
         sleep: (kind, seat) => {
+          if (kind === 'start' && MP.ask && MP.g === g) { // 次の局が配られ、保存も済んだところで1問。ここで閉じても、前の局の結果は消えない
+            MP.ask = false; let ex = null; try { ex = sideQuestion(MP.en); } catch { /* 出せなくても、対局は続ける */ }
+            if (ex) return new Promise((resolve) => { MP.ui = { kind: 'en', ex, resolve, at: Date.now(), pick: -1 }; mjRefresh(); }).then(() => wait(450));
+          }
           if (kind === 'call') return seat === 0 ? wait(250) : holdMJ(CALLMS);
           const card = MP.g === g && kind === 'discard' && MP.card && MP.card.seat === seat ? MP.card : null; // 鳴いた人の1打
           if (card) return holdMJ(CALLOUTMS).then(() => { if (MP.card === card) MP.card = null; });
@@ -10991,6 +11044,7 @@ const Mahjong3D = (() => {
     if (ui.kind === 'result' && ui.at && Date.now() - ui.at < 1300) setTimeout(() => { if (MP.ui === ui) mjRefresh(); }, 1350 - (Date.now() - ui.at));
     else if ((ui.kind === 'result' || ui.kind === 'end') && MP.peek) act.replaceChildren(h('button', { class: 'abtn', onclick: () => { MP.peek = false; mjRefresh(); } }, '結果に戻る'));
     else if (ui.kind === 'result' || ui.kind === 'end') root.append(mjResultSheet(g, ui));
+    else if (ui.kind === 'en') root.append(mjEnSheet(g, ui));
     const quit = () => { if (!MP.quitArmed && ui.kind !== 'end') { MP.quitArmed = true; mjRefresh(); setTimeout(() => { if (MP.quitArmed) { MP.quitArmed = false; mjRefresh(); } }, 3000); return; } quitMJ(); };
     const tog = (key, label) => h('button', { class: 'chip tog' + (MP[key] ? ' on' : ''), 'aria-pressed': String(MP[key]), onclick: () => { MP[key] = !MP[key]; mjRefresh(); } }, label);
     app.append(playTopbar('麻雀', null, () => go({ name: 'home' }), h('span', { class: 'togs' }, tog('hints', 'ヒント'), tog('callPrompt', '鳴き'), tog('reveal', '手牌'), box3d ? h('button', { class: 'chip tog', onclick: () => Mahjong3D.toggleView() }, '視点') : null)), root);
@@ -11008,16 +11062,47 @@ const Mahjong3D = (() => {
     (melds || []).forEach((m) => hd.append(meldEl(m, owner)));
     return hd;
   }
+  // 局の合間の英語。答えなくても次へ進める。音は、スピーカーを押したときだけ
+  function mjEnSheet(g, ui) {
+    const sh = h('div', { class: 'sheet ensheet', role: 'dialog', 'aria-label': '局の合間の英語', style: cvars('toeic') });
+    const at = g.kyokuName() + (g.honba ? `${g.honba}本場` : ''), ex = ui.ex;
+    const live = () => MP.ui === ui && Date.now() - ui.at > 400; // 「次の局へ」を続けて2度押した指で、答えや「とばす」まで押さないように
+    const close = () => { const r = ui.resolve; stopSpeech(); MP.ui = { kind: 'idle' }; mjRefresh(); r(); };
+    const keep = () => { if (P.play && P.play.mj) P.play.mj.en = MP.en; save(true); }; // 同期で P が差し替わっていても、この対局の控えを残す
+    const pen = document.createElement('canvas').getContext('2d'); pen.font = `700 16px ${getComputedStyle(document.body).fontFamily}`;
+    const room = (Math.min(window.innerWidth, 600) - 40) / 2 - 68, short = (t) => pen.measureText(t).width <= room; // 2列に並べても、選択肢が1行に収まるか
+    const fill = () => {
+      const done = ui.pick >= 0, ok = ui.pick === ex.a, foot = h('div', { class: 'enfoot' });
+      const list = h('div', { class: 'choices' + (ex.choices.every((c) => short(c.text)) ? ' grid' : '') });
+      ex.choices.forEach((c, i) => list.append(h('button', { class: 'choice' + (!done ? '' : i === ex.a ? ' right' : i === ui.pick ? ' wrong' : ''), disabled: done || !!ui.off, onclick: () => {
+        if (!live() || ui.pick >= 0) return; ui.pick = i; const right = sideAnswer(MP.en, ex, i, (Date.now() - ui.at) / 1000); ui.told = Date.now(); keep(); sfx(right ? 'good' : 'bad'); fill();
+      } }, h('span', { class: 'kbd' }, ex.letters ? 'ABCD'[i] : i + 1), choiceBody(c))));
+      const next = h('button', { class: 'cta', onclick: () => { if (MP.ui !== ui) return; if (ui.told) { studyAdd(Math.min(20, (Date.now() - ui.told) / 1000)); keep(); } close(); } }, `${at}へ`);
+      if (ui.off) foot.append(h('p', {}, 'わかった、もう出さない。'), h('p', { class: 'note' }, '戻すときは、ホームの「設定」で。'), next);
+      else if (done) {
+        const say = ex.audio || ex.sayAfter;
+        foot.append(h('div', { class: 'fb-title ' + (ok ? 'ok' : 'ng') }, icon(ok ? 'check' : 'x'), ok ? '正解' : `正解は ${choiceText(ex.choices[ex.a])}`),
+          h('div', { class: 'fb-ex' }, ex.ex, say && canSpeak() ? h('button', { class: 'mini-say', 'aria-label': '発音を聞く', onclick: () => speak(say) }, icon('speaker')) : null, !ok && ex._item ? h('span', { class: 'note' }, ' あとでもう一度出る。') : null), next);
+      } else {
+        foot.append(MP.en.skip === SIDESKIP - 1 ? h('p', { class: 'note' }, 'これもとばすと、この対局ではもう出ない。') : '',
+          h('div', { class: 'enskip' }, h('button', { class: 'linkbtn off', onclick: () => { if (!live()) return; P.mjEn = false; saveSet(); ui.off = true; fill(); } }, '今後は出さない'), // 「次の局へ」と同じ右下には置かない
+            h('button', { class: 'linkbtn', onclick: () => { if (!live()) return; MP.en.skip++; keep(); close(); } }, `とばして${at}へ`)));
+      }
+      sh.replaceChildren(h('div', { class: 'enh' }, h('small', {}, `局の合間の1問 ・ ${ex.tag}`), h('b', {}, ex.q)), promptEl(ex, true), list, foot);
+      if (done || ui.off) queueMicrotask(() => { sh.scrollTop = sh.scrollHeight; }); // 低い画面では、答えの説明と「次の局へ」が見えるところまで送る（卓ごと描き直したときは、画面に載ってから）
+    };
+    fill(); return h('div', { class: 'sheet-bg' }, sh);
+  }
   function mjResultSheet(g, ui) {
     const r = ui.r;
     const bg = h('div', { class: 'sheet-bg' }); const sh = h('div', { class: 'sheet', role: 'dialog', 'aria-label': '結果' }); bg.append(sh);
-    const next = (label) => h('button', { class: 'cta', onclick: () => { const res = ui.resolve; MP.ui = { kind: 'idle' }; MP.peek = false; mjRefresh(); res(); } }, label);
+    const next = (label) => h('button', { class: 'cta', onclick: () => { const res = ui.resolve; MP.ui = { kind: 'idle' }; MP.peek = false; MP.ask = true; mjRefresh(); res(); } }, label);
     const deltas = (d) => h('div', { class: 'deltas' }, ...[0, 1, 2, 3].map((s) => h('div', {}, h('div', { class: 'dn' }, SEATN[s]), h('div', { class: 'num ' + (d[s] > 0 ? 'plus' : d[s] < 0 ? 'minus' : '') }, d[s] > 0 ? '+' + fmt(d[s]) : d[s] ? fmt(d[s]) : '±0'), h('div', { class: 'num dn' }, fmt(g.scores[s])))));
     if (r.type === 'end') {
       sh.append(h('h3', {}, { single: '対局終了', tonpu: '東風戦 終了', hanchan: '半荘戦 終了' }[g.rules.length]));
       const t = h('table', { class: 'dtable rank' });
       r.rank.forEach((s, i) => t.append(h('tr', { class: s === 0 ? 'me' : '' }, h('td', {}, `${i + 1}位`), h('td', {}, SEATN[s]), h('td', { class: 'num' }, fmt(r.scores[s]) + '点'), h('td', { class: 'num' }, `${r.pts[s] > 0 ? '+' : ''}${r.pts[s].toFixed(1)}`))));
-      sh.append(t, h('p', { class: 'note' }, `30000点返し・ウマ10-30　+${r.xp || 0} XP`), h('button', { class: 'cta', style: 'margin-bottom:8px', onclick: () => { const res = ui.resolve; MP.g = null; if (res) res(); MP.review = MP.log; go({ name: 'mjreview' }); } }, 'この対局を振り返る'),
+      sh.append(t, h('p', { class: 'note' }, `30000点返し・ウマ10-30　+${r.xp || 0} XP`), MP.en && MP.en.n ? h('p', { class: 'ensum' }, `合間の英語：${MP.en.n}問中 ${MP.en.ok}問 正解`) : '', h('button', { class: 'cta', style: 'margin-bottom:8px', onclick: () => { const res = ui.resolve; MP.g = null; if (res) res(); MP.review = MP.log; go({ name: 'mjreview' }); } }, 'この対局を振り返る'),
         h('div', { class: 'row2' }, h('button', { class: 'cta', onclick: () => { const res = ui.resolve; MP.g = null; if (res) res(); startMJ(); } }, 'もう一回'), h('button', { class: 'cta alt', onclick: () => { const res = ui.resolve; MP.g = null; if (res) res(); go({ name: 'home' }); } }, 'ホーム')));
       return bg;
     }

@@ -445,6 +445,87 @@ test('狭い画面：長い単語が途中で折れない・数字が枠から�
   }
 });
 
+// 局の合間の英語。山を積んで、どの局も親の九種九牌ですぐ流れるようにする
+async function gapScene(b, o = {}) {
+  const d = await device(b, Object.assign({ saved: saved({}, { mj3d: false }), noVoice: true }, o)), p = d.page; await quickMJ(p); if (o.start !== false) await p.locator('.cta', { hasText: '対局をはじめる' }).click(); return d;
+}
+const quickMJ = (p) => T(p, (wl) => { const t = window.__T, G = t.MJG.Game.prototype, run = G.run; G.shuffle = (a) => { a.splice(0, a.length, ...wl); return a; }; G.run = function () { if (!this.handNo) this.dealer = this.startDealer = 1; return run.call(this); }; t.go({ name: 'mjplay' }); }, wall('quick'));
+const kindMJ = (p) => T(p, () => window.__T.MP.ui.kind);
+const nextHand = async (p) => { await p.locator('.sheet .cta', { hasText: '次の局へ' }).click(); await until(p, () => ['en', 'result', 'end'].includes(window.__T.MP.ui.kind) && (window.__T.MP.ui.kind === 'en' ? document.querySelector('.ensheet') : document.querySelector('.sheet .cta'))); return kindMJ(p); };
+const enPick = async (p, right) => { await p.waitForTimeout(450); const i = await T(p, () => window.__T.MP.ui.ex.a); await p.locator('.ensheet .choice').nth(right ? i : (i + 1) % 4).click(); };
+const enSkip = async (p) => { await p.waitForTimeout(450); await p.locator('.ensheet .linkbtn', { hasText: 'とばして' }).click(); };
+const enWord = (p) => T(p, () => (window.__T.MP.ui.ex._item || '').slice(3));
+
+test('麻雀：局の合間に、英語が1問出る', async (b) => {
+  const d = await gapScene(b, { clips: true }), p = d.page; ok(await nextHand(p) === 'en', '「次の局へ」を押すと、次の局の前に1問出る');
+  const s = await T(p, () => { const t = window.__T, m = t.getP().play.mj; return { honba: m.honba, turn: t.MP.g.players[1].drawn, plays: window.__plays.length, blocked: window.__blocked || 0, q: document.querySelector('.ensheet').innerText }; });
+  ok(s.honba === 1 && s.turn == null, '前の局の結果は保存済みで、次の局はまだ始まっていない', JSON.stringify(s)); ok(/新しい単語（300点レベル）/.test(s.q) && /勘でいい/.test(s.q), '復習が来ていなければ、新しい単語', s.q); ok(!s.plays && !s.blocked, '勝手に音を鳴らさない', JSON.stringify(s));
+  const w1 = await enWord(p); await p.locator('.ensheet .say').click(); await until(p, () => window.__plays.length > 1); ok(texts(await heard(p)).includes(await T(p, () => window.__T.MP.ui.ex.audio)), 'スピーカーを押せば、録音が鳴る');
+  await enPick(p, true); ok(await p.locator('.ensheet .choice.right').count() === 1 && !(await p.locator('.ensheet .choice.wrong').count()) && /正解/.test(await p.textContent('.enfoot')) && /東1局1本場へ/.test(await p.textContent('.enfoot .cta')), '1回押せば、その場で答えがわかる', await p.textContent('.enfoot'));
+  const r = await T(p, (w) => { const t = window.__T, P = t.getP(), x = t.TS(); return { box: (P.srs['tw.' + w] || [])[0], n: x.newDay.n, xp: P.xp, sec: x.study[t.today()], hist: x.hist.words || '', en: P.play.mj.en }; }, w1); ok(r.box === 1 && r.n === 1 && r.xp === 1 && r.hist === '' && r.en.n === 1 && r.en.ok === 1, '単語の復習予定と「今日の新しい語」に数える', JSON.stringify(r));
+  await p.waitForTimeout(1600); ok(await kindMJ(p) === 'en', '自分で押すまで、次の局は始まらない'); await p.locator('.enfoot .cta').click(); await until(p, () => window.__T.MP.ui.kind === 'result'); ok(await T(p, () => window.__T.MP.g.honba) === 1 && await T(p, () => window.__T.TS().study[window.__T.today()]) >= 1, '押すと対局が続き、かけた時間も学習時間に入る');
+  await until(p, () => document.querySelector('.sheet .cta')); await nextHand(p); const w2 = await enWord(p); ok(w2 && w2 !== w1, '同じ対局で、同じ語は続けて出ない', `${w1} → ${w2}`); await enPick(p, false); ok(await p.locator('.ensheet .choice.wrong').count() === 1 && /正解は/.test(await p.textContent('.enfoot')) && /あとでもう一度出る/.test(await p.textContent('.enfoot')), '間違えたら、正解と「あとでもう一度」が出る'); ok(await T(p, (w) => window.__T.getP().srs['tw.' + w][0], w2) === 0, '間違えた語は、箱0から');
+  await p.locator('.enfoot .cta').click(); await until(p, () => document.querySelector('.sheet .cta') && window.__T.MP.ui.kind === 'result'); await nextHand(p); ok(await enWord(p) !== w2, 'すぐ次の合間には出さない'); await enPick(p, true); await p.locator('.enfoot .cta').click();
+  await until(p, () => document.querySelector('.sheet .cta') && window.__T.MP.ui.kind === 'result'); await nextHand(p); ok(await enWord(p) === w2 && /さっき間違えた単語/.test(await p.textContent('.ensheet')), '2局あとに、間違えた語がもう一度出る', await p.textContent('.ensheet')); await enPick(p, true);
+  ok(await T(p, (w) => window.__T.getP().srs['tw.' + w][0], w2) === 0, 'やり直しの正解で、復習の間隔は伸ばさない'); await T(p, () => { window.__T.MP.g.scores = [30000, 25000, 23000, 22000]; window.__T.MP.g.over = true; }); await p.locator('.enfoot .cta').click();
+  await until(p, () => document.querySelector('.sheet .cta') && window.__T.MP.ui.kind === 'result'); ok(await nextHand(p) === 'end', '最後の局のあとは、出さずに終局へ'); ok(/合間の英語：3問中 2問 正解/.test(await p.textContent('.sheet')), '終局の画面に、最初の答えの正答数が出る', await p.textContent('.sheet')); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('麻雀：合間の英語は、とばせる・切れる', async (b) => {
+  const d = await gapScene(b), p = d.page; await nextHand(p); const w = await enWord(p); await T(p, () => { window.__T.MP.ui.at = Date.now(); }); await p.locator('.ensheet .linkbtn').last().click(); await p.locator('.ensheet .choice').first().click(); ok(await kindMJ(p) === 'en' && await T(p, () => window.__T.MP.ui.pick) === -1, '「次の局へ」を2度押しした勢いでは、答えたことにも、とばしたことにもならない');
+  await enSkip(p); await until(p, () => document.querySelector('.sheet .cta') && window.__T.MP.ui.kind === 'result'); const r = await T(p, (w) => { const t = window.__T, P = t.getP(); return { srs: P.srs['tw.' + w] || null, xp: P.xp || 0, n: P.play.mj.en.n, sec: t.TS().study[t.today()] || 0 }; }, w); ok(!r.srs && !r.xp && !r.n && !r.sec, 'とばしたら、何も記録しない', JSON.stringify(r));
+  await nextHand(p); await enSkip(p); await until(p, () => document.querySelector('.sheet .cta') && window.__T.MP.ui.kind === 'result'); await nextHand(p); ok(/これもとばすと/.test(await p.textContent('.ensheet')), '3回目は、とばす前に知らせる'); await enSkip(p); await until(p, () => document.querySelector('.sheet .cta') && window.__T.MP.ui.kind === 'result');
+  ok(await nextHand(p) === 'result', '3回続けてとばしたら、その対局ではもう出ない'); await T(p, () => { window.__T.MP.g = null; window.__T.startMJ(); }); await until(p, () => document.querySelector('.sheet .cta')); ok(await nextHand(p) === 'en', '次の対局では、また出る');
+  await p.waitForTimeout(450); await p.locator('.ensheet .linkbtn', { hasText: '今後は出さない' }).click(); ok(await T(p, () => window.__T.getP().mjEn) === false && /もう出さない/.test(await p.textContent('.enfoot')) && /設定/.test(await p.textContent('.enfoot')), '「今後は出さない」で切れ、戻し方も出る'); await p.locator('.enfoot .cta').click();
+  await until(p, () => document.querySelector('.sheet .cta') && window.__T.MP.ui.kind === 'result'); ok(await nextHand(p) === 'result', '切ったら出ない'); await reload(p); ok(await T(p, () => window.__T.getP().mjEn) === false, '開き直しても、切れたまま');
+  await T(p, () => { window.__T.go({ name: 'home' }); window.__T.openSettings(); }); const sw = p.getByRole('switch', { name: '麻雀の局の合間に英語を1問' }); ok(await sw.getAttribute('aria-checked') === 'false', '設定でも、切れている'); await sw.click(); ok(await T(p, () => window.__T.getP().mjEn) === true && await sw.getAttribute('aria-checked') === 'true', '設定で戻せる');
+  const m = await T(p, () => { const { mergeProgress: M } = window.__T, a = { updatedAt: 9, setAt: 1, mjEn: true }, b = { updatedAt: 5, setAt: 3, mjEn: false }; return [M(a, b).mjEn, M(b, a).mjEn, M({ updatedAt: 9 }, { updatedAt: 5 }).mjEn]; }); ok(m[0] === false && m[1] === false && m[2] === undefined, '2台の端末では、あとから変えた方が残る', JSON.stringify(m)); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('麻雀：合間の英語と、対局の続き', async (b) => {
+  const d = await gapScene(b), p = d.page; await nextHand(p); await enPick(p, true); await p.waitForTimeout(100); await reload(p); await quickMJ(p); await p.locator('.cta', { hasText: '続きから（東1局・1本場' }).click(); await until(p, () => document.querySelector('.sheet .cta')); ok(await T(p, () => window.__T.MP.en.n) === 1, '答えたあとに閉じても、続きの局から始まり、数も残る', JSON.stringify(await T(p, () => window.__T.MP.en))); ok(await nextHand(p) === 'en', '続きの対局でも、次の合間に出る');
+  await T(p, () => { const t = window.__T, P = t.getP(); delete P.play.mj.en; t.save(); }); await reload(p); await quickMJ(p); await p.locator('.cta', { hasText: '続きから' }).click(); await until(p, () => document.querySelector('.sheet .cta')); ok(await nextHand(p) === 'en', '前の版で途中だった対局も、そのまま続けられる');
+  await T(p, () => { window.__T.MP.g = null; window.__T.MP.length = 'single'; window.__T.startMJ(); }); await until(p, () => document.querySelector('.sheet .cta')); await p.locator('.sheet .cta', { hasText: '次の局へ' }).click(); await until(p, () => window.__T.MP.ui.kind !== 'result'); ok(await kindMJ(p) === 'end' && !/合間の英語/.test(await p.textContent('.sheet')), '1局だけの対局では、出ない'); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('麻雀：合間に出す問題の選び方', async (b) => {
+  const due = Object.fromEntries(['meeting', 'office', 'price'].map((w) => ['tw.' + w, [2, day() - 1, 5]])); const d = await device(b, { saved: saved({}, { srs: due }), clips: true }), p = d.page;
+  const r = await T(p, () => {
+    const t = window.__T, tag = (e) => (e ? e.tag : null), out = {}; let s = t.newSide(); const got = [1, 2, 3, 4].map(() => t.sideQuestion(s)); out.order = got.map((e) => e._item.slice(3)); out.tags = got.map(tag);
+    out.listen = Array.from({ length: 60 }, () => t.sideQuestion(t.newSide())).filter((e) => e.listen || e.t !== 'mc').length;
+    const P = t.getP(); P.srs = {}; t.startDaily(); const q = t.getL().queue, held = new Set(q.map((e) => (e.w ? e.w.id : e._item ? e._item.slice(3) : e._q))), fresh = q.filter((e) => e._new).length; t.go({ name: 'home' });
+    P.paused.toeic = { at: Date.now(), s: JSON.parse(JSON.stringify(Object.assign({}, t.getL(), { wrong: [], srsSeen: [] }))) }; s = t.newSide(); const a = Array.from({ length: 12 }, () => t.sideQuestion(s)); out.held = a.filter((e) => held.has(e._item ? e._item.slice(3) : e._q)).length; out.fresh = fresh;
+    P.paused = {}; t.TS().newDay = { d: t.today(), n: 9 }; s = t.newSide(); const w9 = t.sideQuestion(s); t.TS().newDay.n = 10; out.cap = [!!w9._new, tag(t.sideQuestion(s))];
+    const seen = []; s = t.newSide(); for (let i = 0; i < 400; i++) { const e = t.sideQuestion(s); if (!e) break; seen.push(e._q); } out.p5 = [seen.length, new Set(seen).size, seen.filter((x) => t.RESERVED.has(x)).length, t.poolOf('p5').length];
+    out.skip = t.sideQuestion(Object.assign(t.newSide(), { skip: 3 })); P.mjEn = false; out.off = t.sideQuestion(t.newSide()); return out;
+  });
+  ok(r.order.slice(0, 3).sort().join() === 'meeting,office,price' && /^復習/.test(r.tags[0]) && /^新しい単語/.test(r.tags[3]), '復習が来ている語 → 新しい語、の順', JSON.stringify([r.order, r.tags])); ok(r.listen === 0, '音を聞く問題や、長く打ちこむ問題は出さない', String(r.listen));
+  ok(r.fresh >= 5 && r.held === 0, '途中の「今日の5分」に残っている問題は、先に使わない', JSON.stringify([r.fresh, r.held])); ok(r.cap[0] && /^Part 5/.test(r.cap[1]), '新しい語は「今日の5分」と合わせて1日10語まで。使い切ったら Part 5', JSON.stringify(r.cap));
+  ok(r.p5[2] === 0 && r.p5[0] === r.p5[1] && r.p5[0] === r.p5[3], '模試専用の問題は使わず、1つの対局で同じ問題を2度出さない', JSON.stringify(r.p5)); ok(r.skip === null && r.off === null, '3回とばしたあと・切ってあるときは、何も選ばない'); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('麻雀：合間の Part 5 を、レッスンと同じに記録する', async (b) => {
+  const d = await gapScene(b, { saved: saved({ newDay: { d: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), n: 10 } }, { mj3d: false }) }), p = d.page; await nextHand(p); const id = await T(p, () => window.__T.MP.ui.ex._q); ok(/^[a-z]+5\./.test(id) && /Part 5/.test(await p.textContent('.ensheet')), '単語の分を使い切った日は、Part 5 が出る', id); await enPick(p, false);
+  const r = await T(p, (id) => { const t = window.__T, P = t.getP(), x = t.TS(); return { last: x.last[id], hist: Object.entries(x.hist).filter(([k]) => k.startsWith('p5:')).map((e) => e[1]).join(), note: P.mistakes.toeic.length, txt: document.querySelector('.enfoot').innerText }; }, id); ok(r.last < 0 && r.hist === '0' && r.note === 1, '間違えたら、正答率と間違いノートに入る', JSON.stringify(r)); ok(/訳：/.test(r.txt), '解説と訳が出る', r.txt); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('麻雀：合間の英語が、小さい画面でも重ならない', async (b) => {
+  for (const [width, height] of [[320, 568], [375, 640], [390, 780]]) {
+    const d = await gapScene(b, { viewport: { width, height } }), p = d.page; await nextHand(p); await T(p, () => document.fonts && document.fonts.ready.then(() => 0));
+    const bad = await T(p, async () => {
+      const t = window.__T, out = [], P5 = t.TD.p5.filter((x) => !t.RESERVED.has(x.id)), top = (a, f, n) => a.slice().sort((x, y) => f(y) - f(x)).slice(0, n); const ws = t.TD.words, len = (s) => [...(s || '')].length;
+      const exs = [...top(P5, (q) => len(q.q + q.ex), 6).map(t.p5Ex), ...top(P5, (q) => len(q.choices.join('')), 6).map(t.p5Ex), ...top(ws, (w) => len(w.ja), 6).map((w) => t.wordEx(w, 'w2m')), ...top(ws, (w) => len(w.w), 6).map((w) => t.wordEx(w, 'm2w')), ...top(ws.filter((w) => w.form && w.exJa), (w) => len(w.ex + w.exJa), 6).map((w) => t.wordEx(w, 'cloze')), ...ws.filter((_, i) => i % 9 === 0).map((w) => t.wordEx(w, 'm2w'))];
+      for (const ex of exs) for (const pick of [-1, (ex.a + 1) % 4]) {
+        Object.assign(t.MP.ui, { ex, pick, told: pick < 0 ? 0 : Date.now() }); t.mjRefresh(); await null; const s = document.querySelector('.ensheet'), box = (e) => e.getBoundingClientRect(), name = ex.main.slice(0, 24) + (pick < 0 ? '' : '（答えたあと）'); const kids = [...s.children].map(box);
+        if (kids.some((k, i) => i && k.top < kids[i - 1].bottom - 1) || box(s.querySelector('.enfoot').firstElementChild || s).top < box(s.querySelector('.choices')).bottom - 1) out.push('重なり：' + name); if (s.scrollWidth > s.clientWidth + 1) out.push('横にはみ出す：' + name);
+        if (pick >= 0 && box(s.querySelector('.enfoot .cta')).bottom > innerHeight) out.push('「次へ」が画面の外：' + name);
+        for (const c of s.querySelectorAll('.choice .ct')) { const n = c.firstChild, r = document.createRange(); let k = 0; for (const w of n.data.split(/(?<=[ ・])/)) { r.setStart(n, k); r.setEnd(n, k + w.trimEnd().length); if (/^[a-z]/i.test(w) && new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size > 1) out.push('単語が途中で折れる：' + n.data); k += w.length; } }
+      }
+      return out;
+    }); ok(!bad.length, `${width}×${height}：重ならず、答えたあとは「次の局へ」が見える`, [...new Set(bad)].slice(0, 6).join(' / ')); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+  }
+});
+
 (async () => {
   const b = await chromium.launch();
   for (const [name, f] of tests) { if (only && !name.includes(only)) continue; console.log('■', name); try { await f(b); } catch (e) { bad++; console.log('  NG  途中で止まった：', e.message.split('\n').slice(0, 3).join(' / ')); } }

@@ -108,7 +108,7 @@
     if (!soon) pushRemote();
     else if (!Sync.timer) Sync.timer = setTimeout(pushRemote, Date.now() - Sync.pushedAt > 20000 ? 800 : 8000);
   }
-  const SETTINGS = ['goal', 'sound', 'reading', 'autoplay', 'hide', 'mnName', 'mnCyr', 'mnNameAsked', 'mj3d', 'board3d'];
+  const SETTINGS = ['goal', 'sound', 'reading', 'autoplay', 'hide', 'mnName', 'mnCyr', 'mnNameAsked', 'mj3d', 'board3d', 'mjEn'];
   function saveSet() { P.setAt = Date.now(); save(); }
   const stable = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((x) => [x, v[x]])) : v));
   const bare = (o) => { const c = Object.assign({}, o); delete c.rev; delete c.updatedAt; return stable(c); };
@@ -963,12 +963,12 @@
     return h('span', { class: 'ct ' + (c.cls || '').replace('big', '') }, c.text);
   }
   const choiceText = (c) => (c.tile ? MJ.name(c.tile) + '（' + MJ.yomi(c.tile) + '）' : c.text);
-  function promptEl(ex) {
+  function promptEl(ex, quiet) { // quiet：先に鳴らさず、押したときだけ鳴らす
     const wrap = h('div', { class: 'prompt' });
     if (ex.audio && canSpeak(ex.lang || 'en')) {
       const b = h('button', { class: 'say', 'aria-label': '発音を聞く', onclick: () => speak(ex.audio, false, ex.lang || 'en') }, icon('speaker'));
       wrap.append(b);
-      if (P.autoplay) later(wrap, () => speak(ex.audio, false, ex.lang || 'en'));
+      if (P.autoplay && !quiet) later(wrap, () => speak(ex.audio, false, ex.lang || 'en'));
     }
     wrap.append(h('div', { class: 'bubble' }, h('div', { class: 'main ' + (ex.mainCls || '') }, ex.main), ex.reading && (P.reading || ex.showReading) ? h('div', { class: 'reading' }, ex.reading) : null));
     return wrap;
@@ -1450,6 +1450,7 @@
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'モンゴル語の読みを表示'), h('small', {}, 'ローマ字とカナ（目安）')), sw('reading')),
       (() => { const pv = h('small', { class: P.mnCyr ? 'cyr' : null }, P.mnCyr || '物語と自己紹介で使う'); const inp = h('input', { class: 'tin', type: 'text', value: P.mnName || '', placeholder: 'ひらがな', 'aria-label': 'モンゴル語での名前（ひらがな）' }); inp.addEventListener('input', () => { const c = kana2cyr(inp.value); pv.className = c ? 'cyr' : ''; pv.textContent = c || 'ひらがなかカタカナで'; }); inp.addEventListener('change', () => { if (inp.value.trim() && setMnName(inp.value)) pv.textContent = P.mnCyr; }); return h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'モンゴル語での名前'), pv), inp); })(),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '麻雀の卓を3Dで表示'), h('small', {}, '牌・山・河を立体で。重い端末ではオフに')), (() => { const b = h('button', { class: 'switch' + (P.mj3d !== false ? ' on' : ''), role: 'switch', 'aria-checked': String(P.mj3d !== false) }); b.onclick = () => { P.mj3d = P.mj3d === false; b.classList.toggle('on', P.mj3d !== false); b.setAttribute('aria-checked', String(P.mj3d !== false)); if (P.mj3d) Mahjong3D.prepare(); saveSet(); }; return b; })()),
+      h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '麻雀の局の合間に英語を1問'), h('small', {}, 'とばしてもいい。音は勝手に鳴らない')), (() => { const b = h('button', { class: 'switch' + (P.mjEn !== false ? ' on' : ''), role: 'switch', 'aria-label': '麻雀の局の合間に英語を1問', 'aria-checked': String(P.mjEn !== false) }); b.onclick = () => { P.mjEn = P.mjEn === false; b.classList.toggle('on', P.mjEn !== false); b.setAttribute('aria-checked', String(P.mjEn !== false)); saveSet(); }; return b; })()),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'チェス盤を3Dで表示'), h('small', {}, '立体の駒と盤。スマホでは平面のほうが見やすい')), (() => { const b = h('button', { class: 'switch' + (P.board3d === true ? ' on' : ''), role: 'switch', 'aria-checked': String(P.board3d === true) }); b.onclick = () => { P.board3d = P.board3d !== true; b.classList.toggle('on', P.board3d === true); b.setAttribute('aria-checked', String(P.board3d === true)); if (P.board3d) Chess3D.load(); saveSet(); }; return b; })()),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '保存先'), syncEl)),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '最長連続'), h('small', { class: 'num' }, `${P.best}日`)), reset));
