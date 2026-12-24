@@ -7,7 +7,7 @@ const wrap = (name, files, names) => `const ${name} = (() => {\n${files.map(p).j
 const scripts = [
   wrap('TOEIC_EXTRA', ['toeic-extra/vocab.js', 'toeic-extra/drills.js', 'toeic-extra/part6.js', 'toeic-extra/part1.js', 'toeic-extra/part1-art.js', 'toeic-extra/easy.js'], 'VOCAB, LESSONS, P5, P2, P34, P7, P6, P1, P1_ART, EASY'),
   wrap('MN_STORY', ['mn-story/data.js'], 'PEOPLE, LETTER, CHAPTERS, PROLOGUE, PRAISE') + '\n' + wrap('MN_ART', ['mn-story/art.js'], 'drawScene, drawBust, drawCount'),
-  ...['audio-index.js', 'content.js', 'toeic-data.js', 'mahjong.js', 'mjgame.js', 'chessai.js', 'board3d.js', 'mj3d.js'].map(p),
+  ...['audio-index.js', 'content.js', 'toeic-data.js', 'mahjong.js', 'mjgame.js', 'chessai.js', 'pieces.js', 'board3d.js', 'mj3d.js'].map(p),
   app,
 ];
 for (const s of scripts) if (s.includes('</script')) throw new Error('スクリプトの中に </script がある');

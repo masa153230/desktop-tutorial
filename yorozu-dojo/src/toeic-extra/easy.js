@@ -67,7 +67,7 @@ P5: `
 1|比較|This is the ------- book I have ever read.|most interesting;more interesting;interesting;interestingly|the 〜 I have ever read（今まで読んだ中でいちばん〜）は最上級。長い語なので most をつける。訳：これは、今まで読んだ中でいちばんおもしろい本だ。
 1|比較|Taking the train is ------- expensive than taking a taxi.|less;least;little;few|than があるので比較級。less expensive で「（〜より）高くない」。訳：電車に乗るほうが、タクシーに乗るより安い。
 1|比較|My new office is as ------- as the old one.|bright;brighter;brightest;more bright|as と as の間は、形を変えないもとの形。訳：新しい事務所は、前の事務所と同じくらい明るい。
-1|比較|Ms. Ono speaks French ------- than I do.|better;good;well;best|than があるので比較級。well（上手に）の比較級は better。訳：小野さんは、私よりフランス語を話すのが上手だ。
+1|比較|Ms. Lee speaks French ------- than I do.|better;good;well;best|than があるので比較級。well（上手に）の比較級は better。訳：リーさんは、私よりフランス語を話すのが上手だ。
 1|比較|This store has ------- customers on weekends than on weekdays.|more;many;most;much|than があるので、many の比較級 more。訳：この店は、平日より週末のほうが客が多い。
 `,
 P2: `

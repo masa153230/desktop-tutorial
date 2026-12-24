@@ -46,11 +46,15 @@ for (const [h, k, w] of [['123m456p789s234s5p', 0, 0], ['1357m2468p13579s', 0, 4
 // CPU 4人で半荘
 let seed = 11; let wallFront = 52; const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 (async () => {
-  const yaku = {}; const reasons = {}; let hands = 0, calls = 0, kans = 0; const t0 = Date.now();
+  const yaku = {}; const reasons = {}; let hands = 0, calls = 0, kans = 0, owes = null; const t0 = Date.now(); // owes：鳴いたのに、まだ間（sleep）を置いていない席
   const N = +(process.argv[2] || 20);
   for (let k = 0; k < N; k++) {
     const g = new G.Game({ rand, rules: { length: k % 2 ? 'hanchan' : 'tonpu' }, agents: [0, 1, 2, 3].map(() => G.cpuAgent()), hooks: {
-      emit: (ev) => {
+      sleep: async (kind, seat) => { if (kind === 'call' && seat === owes) owes = null; },
+      emit: (ev, seat, meld) => {
+        // 鳴きのあとは、見せる間を置いてから次へ進む。どの牌で鳴いたかも、画面へ渡す
+        if (owes != null) { fail++; console.log('NG 鳴きのあと、間を置かずに進んだ', ev, seat); owes = null; }
+        if (ev === 'call' || ev === 'kan') { owes = seat; if (g.turn !== seat || !meld || !g.players[seat].melds.includes(meld)) { fail++; console.log('NG 鳴いた人と牌が渡っていない', ev, seat, g.turn, !!meld); } }
         if (ev === 'kan') kans++; if (ev === 'call') calls++;
         // 3D の山の表示と同じ数え方：割れ目から取った枚数は減らない・嶺上牌の数はカンの数と一致・山の残りが合う
         if (ev === 'start') wallFront = 52;

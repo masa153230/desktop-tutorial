@@ -399,7 +399,11 @@ const MJG = (() => {
         if (this.live.length) {
           const call = await this.collectCalls(seat, id);
           if (this.aborted) return;
-          if (call) { seat = call.seat; mode = call.kind === 'minkan' ? 'rinshan' : 'none'; continue; }
+          if (call) {
+            await this.hooks.sleep('call', call.seat); // 何が起きたか見せてから、鳴いた人が動く
+            if (this.aborted) return;
+            seat = call.seat; mode = call.kind === 'minkan' ? 'rinshan' : 'none'; continue;
+          }
         }
         seat = (seat + 1) % 4; mode = 'normal';
       }
@@ -473,7 +477,7 @@ const MJG = (() => {
     revealKanDora() { const n = this.doraInd.length; if (n < 5) { this.doraInd.push(T(this.dead[4 + n * 2])); this.uraInd.push(T(this.dead[5 + n * 2])); } }
     breakFirst() { this.noCalls = false; for (const q of this.players) q.ippatsu = false; }
     async kan(seat, kind, t) {
-      const p = this.players[seat];
+      const p = this.players[seat]; let made;
       if (kind === 'ankan') {
         const ids = p.hand.filter((x) => T(x) === t);
         // 国士無双のみ暗槓を搶槓できる
@@ -481,7 +485,7 @@ const MJG = (() => {
         for (let k = 1; k <= 3; k++) { const q = (seat + k) % 4; if (this.canRon(q, ids[0], { ankanRob: true, chankan: false })) { if (await this.agents[q].onRon(this, q, ids[0])) robbers.push(q); } }
         if (robbers.length) { await this.settleWin(robbers, seat, ids[0], false, {}); return true; }
         p.hand = p.hand.filter((x) => T(x) !== t);
-        p.melds.push({ kind: 'ankan', t, ids, from: seat, called: null });
+        p.melds.push({ kind: 'ankan', t, ids, from: seat, called: null }); made = p.melds[p.melds.length - 1];
       } else {
         const id = p.hand.find((x) => T(x) === t);
         const robbers = [];
@@ -489,11 +493,11 @@ const MJG = (() => {
         if (this.aborted) return true;
         if (robbers.length) { await this.settleWin(robbers, seat, id, false, { chankan: true }); return true; }
         p.hand.splice(p.hand.indexOf(id), 1);
-        const m = p.melds.find((x) => x.kind === 'pon' && x.t === t); m.kind = 'kakan'; m.ids.push(id); m.added = id;
+        const m = p.melds.find((x) => x.kind === 'pon' && x.t === t); m.kind = 'kakan'; m.ids.push(id); m.added = id; made = m;
       }
       sortIds(p.hand); p.drawn = null;
       this.kanCount++; this.kanBy[seat]++; this.live.pop(); this.breakFirst(); this.revealKanDora();
-      this.hooks.emit('kan', seat);
+      this.hooks.emit('kan', seat, made);
       await this.hooks.sleep('call', seat);
       return false;
     }
@@ -545,7 +549,8 @@ const MJG = (() => {
         if (t === hi && t % 9 >= 3) f.push(t - 3);
         p.kuikae = f;
       } else { this.kanCount++; this.kanBy[q]++; this.live.pop(); this.revealKanDora(); p.kuikae = []; }
-      this.hooks.emit('call', q);
+      this.turn = q; // 鳴いた時点で、その人の番
+      this.hooks.emit('call', q, p.melds[p.melds.length - 1]);
       return { seat: q, kind };
     }
     visible(seat) {

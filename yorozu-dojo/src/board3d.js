@@ -4,7 +4,7 @@
 const Chess3D = (() => {
   let T = null, renderer = null, scene, camera, canvas, boardTop, boardTexW, boardTexB, frame;
   let broken = false, flip = false, raf = 0, dirty = true, host = null, ro = null;
-  let az = 0, polar = 0.4; let viewIdx = 0; const VIEWS = [0.4, 0.78, 0.08]; let selSq = null, lifted = null, drag = null;
+  let az = 0, polar = 0.4; let viewIdx = 0; const VIEWS = [0.4, 0.78, 0.08]; let selSq = null, lifted = null, drag = null, goals = new Set();
   const pieces = []; // {mesh, type, color, sq}
   const anims = [];
   const geo = {}; let matW, matB, markMats, overlays = [], dots = [], rings = [];
@@ -44,7 +44,7 @@ const Chess3D = (() => {
   function pieceMesh(type, color) {
     const g = new T.Group(); const inner = new T.Group(); inner.scale.setScalar(1.28); g.add(inner); const mat = color === 'w' ? matW : matB;
     for (const part of geo[type]) { const m = new T.Mesh(part, mat); if (part._y) m.position.y = part._y; m.castShadow = true; m.receiveShadow = true; inner.add(m); }
-    if (type === 'n') inner.children[1].rotation.y = color === 'w' ? Math.PI / 2 : -Math.PI / 2;
+    if (type === 'n') inner.children[1].rotation.y = color === 'w' ? Math.PI - 0.45 : Math.PI + 0.45; // 横顔を手前に見せる（前を向かせると、上からは板にしか見えない）
     if (type === 'b') { // ミトラの切れ込み
       const cut = new T.Mesh(new T.BoxGeometry(0.03, 0.14, 0.32), color === 'w' ? matB : matW); cut.position.set(0, 0.86, 0); cut.rotation.z = 0.55; inner.add(cut);
     }
@@ -114,18 +114,21 @@ const Chess3D = (() => {
     canvas.addEventListener('pointerdown', (e) => {
       const sq = squareAt(e); drag = { x: e.clientX, y: e.clientY, sq, moved: false, piece: null };
       if (sq && api.canDrag && api.canDrag(sq)) drag.piece = pieces.find((p) => p.sq === sq) || null;
+      // 駒の頭を押すと、指の先の盤面は奥のマスになる。だから行き先は、もとのマスの真ん中から指が動いた分で決める
+      const pt = drag.piece && boardPoint(e), c = pt && sqPos(sq); drag.off = pt ? { x: c.x - pt.x, z: c.z - pt.z } : { x: 0, z: 0 };
       try { canvas.setPointerCapture(e.pointerId); } catch { /* 古い環境 */ }
     });
     canvas.addEventListener('pointermove', (e) => {
       if (!drag || !drag.piece) return;
       if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 7) drag.moved = true;
-      if (drag.moved) { const pt = boardPoint(e); if (pt) { drag.piece.mesh.position.set(Math.max(-4.3, Math.min(4.3, pt.x)), 0.7, Math.max(-4.3, Math.min(4.3, pt.z))); kick(); } }
+      if (drag.moved) { const pt = boardPoint(e); if (pt) { drag.piece.mesh.position.set(Math.max(-4.3, Math.min(4.3, pt.x + drag.off.x)), 0.7, Math.max(-4.3, Math.min(4.3, pt.z + drag.off.z))); kick(); } }
     });
     canvas.addEventListener('pointerup', (e) => {
       const d = drag; drag = null; if (!d || !api.onTap) return;
       if (d.piece && d.moved) {
-        const to = squareAt(e, true);
-        if (to && to !== d.sq) { if (selSq !== d.sq) api.onTap(d.sq); api.onTap(to); }
+        const pt = boardPoint(e), to = pt && nameAt(pt.x + d.off.x, pt.z + d.off.z);
+        if (selSq !== d.sq) api.onTap(d.sq); // 元のマスで離したら、選んだだけにする（指が少しぶれたタップも、ここで拾う）
+        if (to && to !== d.sq && (!api.canDrop || api.canDrop(d.sq, to))) api.onTap(to, true);
         setTimeout(relayout, 30);
       } else if (d.sq) api.onTap(d.sq);
     });
@@ -135,29 +138,17 @@ const Chess3D = (() => {
   const ray = () => new T.Raycaster();
   function ndc(e) { const r = canvas.getBoundingClientRect(); return new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); }
   function boardPoint(e) { const rc = ray(); rc.setFromCamera(ndc(e), camera); const p = new T.Vector3(); return rc.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), p) ? p : null; }
-  function squareAt(e, boardOnly) {
-    const rc = ray(); rc.setFromCamera(ndc(e), camera);
-    if (!boardOnly) { const hitP = rc.intersectObjects(pieces.map((p) => p.mesh), true)[0]; if (hitP) { let o = hitP.object; while (o.parent && !o.userData.type) o = o.parent; const p = pieces.find((x) => x.mesh === o); if (p) return p.sq; } }
-    const pt = boardPoint(e); if (!pt) return null;
-    const f = Math.floor(pt.x + 4), rr = Math.floor(4 - pt.z);
-    return f >= 0 && f < 8 && rr >= 0 && rr < 8 ? FILES[f] + (rr + 1) : null;
+  function nameAt(x, z) { const f = Math.floor(x + 4), r = Math.floor(4 - z); return f >= 0 && f < 8 && r >= 0 && r < 8 ? FILES[f] + (r + 1) : null; }
+  function squareAt(e) {
+    const pt = boardPoint(e), sq = pt && nameAt(pt.x, pt.z);
+    if (goals.has(sq)) return sq; // 行き先のマスは、手前の駒の頭が重なっていてもマスのほうを採る
+    const rc = ray(); rc.setFromCamera(ndc(e), camera); const hitP = rc.intersectObjects(pieces.map((p) => p.mesh), true)[0];
+    if (hitP) { let o = hitP.object; while (o.parent && !o.userData.type) o = o.parent; const p = pieces.find((x) => x.mesh === o); if (p) return p.sq; }
+    return sq;
   }
   function relayout() {
     for (const p of pieces) { const t = sqPos(p.sq); const m = p.mesh; const y0 = p.sq === selSq ? 0.32 : 0; if (Math.abs(m.position.x - t.x) + Math.abs(m.position.z - t.z) + Math.abs(m.position.y - y0) > 0.01) { const fx = m.position.x, fz = m.position.z, fy = m.position.y; anims.push({ t0: performance.now(), dur: 180, step: (e) => { m.position.set(fx + (t.x - fx) * e, fy + (y0 - fy) * e, fz + (t.z - fz) * e); } }); } }
     kick();
-  }
-  function tapAt(e) {
-    if (!api.onTap) return;
-    const r = canvas.getBoundingClientRect();
-    const v = new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    const rc = ray(); rc.setFromCamera(v, camera);
-    const hitP = rc.intersectObjects(pieces.map((p) => p.mesh), true)[0];
-    if (hitP) { let o = hitP.object; while (o.parent && !o.userData.type) o = o.parent; const p = pieces.find((x) => x.mesh === o); if (p) { api.onTap(p.sq); return; } }
-    const hitB = rc.intersectObject(boardTop)[0];
-    if (hitB) {
-      const f = Math.floor(hitB.point.x + 4), rr = Math.floor(4 - hitB.point.z);
-      if (f >= 0 && f < 8 && rr >= 0 && rr < 8) api.onTap(FILES[f] + (rr + 1));
-    }
   }
   function place() {
     if (!renderer) return;
@@ -221,7 +212,7 @@ const Chess3D = (() => {
     for (; i < 64; i++) overlays[i].visible = false;
     dots.forEach((d) => { d.visible = false; }); rings.forEach((r) => { r.visible = false; });
     dl.slice(0, 32).forEach((d, k) => { const m = d.cap ? rings[k] : dots[k]; const p = sqPos(d.sq); m.position.x = p.x; m.position.z = p.z; m.visible = true; });
-    selSq = Object.keys(marks).find((sq) => marks[sq] === 'sel') || null;
+    selSq = Object.keys(marks).find((sq) => marks[sq] === 'sel') || null; goals = new Set(dl.map((d) => d.sq));
     const want = selSq ? pieces.find((p) => p.sq === selSq) : null;
     if (lifted && lifted !== want) { const m = lifted.mesh; const y0 = m.position.y; anims.push({ t0: performance.now(), dur: 150, step: (e) => { m.position.y = y0 * (1 - e); } }); lifted = null; }
     if (want && lifted !== want) { const m = want.mesh; anims.push({ t0: performance.now(), dur: 150, step: (e) => { m.position.y = 0.32 * e; } }); lifted = want; }

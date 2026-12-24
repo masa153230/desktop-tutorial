@@ -5,7 +5,7 @@ const ROOT = path.join(__dirname, '..');
 const mod = (f) => { try { return fs.readFileSync(path.join(__dirname, 'node_modules', f), 'utf8'); } catch { return ''; } };
 const NAMES = ('TS TD BANDS WBY BY_ID COURSES srsTouch srsDue srsKnown srsAt wordBox wordCounts wordTouch freshWords newLeft wordsDue dailyPlan startDaily startCheck startMock startMockRev ' +
   'startToeicReview startPart startWords startDict mockScore mockAvg mergeProgress mergeToeic normalize pickQs poolOf RESERVED exById dictDiff dictEx plainWords plain similarity dayNo nowMin today ' +
-  'daysAgo phaseNow accOf histPush addMistake exKey hashOf pausedOf openLesson startLesson nextLesson lessonsOf go render save saveSet Sync Speech canSpeak stopSpeech qLeft stable bare again openSettings Clips clipHas clipParts AUDIO soundsOf buildLesson srsLesson wordEx p2Ex setEx dictPool AI').split(' ');
+  'daysAgo phaseNow accOf histPush addMistake exKey hashOf pausedOf openLesson startLesson nextLesson lessonsOf go render save saveSet Sync Speech canSpeak stopSpeech qLeft stable bare again openSettings Clips clipHas clipParts AUDIO soundsOf buildLesson srsLesson wordEx p2Ex setEx dictPool AI CP MP MJ MJG Eng startMJ chessTap boardEl').split(' ');
 
 function instrumented() {
   let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); const mark = '  // ---------- 起動 ----------';
@@ -105,6 +105,15 @@ async function finish(page, f = () => true, max = 80) { let n = 0; while (n < ma
 
 // 開き直して、画面が出るまで待つ（重い機械でも時間切れにならないように、固定の待ち時間だけに頼らない）
 const ready = (page, ms) => page.waitForFunction(() => window.__T && document.getElementById('app').children.length > 0).then(() => page.waitForTimeout(ms));
-const reload = async (page, ms = 250) => { await page.reload(); await ready(page, ms); };
+// 検査用のブラウザは、何本も並べて動かすと、開き直した瞬間に localStorage を丸ごと失くすことがある（80回に1回ほど）。
+// アプリの知らない目印まで消えるので、アプリのせいではない。目印も消えたときだけ、直前の中身に戻して開き直し、そう表示する
+const reload = async (page, ms = 250) => {
+  const kept = await page.evaluate(() => { localStorage.setItem('__mark', '1'); return Object.entries(localStorage); }); await page.reload();
+  if (!(await page.evaluate(() => localStorage.getItem('__mark')))) {
+    console.log('  （ブラウザが保存を失くしたので、戻して開き直した）');
+    await page.addInitScript((kept) => { if (localStorage.getItem('__mark')) return; localStorage.clear(); for (const [k, v] of kept) localStorage.setItem(k, v); }, kept); await page.reload();
+  }
+  await ready(page, ms);
+};
 
 module.exports = { chromium, device, cloud, answer, finish, reload, heard, ROOT };

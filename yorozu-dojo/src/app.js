@@ -742,7 +742,7 @@
     });
     root.append(h('div', { class: 'foot' }, c.id === 'mn' ? 'カナ読みはあくまで目安。Ө・Ү・Х は日本語にない音です。' : c.id === 'mj' ? 'ルールは一般的なリーチ麻雀（喰いタンあり）。' : c.id === 'ch' ? '答えの判定は合法手チェック付き。詰み問題は詰ませる手ならどれでも正解。' : '音声は端末やブラウザによって出ないことがあります。'));
     app.append(bar, root);
-    if (c.id === 'ch') { ensureChess(); if (P.board3d !== false) Chess3D.load(); }
+    if (c.id === 'ch') { ensureChess(); if (P.board3d === true) Chess3D.load(); }
   }
 
   // ---------- レッスン進行 ----------
@@ -1098,30 +1098,86 @@
   }
 
   // チェス
-  const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
   const FILES = 'abcdefgh';
-  function boardEl(game, flip, onTap) {
+  const pieceEl = (type, color, cls = '') => h('span', { class: `pc ${color}${cls && ' ' + cls}`, html: Pieces.svg(type) });
+  const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let tapAt = -1e9; // 指（マウス）で盤を押した時刻。そのあとに来る click は同じ操作なので無視し、キーボードや読み上げ機能からの click だけ通す
+  // 平面の盤。駒をタップ → 行き先をタップ、でも、駒をつまんで動かしてもよい。
+  // onTap(マス, つまんで置いたか)、canDrag(マス)：いま動かせる自分の駒か
+  function boardEl(game, flip, onTap, canDrag) {
     const el = h('div', { class: 'board', role: 'grid', 'aria-label': 'チェス盤' });
     const sqs = {};
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
       const file = flip ? 7 - c : c; const rank = flip ? r + 1 : 8 - r; const name = FILES[file] + rank;
-      const b = h('button', { class: 'sq ' + ((file + rank) % 2 === 1 ? 'd' : 'l'), 'aria-label': name, tabindex: onTap ? '0' : '-1' });
+      const b = h('button', { class: 'sq ' + ((file + rank) % 2 === 1 ? 'd' : 'l'), 'data-sq': name, 'aria-label': name, tabindex: onTap ? '0' : '-1' });
       if (c === 0) b.append(h('span', { class: 'co r' }, rank));
       if (r === 7) b.append(h('span', { class: 'co f' }, FILES[file]));
-      if (onTap) b.onclick = () => onTap(name); else b.disabled = true;
+      if (!onTap) b.disabled = true;
       sqs[name] = b; el.append(b);
     }
     const paint = () => {
       for (const [name, b] of Object.entries(sqs)) {
         b.querySelectorAll('.pc,.dot').forEach((x) => x.remove());
-        const p = game.get(name);
-        if (p) { b.append(h('span', { class: 'pc ' + p.color }, GLYPH[p.type] + '︎')); b.setAttribute('aria-label', `${name} ${p.color === 'w' ? '白' : '黒'}${({ k: 'キング', q: 'クイーン', r: 'ルーク', b: 'ビショップ', n: 'ナイト', p: 'ポーン' })[p.type]}`); }
+        const p = game.get(name); b.classList.toggle('mine', !!(p && canDrag && canDrag(name)));
+        if (p) b.append(pieceEl(p.type, p.color));
+        b.setAttribute('aria-label', p ? `${name} ${p.color === 'w' ? '白' : '黒'}${PIECE_JA[p.type]}` : name);
       }
     };
+    const showMoves = (from) => { for (const m of game.moves({ square: from, verbose: true })) if (!sqs[m.to].querySelector('.dot')) sqs[m.to].append(h('span', { class: 'dot' + (m.captured ? ' cap' : '') })); };
+    const cr = (name) => { const f = FILES.indexOf(name[0]), r = +name[1] - 1; return flip ? [7 - f, r] : [f, 7 - r]; }; // 画面で左から何列目、上から何段目か
+    // 指された1手を滑らせて見せる。取られた駒は、相手が着くまで残してから消す。past：描き直しで途中から続けるとき、もう何ミリ秒たっているか
+    const slide = (m, past = 0, ms = 340) => {
+      if (past >= ms || calm()) return;
+      const run = (from, to) => {
+        const pc = sqs[to].querySelector('.pc:not(.gone)'); if (!pc || !pc.animate) return; const [c0, r0] = cr(from), [c1, r1] = cr(to);
+        Object.values(sqs).forEach((b) => { b.style.zIndex = ''; }); sqs[to].style.zIndex = 2;
+        pc.animate([{ transform: `translate(${(c0 - c1) * 100}%, ${(r0 - r1) * 100}%)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.35, .05, .3, 1)' }).currentTime = past;
+      };
+      if (m.flags.includes('k')) run('h' + m.from[1], 'f' + m.from[1]); if (m.flags.includes('q')) run('a' + m.from[1], 'd' + m.from[1]); // キャスリングはルークも動く
+      run(m.from, m.to);
+      if (m.captured) {
+        const x = pieceEl(m.captured, m.color === 'w' ? 'b' : 'w', 'gone'); if (!x.animate) return;
+        sqs[m.flags.includes('e') ? m.to[0] + m.from[1] : m.to].prepend(x); // アンパッサンで取られるポーンは、行き先の1つ手前にいる
+        const a = x.animate([{ opacity: 1 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], { duration: ms }); a.currentTime = past; a.onfinish = () => x.remove();
+      }
+    };
+    if (onTap) {
+      let pt = null; // 押している指：{ id, sq, x, y, pc: つまめる駒, drag: つまんで動かしている, fresh: つまんで初めて選んだ }
+      const nameAt = (e) => { const q = (el.isConnected ? el : app.querySelector('.board') || el).getBoundingClientRect(); if (!q.width) return null; const c = Math.floor((e.clientX - q.left) / q.width * 8), r = Math.floor((e.clientY - q.top) / q.height * 8); return c < 0 || c > 7 || r < 0 || r > 7 ? null : flip ? FILES[7 - c] + (r + 1) : FILES[c] + (8 - r); };
+      const over = (name) => el.querySelectorAll('.over').forEach((b) => { if (b !== sqs[name]) b.classList.remove('over'); });
+      const release = () => { evs.forEach(([n, f]) => window.removeEventListener(n, f)); const p = pt; pt = null; if (p && p.drag) { over(null); p.pc.style.transform = ''; sqs[p.sq].classList.remove('lift'); } return p; };
+      const move = (e) => {
+        if (!pt || e.pointerId !== pt.id) return;
+        if (!pt.drag) {
+          if (!pt.pc || Math.hypot(e.clientX - pt.x, e.clientY - pt.y) < 8) return;
+          pt.drag = true; pt.fresh = !sqs[pt.sq].classList.contains('sel'); sqs[pt.sq].classList.add('lift');
+          if (pt.fresh) { Object.values(sqs).forEach((b) => { b.classList.remove('sel'); b.querySelectorAll('.dot').forEach((d) => d.remove()); }); sqs[pt.sq].classList.add('sel'); showMoves(pt.sq); }
+        }
+        const q = sqs[pt.sq].getBoundingClientRect(), touch = e.pointerType !== 'mouse'; // 指で隠れないよう、大きくして少し上に出す
+        pt.pc.style.transform = `translate(${e.clientX - q.left - q.width / 2}px, ${e.clientY - q.top - q.height / 2 - (touch ? q.height * 0.55 : 0)}px) scale(${touch ? 1.7 : 1.15})`;
+        const to = nameAt(e); over(to); if (to && to !== pt.sq && sqs[to].querySelector('.dot')) sqs[to].classList.add('over');
+      };
+      const up = (e) => {
+        if (!pt || e.pointerId !== pt.id) return; tapAt = performance.now();
+        const p = release(), to = nameAt(e);
+        if (!p.drag) { if (to === p.sq) onTap(p.sq); return; }
+        const ok = to && to !== p.sq && game.moves({ square: p.sq, verbose: true }).some((m) => m.to === to);
+        if (p.fresh) onTap(p.sq); // 置けない所で離したら、その駒を選んだだけにする（指が少しぶれたタップも、ここで拾う）
+        if (ok) onTap(to, true);
+      };
+      const cancel = (e) => { if (!pt || e.pointerId !== pt.id) return; const p = release(); if (p.drag && p.fresh) onTap(p.sq); };
+      const evs = [['pointermove', move], ['pointerup', up], ['pointercancel', cancel]];
+      el.addEventListener('pointerdown', (e) => {
+        if (e.button || e.isPrimary === false) return; if (pt) release(); const sq = nameAt(e); if (!sq) return;
+        pt = { id: e.pointerId, sq, x: e.clientX, y: e.clientY, pc: canDrag && canDrag(sq) ? sqs[sq].querySelector('.pc:not(.gone)') : null, drag: false, fresh: false };
+        evs.forEach(([n, f]) => window.addEventListener(n, f));
+      });
+      el.addEventListener('click', (e) => { if (performance.now() - tapAt < 700) return; const b = e.target.closest('.sq'); if (b) onTap(b.dataset.sq); });
+    }
     paint();
-    return { el, sqs, paint };
+    return { el, sqs, paint, slide };
   }
-  const use3d = () => P.board3d !== false && window.THREE && Chess3D.ok();
+  const use3d = () => P.board3d === true && window.THREE && Chess3D.ok(); // 立体の盤は、自分で選んだときだけ（スマホの幅では、平面のほうがマスも駒も大きい）
   function board3dAdapter(game, flip, onTap, key, canDrag) {
     const el = h('div', { class: 'board3d', role: 'application', 'aria-label': '3Dチェス盤（ドラッグで視点を回転）' });
     const cls = {}; const dotMap = {}; let pending = false;
@@ -1139,8 +1195,8 @@
     }
     return {
       el, sqs, is3d: true,
-      paint: () => Chess3D.setPosition(game.board(), flip, true),
-      mount: () => { if (!el.isConnected) return; Chess3D.mount(el); Chess3D.onTap = onTap; Chess3D.canDrag = canDrag || null; const same = Chess3D.lastKey === key; Chess3D.lastKey = key; Chess3D.setPosition(game.board(), flip, same); sync(); },
+      paint: () => Chess3D.setPosition(game.board(), flip, true), slide() {}, // 動きは setPosition が見せる
+      mount: () => { if (!el.isConnected) return; Chess3D.mount(el); Chess3D.onTap = onTap; Chess3D.canDrag = canDrag || null; Chess3D.canDrop = (a, z) => game.moves({ square: a, verbose: true }).some((m) => m.to === z); const same = Chess3D.lastKey === key; Chess3D.lastKey = key; Chess3D.setPosition(game.board(), flip, same); sync(); },
     };
   }
   function turnNote(game, extra) {
@@ -1210,7 +1266,8 @@
     function build() {
       game = new window.Chess(ex.fen);
       const flip = game.turn() === 'b';
-      B = use3d() ? board3dAdapter(game, flip, tap, 'lesson:' + ex.fen + ':' + Math.random(), (sq) => ex.mode !== 'squares' && !locked && (game.get(sq) || {}).color === game.turn()) : boardEl(game, flip, tap);
+      const mine = (sq) => ex.mode !== 'squares' && !locked && (game.get(sq) || {}).color === game.turn();
+      B = use3d() ? board3dAdapter(game, flip, tap, 'lesson:' + ex.fen + ':' + Math.random(), mine) : boardEl(game, flip, tap, mine);
       if (B.mount) requestAnimationFrame(() => B.mount());
       if (ex.mode === 'squares') {
         target = game.moves({ square: ex.from, verbose: true }).map((m) => m.to);
@@ -1219,7 +1276,7 @@
       } else { noteEl = turnNote(game, ex.mode === 'line' ? '王手・取る手から読もう' : ex.goal === 'mate' ? '詰ませる手ならどれでも正解' : '駒をタップ → 行き先をタップ'); wrap.append(B.el, noteEl); }
     }
     function clearDots() { Object.values(B.sqs).forEach((b) => { b.classList.remove('sel'); b.querySelectorAll('.dot').forEach((d) => d.remove()); }); }
-    function tap(name) {
+    function tap(name, dropped) {
       if (locked) return;
       if (ex.mode === 'squares') {
         if (name === ex.from) return;
@@ -1229,7 +1286,7 @@
       const p = game.get(name);
       if (sel) {
         const mv = game.moves({ square: sel, verbose: true }).find((m) => m.to === name);
-        if (mv) { doMove(sel, name); return; }
+        if (mv) { doMove(sel, name, dropped); return; }
       }
       clearDots(); sel = null;
       if (p && p.color === game.turn()) {
@@ -1238,18 +1295,19 @@
         game.moves({ square: name, verbose: true }).forEach((m) => { if (seen.has(m.to)) return; seen.add(m.to); B.sqs[m.to].append(h('span', { class: 'dot' + (m.captured ? ' cap' : '') })); });
       }
     }
+    let ended = false; // 答え合わせが済んだ（相手の手を待っている間に「わからない」を押されることがある）
     function solutionSan() {
       const g = new window.Chess(ex.fen);
       if (ex.goal === 'mate') { const m = g.moves({ verbose: true }).find((x) => { g.move(x); const r = g.in_checkmate(); g.undo(); return r; }); return m ? m.san : ''; }
-      if (ex.mode === 'line' && stage === 2) { const m = game.moves({ verbose: true }).find((x) => { game.move(x); const r = game.in_checkmate(); game.undo(); return r; }); return m ? m.san : ''; }
+      if (ex.mode === 'line' && stage === 2 && game.turn() === g.turn()) { const m = game.moves({ verbose: true }).find((x) => { game.move(x); const r = game.in_checkmate(); game.undo(); return r; }); return m ? m.san : ''; }
       const mv = g.move({ from: ex.goal[0].slice(0, 2), to: ex.goal[0].slice(2, 4), promotion: 'q' }); return mv ? mv.san : '';
     }
-    function doMove(from, to) {
+    function doMove(from, to, dropped) {
       const before = game.fen();
       const m = game.move({ from, to, promotion: 'q' });
       clearDots(); locked = true;
       Object.values(B.sqs).forEach((b) => b.classList.remove('last'));
-      B.paint(); B.sqs[from].classList.add('last'); B.sqs[to].classList.add('last');
+      B.paint(); if (!dropped) B.slide(m, 0, 220); B.sqs[from].classList.add('last'); B.sqs[to].classList.add('last');
       if (ex.mode === 'line' && stage === 1 && !game.in_checkmate()) {
         if (!ex.goal.includes(from + to)) {
           const ans = (() => { const g = new window.Chess(ex.fen); const mv = g.move({ from: ex.goal[0].slice(0, 2), to: ex.goal[0].slice(2, 4), promotion: 'q' }); return mv ? mv.san : ''; })();
@@ -1257,10 +1315,10 @@
           return;
         }
         stage = 2; if (noteEl) noteEl.textContent = '相手の受けを考え中…';
-        Eng.call('best', game.fen(), 4, []).then((r) => {
-          if (r && r.from) { game.move({ from: r.from, to: r.to, promotion: r.promotion }); Object.values(B.sqs).forEach((b) => b.classList.remove('last')); B.paint(); B.sqs[r.from].classList.add('last'); B.sqs[r.to].classList.add('last'); }
-          if (noteEl) noteEl.textContent = '最後の一手でチェックメイト！';
-          locked = false;
+        Promise.all([Eng.call('best', game.fen(), 4, []), wait(650)]).then(([r]) => { // 自分の手が着くのを見届けてから、相手を動かす
+          const re = r && r.from ? game.move({ from: r.from, to: r.to, promotion: r.promotion }) : null; locked = ended;
+          if (re) { Object.values(B.sqs).forEach((b) => b.classList.remove('last')); B.paint(); B.slide(re, 0, 420); B.sqs[re.from].classList.add('last'); B.sqs[re.to].classList.add('last'); }
+          if (noteEl && !ended) noteEl.textContent = '最後の一手でチェックメイト！';
         });
         return;
       }
@@ -1284,11 +1342,11 @@
       return { ok, note: ok ? null : `${missN ? `見落とし ${missN} マス（緑枠）` : ''}${missN && extraN ? '・' : ''}${extraN ? `行けないマス ${extraN}（赤）` : ''}` };
     };
     api.reveal = () => {
-      locked = true;
+      locked = ended = true;
       if (ex.mode === 'squares') { for (const s of target) B.sqs[s].classList.add('miss'); return `緑枠の ${new Set(target).size} マス`; }
       return solutionSan();
     };
-    api.lock = () => { locked = true; };
+    api.lock = () => { locked = ended = true; };
     if (window.Chess) build();
     else {
       const ld = h('div', { class: 'empty' }, '盤面を読み込み中…'); wrap.append(ld);
@@ -1379,7 +1437,7 @@
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'モンゴル語の読みを表示'), h('small', {}, 'ローマ字とカナ（目安）')), sw('reading')),
       (() => { const pv = h('small', { class: P.mnCyr ? 'cyr' : null }, P.mnCyr || '物語と自己紹介で使う'); const inp = h('input', { class: 'tin', type: 'text', value: P.mnName || '', placeholder: 'ひらがな', 'aria-label': 'モンゴル語での名前（ひらがな）' }); inp.addEventListener('input', () => { const c = kana2cyr(inp.value); pv.className = c ? 'cyr' : ''; pv.textContent = c || 'ひらがなかカタカナで'; }); inp.addEventListener('change', () => { if (inp.value.trim() && setMnName(inp.value)) pv.textContent = P.mnCyr; }); return h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'モンゴル語での名前'), pv), inp); })(),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '麻雀の卓を3Dで表示'), h('small', {}, '牌・山・河を立体で。重い端末ではオフに')), (() => { const b = h('button', { class: 'switch' + (P.mj3d !== false ? ' on' : ''), role: 'switch', 'aria-checked': String(P.mj3d !== false) }); b.onclick = () => { P.mj3d = P.mj3d === false; b.classList.toggle('on', P.mj3d !== false); b.setAttribute('aria-checked', String(P.mj3d !== false)); if (P.mj3d) Mahjong3D.prepare(); saveSet(); }; return b; })()),
-      h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'チェス盤を3Dで表示'), h('small', {}, '立体の駒と盤。重い端末ではオフに')), (() => { const b = h('button', { class: 'switch' + (P.board3d !== false ? ' on' : ''), role: 'switch', 'aria-checked': String(P.board3d !== false) }); b.onclick = () => { P.board3d = P.board3d === false; b.classList.toggle('on', P.board3d !== false); b.setAttribute('aria-checked', String(P.board3d !== false)); if (P.board3d) Chess3D.load(); saveSet(); }; return b; })()),
+      h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'チェス盤を3Dで表示'), h('small', {}, '立体の駒と盤。スマホでは平面のほうが見やすい')), (() => { const b = h('button', { class: 'switch' + (P.board3d === true ? ' on' : ''), role: 'switch', 'aria-checked': String(P.board3d === true) }); b.onclick = () => { P.board3d = P.board3d !== true; b.classList.toggle('on', P.board3d === true); b.setAttribute('aria-checked', String(P.board3d === true)); if (P.board3d) Chess3D.load(); saveSet(); }; return b; })()),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '保存先'), syncEl)),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '最長連続'), h('small', { class: 'num' }, `${P.best}日`)), reset));
     bg.append(sheet); document.body.append(bg);

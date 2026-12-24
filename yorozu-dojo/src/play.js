@@ -127,7 +127,7 @@
     const seg2 = h('div', { class: 'seg wide', role: 'group', 'aria-label': '持ち時間' });
     for (const c of CLOCKS) seg2.append(h('button', { class: CP.pickClock === c.v ? 'on' : '', onclick: () => { CP.pickClock = c.v; render(); } }, c.name));
     root.append(seg2, h('button', { class: 'cta', onclick: startChess }, '対局をはじめる'),
-      h('p', { class: 'note' }, '駒をタップ→行き先をタップ。待った・ヒント・評価バーあり。終局後は全手をエンジンで解析して、悪手と正解手を見せます。'));
+      h('p', { class: 'note' }, '駒をタップ→行き先をタップ（つまんで動かしてもいい）。待った・ヒント・評価バーあり。終局後は全手をエンジンで解析して、悪手と正解手を見せます。'));
     app.append(playTopbar('チェス対局', null, () => go({ name: 'home' })), root);
   }
   function startChess() {
@@ -155,8 +155,8 @@
     let mv = null;
     const sans = g.history();
     const bm = CP.level >= 2 || rand() < 0.5 ? bookMove(sans) : null;
-    if (bm) { await wait(450); const t = new window.Chess(fen); const r = t.move(bm); if (r) mv = { from: r.from, to: r.to, promotion: r.promotion }; }
-    if (!mv) mv = await Eng.call('best', fen, CP.level, prevFens(g));
+    if (bm) { await wait(650); const t = new window.Chess(fen); const r = t.move(bm); if (r) mv = { from: r.from, to: r.to, promotion: r.promotion }; }
+    if (!mv) [mv] = await Promise.all([Eng.call('best', fen, CP.level, prevFens(g)), wait(650)]); // すぐ読み終わっても、自分の手が着くのを見届けてから動かす
     if (view.name !== 'chess' || CP.game !== g || g.fen() !== fen || CP.over) { CP.thinking = false; return; }
     await wait(0);
     if (mv && mv.from) { pressClock(g.turn()); g.move({ from: mv.from, to: mv.to, promotion: mv.promotion }); sfx('piece'); }
@@ -182,14 +182,14 @@
     CP.over = { res, why, xp }; CP.thinking = false;
     awardXP(xp); persistChess(); sfx(res === 'w' ? 'done' : 'bad'); render();
   }
-  function chessTap(sq) {
+  function chessTap(sq, dropped) {
     const g = CP.game;
     if (CP.over || CP.thinking || g.turn() !== CP.color || CP.promo || CP.viewPly != null) return;
     if (CP.sel) {
       const mv = g.moves({ square: CP.sel, verbose: true }).filter((m) => m.to === sq);
       if (mv.length) {
         if (mv.some((m) => m.promotion)) { CP.promo = { from: CP.sel, to: sq }; render(); return; }
-        pressClock(g.turn()); g.move({ from: CP.sel, to: sq }); sfx('piece'); afterMove(); return;
+        pressClock(g.turn()); g.move({ from: CP.sel, to: sq }); CP.dropped = !!dropped; sfx('piece'); afterMove(); return;
       }
     }
     const p = g.get(sq);
@@ -200,9 +200,9 @@
     const start = { p: 8, n: 2, b: 2, r: 2, q: 1 }; const now = { p: 0, n: 0, b: 0, r: 0, q: 0 };
     const opp = color === 'w' ? 'b' : 'w';
     for (const row of g.board()) for (const x of row) if (x && x.color === opp && x.type !== 'k') now[x.type]++;
-    let s = '', val = 0; const V = { p: 1, n: 3, b: 3, r: 5, q: 9 };
-    for (const t of ['q', 'r', 'b', 'n', 'p']) { const n = Math.max(0, start[t] - now[t]); s += (GLYPH[t] + '︎').repeat(n); val += n * V[t]; }
-    return { s, val };
+    const list = []; let val = 0; const V = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+    for (const t of ['q', 'r', 'b', 'n', 'p']) { const n = Math.max(0, start[t] - now[t]); for (let i = 0; i < n; i++) list.push(pieceEl(t, opp)); val += n * V[t]; }
+    return { list, val };
   }
   const evalText = (r) => (r == null ? '' : r.mate != null ? `M${Math.abs(r.mate)}${r.mate > 0 ? '（白）' : '（黒）'}` : `${r.score > 0 ? '+' : ''}${(r.score / 100).toFixed(1)}`);
   const winPct = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
@@ -213,10 +213,15 @@
     let g = g0; let reviewMove = null;
     if (CP.viewPly != null) { g = new window.Chess(); const hs = g0.history(); for (let i = 0; i < CP.viewPly; i++) g.move(hs[i]); reviewMove = CP.review && CP.review.moves[CP.viewPly - 1]; }
     const flip = (CP.color === 'b') !== CP.flip; const myTurn = g0.turn() === CP.color && !CP.over;
-    const B = use3d() && CP.viewMode !== '2d' ? board3dAdapter(g, flip, chessTap, 'game:' + CP.gameId, (sq) => !CP.over && !CP.thinking && CP.viewPly == null && !CP.promo && g0.turn() === CP.color && (g.get(sq) || {}).color === CP.color) : boardEl(g, flip, chessTap);
-    if (P.board3d !== false && !window.THREE) Chess3D.load().then((ok) => { if (ok && view.name === 'chess') render(); });
+    const canGrab = (sq) => !CP.over && !CP.thinking && CP.viewPly == null && !CP.promo && g0.turn() === CP.color && (g.get(sq) || {}).color === CP.color;
+    const B = use3d() ? board3dAdapter(g, flip, chessTap, 'game:' + CP.gameId, canGrab) : boardEl(g, flip, chessTap, canGrab);
+    if (P.board3d === true && !window.THREE) Chess3D.load().then((ok) => { if (ok && view.name === 'chess') render(); });
     const hist = g.history({ verbose: true }); const last = hist[hist.length - 1];
     if (last) { B.sqs[last.from].classList.add('last'); B.sqs[last.to].classList.add('last'); }
+    // 1手進んだときだけ、その手を滑らせて見せる（描き直しをまたいでも途中から続ける。つまんで置いた自分の手は、もう着いている）
+    const was = CP.shown, now = performance.now(), key = CP.gameId + ':' + hist.length; CP.shown = { id: CP.gameId, n: hist.length };
+    if (last && was && was.id === CP.gameId && was.n === hist.length - 1) CP.slide = { key, at: now, ms: CP.dropped ? 0 : last.color === CP.color ? 260 : 420 };
+    CP.dropped = false;
     if (g.in_check()) for (const [n, b] of Object.entries(B.sqs)) { const p = g.get(n); if (p && p.type === 'k' && p.color === g.turn()) b.classList.add('chk'); }
     if (CP.hint) { B.sqs[CP.hint.from].classList.add('hint'); B.sqs[CP.hint.to].classList.add('hint'); }
     if (reviewMove && reviewMove.best && reviewMove.cls !== 'best') { const bb = reviewMove.best; if (B.sqs[bb.from]) { B.sqs[bb.from].classList.add('hint'); B.sqs[bb.to].classList.add('hint'); } }
@@ -231,7 +236,7 @@
     const oppC = CP.color === 'w' ? 'b' : 'w';
     const strip = (name, cap, d, color) => h('div', { class: 'cplayer' },
       h('span', { class: 'nm' }, h('span', { class: 'turn' }, h('i', { class: color })), name, CP.thinking && color === oppC ? h('span', { class: 'thinking' }, '考え中') : null),
-      h('span', { class: 'caps' }, cap.s, d > 0 ? h('small', { class: 'num' }, ' +' + d) : null),
+      h('span', { class: 'caps' }, ...cap.list, d > 0 ? h('small', { class: 'num' }, ' +' + d) : null),
       CP.clock ? h('span', { class: 'clock num' + (g0.turn() === color && !CP.over ? ' run' : ''), 'data-clock': color }, fmtClock(CP.clock[color])) : null);
     const root = h('div', { class: 'wrap cplay', style: cvars('ch') });
     const name = openingName(g0.history());
@@ -248,7 +253,7 @@
     root.append(strip('あなた', mine, diff, CP.color));
     if (CP.promo) {
       const row = h('div', { class: 'promo', role: 'group', 'aria-label': '昇格する駒' });
-      for (const t of ['q', 'r', 'b', 'n']) row.append(h('button', { class: 'pc-btn', 'aria-label': PIECE_JA[t], onclick: () => { const pr = CP.promo; CP.promo = null; pressClock(g0.turn()); g0.move({ from: pr.from, to: pr.to, promotion: t }); afterMove(); } }, h('span', { class: 'pc ' + CP.color }, GLYPH[t] + '︎')));
+      for (const t of ['q', 'r', 'b', 'n']) row.append(h('button', { class: 'pc-btn', 'aria-label': PIECE_JA[t], onclick: () => { const pr = CP.promo; CP.promo = null; pressClock(g0.turn()); g0.move({ from: pr.from, to: pr.to, promotion: t }); afterMove(); } }, pieceEl(t, CP.color)));
       row.append(h('button', { class: 'sbtn', onclick: () => { CP.promo = null; render(); } }, 'やめる'));
       root.append(h('div', { class: 'cstatus' }, '昇格する駒を選んでください'), row);
     } else if (!CP.over) {
@@ -264,7 +269,7 @@
         btn('ヒント', myTurn && !CP.thinking, async (e) => { e.target.textContent = '考え中…'; const fen = g0.fen(); const m = await Eng.call('best', fen, 'hint', prevFens(g0)); if (m && CP.game === g0 && g0.fen() === fen) { const t2 = new window.Chess(fen); const mv = t2.move({ from: m.from, to: m.to, promotion: m.promotion }); CP.hint = { from: m.from, to: m.to, san: mv ? mv.san : '' }; render(); } }),
         btn(CP.evalOn ? '評価バー○' : '評価バー', true, () => { CP.evalOn = !CP.evalOn; render(); if (CP.evalOn) refreshEval(); }, CP.evalOn ? 'on' : ''),
         btn('盤を反転', true, () => { CP.flip = !CP.flip; render(); }),
-        btn(B.is3d ? '2D表示' : '3D表示', P.board3d !== false || !B.is3d, () => { if (B.is3d) { CP.viewMode = '2d'; } else { CP.viewMode = '3d'; P.board3d = true; Chess3D.load().then(() => render()); } render(); }),
+        btn(B.is3d ? '2D表示' : '3D表示', true, () => { P.board3d = !B.is3d; saveSet(); render(); }),
         B.is3d ? btn('視点を変える', true, () => Chess3D.topView()) : null,
         btn(CP.newArmed ? '本当に新しく' : '新しく', true, () => { if (!CP.newArmed) { CP.newArmed = true; render(); return; } CP.game = null; CP.over = null; persistChess(); render(); }, CP.newArmed ? 'warn' : ''),
         btn(CP.resignArmed ? '本当に投了' : '投了', !CP.thinking, () => { if (!CP.resignArmed) { CP.resignArmed = true; render(); return; } finishChess('resign'); }, CP.resignArmed ? 'warn' : '')));
@@ -273,6 +278,7 @@
     root.append(moveList(g0));
     app.append(playTopbar('チェス対局', lvName, () => { CP.sel = null; go({ name: 'home' }); }), root);
     if (B.mount) B.mount();
+    if (CP.slide && CP.slide.key === key) B.slide(last, now - CP.slide.at, CP.slide.ms);
     const ml = root.querySelector('.movelist'); if (ml && CP.viewPly == null) ml.scrollTop = ml.scrollHeight;
     clearInterval(CP.timer); if (CP.clock && !CP.over) CP.timer = setInterval(() => { if (view.name === 'chess') tickClock(); else clearInterval(CP.timer); }, 250);
     if (!CP.over && g0.turn() !== CP.color && !CP.thinking) aiMove();
@@ -388,6 +394,18 @@
     seq.forEach((x) => box.append(x));
     return box;
   }
+  // 他家が鳴いたら：卓の上に札（誰が・何を・誰の捨て牌で、何を切ったか）を出して、読めるだけ待つ。急ぐときは卓をタップ。
+  // MP.news は手牌の上の1行にも使い、自分が次に切るまで残す。
+  const CALLJA = { chi: 'チー', pon: 'ポン', minkan: 'カン', ankan: 'カン', kakan: 'カン' }, CALLMS = 1800, CALLOUTMS = 1300;
+  const holdMJ = (ms) => new Promise((done) => { const end = () => { clearTimeout(t); if (MP.hurry === end) MP.hurry = null; done(); }; const t = setTimeout(end, ms); MP.hurry = end; });
+  function newsCard(n) {
+    const m = n.meld; const src = m.kind === 'ankan' ? '同じ牌4枚' : m.kind === 'kakan' ? 'ポンに1枚足した' : `${SEATN[m.from]}の捨て牌`;
+    return h('div', { class: `mjnews s${n.seat}` + (Date.now() - n.at < 80 ? ' in' : ''), role: 'status' },
+      h('b', {}, `${SEATN[n.seat]}が`, h('em', {}, CALLJA[m.kind])), meldEl(m, n.seat),
+      n.out == null ? h('span', { class: 'nl' }, src) : h('span', { class: 'nl out' }, tId(n.out), 'を切った'),
+      h('small', {}, 'タップで次へ'));
+  }
+  const newsLine = (n) => h('span', { class: 'newsline' }, h('b', {}, SEATN[n.seat] + ' ' + CALLJA[n.meld.kind]), ...(n.meld.kind === 'chi' ? n.meld.ids : n.meld.ids.slice(0, 1)).map((id) => tId(id)), n.out == null ? null : ['→', tId(n.out)]);
   function mjView() { if (!MP.g) return mjSetup(); mjTable(); }
   function mjSetup() {
     const st = statsOf('mj');
@@ -429,19 +447,27 @@
       rules: { length: MP.length, aka: MP.aka }, resume: resume || null,
       agents: [human, MJG.cpuAgent(), MJG.cpuAgent(), MJG.cpuAgent()],
       hooks: {
-        emit: (ev, seat) => {
+        emit: (ev, seat, meld) => {
           if (MP.g !== g || ev === 'result') return;
-          if (ev === 'start') { playSet('mj', Object.assign(g.snapshot(), { log: MP.log })); save(); }
+          if (ev === 'start') { MP.news = MP.card = null; playSet('mj', Object.assign(g.snapshot(), { log: MP.log })); save(); }
           let text = null;
           if (ev === 'discard') { const rv = g.players[seat].river[g.players[seat].river.length - 1]; if (rv && rv.riichi) { text = 'リーチ'; if (seat === 0 && MP.log) MP.log.riichi++; } if (seat !== 0) sfx('tile'); }
-          if (ev === 'call') { const m = g.players[seat].melds[g.players[seat].melds.length - 1]; text = { chi: 'チー', pon: 'ポン', minkan: 'カン' }[m.kind]; sfx('tile'); if (seat === 0 && MP.log) MP.log.calls++; }
+          if (ev === 'discard' && seat === 0) MP.news = MP.card = null;
+          else if (ev === 'discard' && MP.card && MP.card.seat === seat) MP.card.out = g.lastDiscard.id;
+          if (ev === 'call') { text = CALLJA[meld.kind]; sfx('tile'); if (seat === 0 && MP.log) MP.log.calls++; }
           if (ev === 'kan') text = 'カン';
+          if (meld && seat !== 0) { MP.news = MP.card = { seat, meld, out: null, at: Date.now() }; text = null; }
           if (text) { MP.shout = { seat, text, until: Date.now() + 1100 }; setTimeout(() => { if (MP.g === g) mjRefresh(); }, 1150); }
           if (!['turn', 'ron', 'call', 'auto'].includes(MP.ui.kind)) MP.ui = { kind: 'idle' }; mjRefresh();
         },
-        sleep: (kind, seat) => wait(kind === 'discard' ? (seat === 0 ? 120 : 520) : kind === 'call' ? 500 : 450),
+        sleep: (kind, seat) => {
+          if (kind === 'call') return seat === 0 ? wait(250) : holdMJ(CALLMS);
+          const card = MP.g === g && kind === 'discard' && MP.card && MP.card.seat === seat ? MP.card : null; // 鳴いた人の1打
+          if (card) return holdMJ(CALLOUTMS).then(() => { if (MP.card === card) MP.card = null; });
+          return wait(kind === 'discard' ? (seat === 0 ? 120 : 520) : 450);
+        },
         pause: (r) => new Promise((resolve) => {
-          if (MP.g !== g) return resolve();
+          if (MP.g !== g) return resolve(); MP.card = null;
           if (r.type === 'end') finishMJ(g, r);
           else logResult(g, r);
           if (r.type !== 'end' && r.wins) {
@@ -454,7 +480,7 @@
         }),
       },
     });
-    MP.g = g; MP.ui = { kind: 'idle' }; MP.quitArmed = false;
+    MP.g = g; MP.ui = { kind: 'idle' }; MP.quitArmed = false; MP.news = MP.card = null;
     g.run(); // 最初の await まで同期で進み、配牌が済んでから画面を出す
     go({ name: 'mjplay' });
   }
@@ -654,6 +680,7 @@
       h('span', { class: 'wind' + (g.dealer === 0 ? ' dealer' : '') }, MJG.WIND[g.seatWind(0)]), h('span', {}, 'あなた'), h('span', { class: 'num' }, fmt(g.scores[0])),
       me.riichi ? h('span', { class: 'rbadge' }, me.dbl ? 'Wリーチ' : 'リーチ') : null);
     if (me.hand.length % 3 === 1 && MJG.shanten(MJG.countsId(me.hand), me.melds.length) === 0 && g.isFuriten(0)) head.append(h('span', { class: 'rbadge warnb' }, 'フリテン'));
+    if (MP.news) head.append(newsLine(MP.news));
     meBox.append(head);
     // 手牌
     const turn = ui.kind === 'turn'; const opts = turn ? ui.opts : null;
@@ -742,6 +769,8 @@
     const tog = (key, label) => h('button', { class: 'chip tog' + (MP[key] ? ' on' : ''), 'aria-pressed': String(MP[key]), onclick: () => { MP[key] = !MP[key]; mjRefresh(); } }, label);
     app.append(playTopbar('麻雀', null, () => go({ name: 'home' }), h('span', { class: 'togs' }, tog('hints', 'ヒント'), tog('callPrompt', '鳴き'), tog('reveal', '手牌'), box3d ? h('button', { class: 'chip tog', onclick: () => Mahjong3D.toggleView() }, '視点') : null)), root);
     root.append(h('div', { class: 'row2 mjfoot' }, h('button', { class: 'sbtn', onclick: () => { MP.review = MP.log; go({ name: 'mjreview' }); } }, 'ここまでの振り返り'), h('button', { class: 'sbtn' + (MP.quitArmed ? ' warn' : ''), onclick: quit }, MP.quitArmed ? '本当にやめる（記録は消える）' : '対局をやめる')));
+    const table = root.firstChild; table.onclick = () => { if (MP.hurry) MP.hurry(); };
+    if (MP.card) table.append(newsCard(MP.card));
     if (box3d) {
       Mahjong3D.mount(box3d); Mahjong3D.update(g, { reveal });
       if (MP.shout && Date.now() < MP.shout.until) { const pos = Mahjong3D.screenPos(MP.shout.seat, 0, 7); if (pos) box3d.append(h('div', { class: 'shout3d', style: `left:${pos.x}px;top:${pos.y}px` }, MP.shout.text)); }

@@ -224,28 +224,37 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .subtle { border: 0; background: none; color: var(--muted); font-weight: 800; font-size: 14px; padding: 4px; }
 
 /* ---- チェス盤 ---- */
-.board-wrap { width: min(100%, 400px); margin: 0 auto 16px; }
-.board { display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 0 color-mix(in srgb, var(--sq-dark) 55%, #000); container-type: inline-size; user-select: none; }
-.sq { position: relative; display: grid; place-items: center; border: 0; padding: 0; margin: 0; aspect-ratio: 1; }
+.board-wrap { width: min(100%, 460px); margin: 0 auto 16px; }
+.board { display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; aspect-ratio: 1; border-radius: 8px; box-shadow: 0 4px 0 color-mix(in srgb, var(--sq-dark) 55%, #000); container-type: inline-size; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; isolation: isolate; }
+.sq { position: relative; display: grid; place-items: center; border: 0; border-radius: 0; padding: 0; margin: 0; aspect-ratio: 1; }
+.sq:nth-child(1) { border-top-left-radius: 8px; } .sq:nth-child(8) { border-top-right-radius: 8px; } .sq:nth-child(57) { border-bottom-left-radius: 8px; } .sq:nth-child(64) { border-bottom-right-radius: 8px; }
 .sq.l { background: var(--sq-light); }
 .sq.d { background: var(--sq-dark); }
-.sq .pc { font-family: var(--font-piece); font-size: 34px; font-size: 10.2cqw; line-height: 1; pointer-events: none; transition: transform .15s ease; }
-.pc.w { color: #fbfbf8; -webkit-text-stroke: 1.1px #2a2520; paint-order: stroke fill; text-shadow: 0 1px 1px rgba(0,0,0,.35); }
-.pc.b { color: #24201c; text-shadow: 0 1px 0 rgba(255,255,255,.2); }
-.sq .co { position: absolute; font-family: var(--font-num); font-weight: 800; font-size: 10px; font-size: 2.6cqw; line-height: 1; pointer-events: none; }
-.sq .co.r { left: 3px; top: 3px; }
-.sq .co.f { right: 3px; bottom: 2px; }
-.sq.l .co { color: var(--sq-dark); }
-.sq.d .co { color: var(--sq-light); }
-.sq.sel { box-shadow: inset 0 0 0 4px #2f3d9c; background-image: linear-gradient(rgba(47,61,156,.22), rgba(47,61,156,.22)); }
-.sq.from { box-shadow: inset 0 0 0 4px #d99a00; }
-.sq .dot { position: absolute; width: 30%; height: 30%; border-radius: 50%; background: rgba(20, 30, 60, .32); pointer-events: none; }
-.sq .dot.cap { width: 86%; height: 86%; background: none; border: 5px solid rgba(20, 30, 60, .32); }
-.sq.pick { background-image: linear-gradient(rgba(47,61,156,.42), rgba(47,61,156,.42)); }
-.sq.ok { background-image: linear-gradient(rgba(24,138,75,.55), rgba(24,138,75,.55)); }
-.sq.ng { background-image: linear-gradient(rgba(199,58,58,.6), rgba(199,58,58,.6)); }
-.sq.miss { box-shadow: inset 0 0 0 4px rgba(24,138,75,.9); }
-.sq.last { background-image: linear-gradient(rgba(217,154,0,.38), rgba(217,154,0,.38)); }
+.sq.mine { touch-action: none; cursor: grab; } /* 自分の駒は、つまんで動かせるように画面のスクロールへ渡さない */
+.sq:has(> .dot) { touch-action: none; } /* 行き先を押した指が少し滑っても、スクロールにしない */
+.pc { display: block; }
+.pc svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pc .ph * { fill: var(--ph); stroke: var(--ph); stroke-width: 9; stroke-linejoin: round; }
+.pc .pm * { fill: var(--pf); stroke: var(--ps); stroke-width: 4; stroke-linejoin: round; }
+.pc .pl * { fill: none; stroke: var(--pd); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.pc .pl .pe { fill: var(--pd); stroke: none; }
+.pc.w { --pf: #fffdf7; --ps: #231c16; --pd: #231c16; --ph: transparent; }
+.pc.b { --pf: #2c2622; --ps: #15100d; --pd: #efe3cc; --ph: rgba(255, 246, 226, .55); }
+.sq .pc { position: absolute; inset: 0; padding: 3%; pointer-events: none; z-index: 1; }
+.sq .co { position: absolute; font-family: var(--font-num); font-weight: 900; font-size: 12px; font-size: 3.1cqw; line-height: 1; pointer-events: none; color: #3a2412; }
+.sq .co.r { left: 2px; top: 2px; }
+.sq .co.f { right: 2px; bottom: 1px; }
+.sq.sel { box-shadow: inset 0 0 0 4px #2f55c8; background-image: linear-gradient(rgba(47, 85, 200, .3), rgba(47, 85, 200, .3)); }
+.sq.from { box-shadow: inset 0 0 0 4px #e09a00; background-image: linear-gradient(rgba(255, 196, 40, .5), rgba(255, 196, 40, .5)); }
+.sq .dot { position: absolute; width: 32%; height: 32%; border-radius: 50%; background: #2f55c8; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); pointer-events: none; }
+.sq .dot.cap { width: 92%; height: 92%; background: none; border: 4px solid #2f55c8; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85), inset 0 0 0 1.5px rgba(255, 255, 255, .85); }
+.sq.lift { z-index: 5; } .sq.lift .pc { filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .35)); }
+.sq.over { box-shadow: inset 0 0 0 4px #2f55c8; z-index: 4; } .sq.over::after { content: ''; position: absolute; inset: -42%; border-radius: 50%; background: rgba(47, 85, 200, .28); pointer-events: none; }
+.sq.pick { box-shadow: inset 0 0 0 4px #2f55c8; background-image: linear-gradient(rgba(70, 120, 255, .5), rgba(70, 120, 255, .5)); }
+.sq.ok { background-image: linear-gradient(rgba(24,138,75,.6), rgba(24,138,75,.6)); }
+.sq.ng { background-image: linear-gradient(rgba(199,58,58,.65), rgba(199,58,58,.65)); }
+.sq.miss { box-shadow: inset 0 0 0 4px rgba(24,138,75,.95); }
+.sq.last { background-image: linear-gradient(rgba(246, 190, 0, .5), rgba(246, 190, 0, .5)); }
 .board-note { text-align: center; color: var(--muted); font-size: 13px; margin-top: 8px; }
 .turn { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
 .turn i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); display: inline-block; }
@@ -317,6 +326,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .pcard .big { font-family: var(--font-piece); font-size: 32px; line-height: 1; opacity: 1; }
 .pcard .big.mjbig { font-family: var(--font-display); font-weight: 900; font-size: 28px; }
 .topbar .togs { display: flex; gap: 6px; }
+@media (max-width: 370px) { .newsline { font-size: 12px; gap: 1px; } .mehead .newsline .tile { width: 14px; } .topbar .togs { gap: 4px; } .topbar .togs .chip { padding: 4px 6px; font-size: 12px; } }
 .chip.tog { cursor: pointer; color: var(--muted); }
 .chip.tog.on { background: var(--d-mj); border-color: var(--d-mj); color: #fff; }
 .setup { display: flex; flex-direction: column; gap: 12px; padding-block: 16px 28px; }
@@ -332,7 +342,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .cplay { padding-block: 6px 24px; }
 .cplayer { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 4px 2px; }
 .cplayer .nm { font-weight: 800; display: flex; align-items: center; gap: 4px; flex: none; }
-.caps { font-family: var(--font-piece); font-size: 18px; letter-spacing: -1px; color: var(--muted); text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.caps { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; font-size: 14px; color: var(--muted); min-width: 0; }
+.caps .pc { width: 18px; height: 18px; margin-left: -4px; } .caps .pc.b { --ph: var(--muted); } .caps small { margin-left: 4px; }
 .caps small { font-family: var(--font-num); letter-spacing: 0; font-size: 13px; color: var(--ink); }
 .cplay .board-wrap { margin-bottom: 4px; }
 .cstatus { text-align: center; font-weight: 800; min-height: 26px; margin: 6px 0 10px; }
@@ -345,9 +356,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .movelist { font-family: var(--font-num); font-size: 13.5px; color: var(--muted); background: var(--surface); border-radius: 12px; padding: 8px 10px; max-height: 76px; overflow: auto; margin-top: 12px; }
 .sq.chk { background-image: radial-gradient(circle, rgba(220, 40, 40, .85) 0%, rgba(220, 40, 40, .35) 50%, transparent 72%); }
 .sq.hint { box-shadow: inset 0 0 0 4px #188a4b; }
-.promo { display: flex; gap: 8px; justify-content: center; align-items: center; margin-bottom: 10px; }
-.pc-btn { width: 54px; height: 54px; border-radius: 12px; border: 2px solid var(--line); background: var(--sq-light); display: grid; place-items: center; }
-.pc-btn .pc { font-family: var(--font-piece); font-size: 36px; line-height: 1; }
+.promo { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin-bottom: 10px; }
+.promo .sbtn { white-space: nowrap; padding-inline: 8px; }
+.pc-btn { width: 54px; height: 54px; padding: 0; border-radius: 12px; border: 2px solid var(--line); background: var(--sq-light); display: grid; place-items: center; }
+.pc-btn .pc { width: 44px; height: 44px; }
+@media (max-width: 370px) { .promo { gap: 6px; } .pc-btn { width: 50px; height: 50px; } }
 .cover { background: var(--surface); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; text-align: center; box-shadow: var(--shadow); }
 .cover h3 { font-size: 22px; font-weight: 900; }
 .cover p { margin: 0; color: var(--muted); }
@@ -358,7 +371,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .opp { background: var(--surface); border-radius: 12px; padding: 5px; min-width: 0; border: 2px solid transparent; }
 .opp.turn { border-color: var(--c-mj); }
 .ohead, .mehead { display: flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 800; flex-wrap: wrap; }
-.mehead { font-size: 13px; border: 2px solid transparent; border-radius: 10px; padding: 2px 4px; }
+.mehead { font-size: 13px; border: 2px solid transparent; border-radius: 10px; padding: 2px 4px; min-height: 34px; }
+.newsline { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; } .newsline .tile { width: 17px; padding: 0; box-shadow: 0 1px 0 var(--tile-back); border-radius: 3px; } .newsline b { margin-right: 2px; color: var(--c-mj); }
 .mehead.turn { border-color: var(--c-mj); }
 .wind { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--surface-2); font-family: var(--font-display); font-size: 12px; font-weight: 900; flex: none; }
 .wind.dealer { background: #b8322a; color: #fff; }
@@ -435,7 +449,8 @@ details.tip p { margin: 6px 0 2px; font-size: 14px; line-height: 1.7; }
 .abtn .tile { width: 18px; padding: 1px; box-shadow: none; }
 .abtn .cs { font-size: 11px; font-weight: 700; opacity: .85; margin-left: 2px; }
 .cbtns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.cbtns.nav { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 6px; }
+.cbtns.nav { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; margin-top: 6px; }
+.cbtns.nav .sbtn { white-space: nowrap; padding-inline: 8px; }
 .sbtn.on { border-color: var(--cc); color: var(--cc); }
 .opening { font-size: 12.5px; font-weight: 800; color: var(--cc); letter-spacing: .04em; text-align: center; padding-top: 4px; }
 .thinking { font-size: 11px; font-weight: 800; color: var(--muted); margin-left: 6px; animation: blink 1s ease-in-out infinite; }
@@ -444,7 +459,9 @@ details.tip p { margin: 6px 0 2px; font-size: 14px; line-height: 1.7; }
 .clock.run { background: var(--cd); border-color: var(--cd); color: #fff; }
 .clock.low.run { background: #b8322a; border-color: #b8322a; }
 .cplayer { flex-wrap: nowrap; }
-.board-wrap.with-eval { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 6px; width: min(100%, 420px); }
+.board-wrap.with-eval { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 6px; width: min(100%, 480px); }
+/* スマホ：盤だけは左右の余白まで使って、1マスを指の幅に近づける */
+@media (max-width: 500px) { .board-wrap, .board-wrap.with-eval { width: calc(100% + 20px); margin-inline: -10px; } }
 .evalbar { position: relative; border-radius: 6px; overflow: hidden; background: var(--eval-black); display: flex; flex-direction: column-reverse; }
 .evalbar.flip { flex-direction: column; }
 .evalbar i { display: block; background: var(--eval-white); transition: height .4s ease; }
@@ -465,7 +482,7 @@ details.tip p { margin: 6px 0 2px; font-size: 14px; line-height: 1.7; }
 .evalgraph svg { width: 100%; height: 70px; display: block; }
 .dtable.rank td:last-child { color: var(--muted); }
 /* ---- 麻雀の卓（3D） ---- */
-.mjstage { perspective: 900px; perspective-origin: 50% -40%; display: flex; justify-content: center; align-items: flex-end; margin: 4px 0 14px; }
+.mjstage { position: relative; perspective: 900px; perspective-origin: 50% -40%; display: flex; justify-content: center; align-items: flex-end; margin: 4px 0 14px; }
 .mjtable { position: relative; flex: none; transform: rotateX(30deg); transform-origin: 50% 100%; transform-style: preserve-3d; border-radius: 16px;
   background: radial-gradient(circle at 50% 50%, #2b8c63 0%, #1f7350 50%, #155a3d 100%);
   box-shadow: 0 0 0 7px #6a4527, 0 0 0 10px #3b2414, 0 26px 34px rgba(0, 0, 0, .38); }
@@ -491,6 +508,12 @@ details.tip p { margin: 6px 0 2px; font-size: 14px; line-height: 1.7; }
 .tmelds .meld .tile { box-shadow: 0 1px 0 #d6cbb0, 0 2.5px 0 var(--tile-back); }
 .shout { position: absolute; font-family: var(--font-display); font-weight: 900; font-size: calc(var(--tw) * 1.5); color: #fff; letter-spacing: .06em;
   text-shadow: 0 2px 0 #b8322a, 0 0 14px rgba(0, 0, 0, .6); animation: shout 1.1s ease-out both; white-space: nowrap; z-index: 5; }
+.mjnews { position: absolute; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 14px 8px; border-radius: 14px; background: rgba(13, 18, 28, .93); border: 2px solid #f2c14e; color: #fff; box-shadow: 0 8px 22px rgba(0, 0, 0, .45); font-size: 14px; white-space: nowrap; cursor: pointer; }
+.mjnews b { font-size: 16px; line-height: 1.1; } .mjnews em { font-style: normal; font-size: 25px; color: #ffd76a; margin-left: 5px; }
+.mjnews .meld { --mw: 30px; } .mjnews .nl { display: inline-flex; align-items: center; gap: 6px; height: 40px; font-weight: 700; } .mjnews .nl .tile { width: 29px; padding: 1px; } .mjnews small { font-size: 11px; opacity: .7; }
+.mjnews.s2 { top: 8px; left: 50%; transform: translateX(-50%); } .mjnews.s3 { left: 10px; top: 44%; transform: translateY(-50%); } .mjnews.s1 { right: 10px; top: 44%; transform: translateY(-50%); }
+.mjnews.in { animation: newsin .2s ease-out; }
+@keyframes newsin { from { opacity: 0; scale: .8; } }
 @keyframes shout { 0% { opacity: 0; scale: 1.7; } 15% { opacity: 1; scale: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
 .tcenter { position: absolute; border-radius: 12px; background: linear-gradient(145deg, #1b2532, #0f151c); box-shadow: inset 0 0 0 2px #3c4a58, 0 5px 12px rgba(0, 0, 0, .45); color: #e8ecf1; }
 .cseat { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 3px; gap: 2px; }
@@ -2490,7 +2513,7 @@ P5: `
 1|比較|This is the ------- book I have ever read.|most interesting;more interesting;interesting;interestingly|the 〜 I have ever read（今まで読んだ中でいちばん〜）は最上級。長い語なので most をつける。訳：これは、今まで読んだ中でいちばんおもしろい本だ。
 1|比較|Taking the train is ------- expensive than taking a taxi.|less;least;little;few|than があるので比較級。less expensive で「（〜より）高くない」。訳：電車に乗るほうが、タクシーに乗るより安い。
 1|比較|My new office is as ------- as the old one.|bright;brighter;brightest;more bright|as と as の間は、形を変えないもとの形。訳：新しい事務所は、前の事務所と同じくらい明るい。
-1|比較|Ms. Ono speaks French ------- than I do.|better;good;well;best|than があるので比較級。well（上手に）の比較級は better。訳：小野さんは、私よりフランス語を話すのが上手だ。
+1|比較|Ms. Lee speaks French ------- than I do.|better;good;well;best|than があるので比較級。well（上手に）の比較級は better。訳：リーさんは、私よりフランス語を話すのが上手だ。
 1|比較|This store has ------- customers on weekends than on weekdays.|more;many;most;much|than があるので、many の比較級 more。訳：この店は、平日より週末のほうが客が多い。
 `,
 P2: `
@@ -6227,7 +6250,11 @@ const MJG = (() => {
         if (this.live.length) {
           const call = await this.collectCalls(seat, id);
           if (this.aborted) return;
-          if (call) { seat = call.seat; mode = call.kind === 'minkan' ? 'rinshan' : 'none'; continue; }
+          if (call) {
+            await this.hooks.sleep('call', call.seat); // 何が起きたか見せてから、鳴いた人が動く
+            if (this.aborted) return;
+            seat = call.seat; mode = call.kind === 'minkan' ? 'rinshan' : 'none'; continue;
+          }
         }
         seat = (seat + 1) % 4; mode = 'normal';
       }
@@ -6301,7 +6328,7 @@ const MJG = (() => {
     revealKanDora() { const n = this.doraInd.length; if (n < 5) { this.doraInd.push(T(this.dead[4 + n * 2])); this.uraInd.push(T(this.dead[5 + n * 2])); } }
     breakFirst() { this.noCalls = false; for (const q of this.players) q.ippatsu = false; }
     async kan(seat, kind, t) {
-      const p = this.players[seat];
+      const p = this.players[seat]; let made;
       if (kind === 'ankan') {
         const ids = p.hand.filter((x) => T(x) === t);
         // 国士無双のみ暗槓を搶槓できる
@@ -6309,7 +6336,7 @@ const MJG = (() => {
         for (let k = 1; k <= 3; k++) { const q = (seat + k) % 4; if (this.canRon(q, ids[0], { ankanRob: true, chankan: false })) { if (await this.agents[q].onRon(this, q, ids[0])) robbers.push(q); } }
         if (robbers.length) { await this.settleWin(robbers, seat, ids[0], false, {}); return true; }
         p.hand = p.hand.filter((x) => T(x) !== t);
-        p.melds.push({ kind: 'ankan', t, ids, from: seat, called: null });
+        p.melds.push({ kind: 'ankan', t, ids, from: seat, called: null }); made = p.melds[p.melds.length - 1];
       } else {
         const id = p.hand.find((x) => T(x) === t);
         const robbers = [];
@@ -6317,11 +6344,11 @@ const MJG = (() => {
         if (this.aborted) return true;
         if (robbers.length) { await this.settleWin(robbers, seat, id, false, { chankan: true }); return true; }
         p.hand.splice(p.hand.indexOf(id), 1);
-        const m = p.melds.find((x) => x.kind === 'pon' && x.t === t); m.kind = 'kakan'; m.ids.push(id); m.added = id;
+        const m = p.melds.find((x) => x.kind === 'pon' && x.t === t); m.kind = 'kakan'; m.ids.push(id); m.added = id; made = m;
       }
       sortIds(p.hand); p.drawn = null;
       this.kanCount++; this.kanBy[seat]++; this.live.pop(); this.breakFirst(); this.revealKanDora();
-      this.hooks.emit('kan', seat);
+      this.hooks.emit('kan', seat, made);
       await this.hooks.sleep('call', seat);
       return false;
     }
@@ -6373,7 +6400,8 @@ const MJG = (() => {
         if (t === hi && t % 9 >= 3) f.push(t - 3);
         p.kuikae = f;
       } else { this.kanCount++; this.kanBy[q]++; this.live.pop(); this.revealKanDora(); p.kuikae = []; }
-      this.hooks.emit('call', q);
+      this.turn = q; // 鳴いた時点で、その人の番
+      this.hooks.emit('call', q, p.melds[p.melds.length - 1]);
       return { seat: q, kind };
     }
     visible(seat) {
@@ -7058,13 +7086,41 @@ const ChessAI = makeChessEngine();
 if (typeof module !== 'undefined') module.exports = { ChessAI, makeChessEngine };
 </script>
 <script>
+/* チェスの駒の絵（自作）。100×100 の枠に、輪郭だけで見分けられる横向きの形で描く。
+ * 端末の文字（♞ など）に頼らないので、どのスマホでも同じ形・同じ大きさで出る。
+ * 色は CSS の変数で塗る：--pf 面、--ps 輪郭、--pd 中の線、--ph 外側のふちどり（黒い駒を濃いマスから浮かせる）
+ */
+const Pieces = (() => {
+  const BASE = '<path d="M23 91V85Q23 79 29 78H71Q77 79 77 85V91Z"/>';
+  const BODY = {
+    p: '<path d="M50 18C41.500 18 35 24.500 35 32.500C35 37.500 37.500 41.500 41 44C37 45 34 47.500 34 51.500H42.500C42 62 37 71 29.500 78H70.500C63 71 58 62 57.500 51.500H66C66 47.500 63 45 59 44C62.500 41.500 65 37.500 65 32.500C65 24.500 58.500 18 50 18Z"/>' + BASE,
+    r: '<path d="M26 18H38V27H44.500V18H55.500V27H62V18H74V37L66 45.500L68 69L73 78H27L32 69L34 45.500L26 37Z"/>' + BASE,
+    n: '<path d="M32 78C31.500 66 38 59.500 46.500 52C43 54.500 39.500 56 36 57C33.500 63 27 67.500 21.500 63.500C15.500 59 17 53 20.500 48.500L30 34C31.500 28 35.500 24 40.500 21.500L41.500 10.500L51.500 19C69.500 22.500 79 38.500 78 60C77.700 67 76.500 73 75 78Z"/>' + BASE,
+    b: '<path d="M50 19C37 28.500 29 40.500 31 50C32 55 36 58 40 60H60C64 58 68 55 69 50C71 40.500 63 28.500 50 19Z"/><circle cx="50" cy="13.500" r="6"/><path d="M36 59.500H64V66H36Z"/><path d="M42 66C42 71 37 75 30 78H70C63 75 58 71 58 66Z"/>' + BASE,
+    q: '<path d="M30 63L15.500 32L32.500 47L32 21L44.500 43L50 15.500L55.500 43L68 21L67.500 47L84.500 32L70 63Z"/><circle cx="14.500" cy="29" r="5"/><circle cx="31.500" cy="17.500" r="5"/><circle cx="50" cy="12" r="5"/><circle cx="68.500" cy="17.500" r="5"/><circle cx="85.500" cy="29" r="5"/><path d="M30 63H70C68.500 69 69.500 73.500 73 78H27C30.500 73.500 31.500 69 30 63Z"/>' + BASE,
+    k: '<path d="M46 5H54V11.500H60.500V19.500H54V28H46V19.500H39.500V11.500H46Z"/><path d="M50 40C46 29.500 36 25.500 27 29.500C16 34.500 15.500 47.500 24 55.500L31 63H69L76 55.500C84.500 47.500 84 34.500 73 29.500C64 25.500 54 29.500 50 40Z"/><path d="M31 63H69C68 69 69 73.500 72.500 78H27.500C31 73.500 32 69 31 63Z"/>' + BASE,
+  };
+  const LINE = {
+    p: '',
+    r: '<path d="M34 45.500H66M32 69H68"/>',
+    n: '<path d="M56 27C66.500 33 70.500 46 69 62M23.500 62.500L30.500 57"/><circle cx="41.500" cy="33.500" r="3" class="pe"/><circle cx="24.500" cy="53.500" r="1.800" class="pe"/>',
+    b: '<path d="M55.500 28L46 44"/>',
+    q: '<path d="M30 63H70M29.500 70.500H70.500"/>',
+    k: '<path d="M50 40V57M31 63H69M30.500 70.500H69.500"/>',
+  };
+  const svg = (t) => `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="ph">${BODY[t]}</g><g class="pm">${BODY[t]}</g><g class="pl">${LINE[t]}</g></svg>`;
+  return { svg };
+})();
+if (typeof module !== 'undefined') module.exports = Pieces;
+</script>
+<script>
 /* チェスの3D盤（Three.js r128）。1つのキャンバスを使い回し、画面の描き直しのたびに新しい入れ物へ付け替える。
  * 使い方: Chess3D.ready() → true なら Chess3D.mount(el), Chess3D.setPosition(board, flip), Chess3D.setMarks(marks), Chess3D.onTap = fn(sq)
  */
 const Chess3D = (() => {
   let T = null, renderer = null, scene, camera, canvas, boardTop, boardTexW, boardTexB, frame;
   let broken = false, flip = false, raf = 0, dirty = true, host = null, ro = null;
-  let az = 0, polar = 0.4; let viewIdx = 0; const VIEWS = [0.4, 0.78, 0.08]; let selSq = null, lifted = null, drag = null;
+  let az = 0, polar = 0.4; let viewIdx = 0; const VIEWS = [0.4, 0.78, 0.08]; let selSq = null, lifted = null, drag = null, goals = new Set();
   const pieces = []; // {mesh, type, color, sq}
   const anims = [];
   const geo = {}; let matW, matB, markMats, overlays = [], dots = [], rings = [];
@@ -7104,7 +7160,7 @@ const Chess3D = (() => {
   function pieceMesh(type, color) {
     const g = new T.Group(); const inner = new T.Group(); inner.scale.setScalar(1.28); g.add(inner); const mat = color === 'w' ? matW : matB;
     for (const part of geo[type]) { const m = new T.Mesh(part, mat); if (part._y) m.position.y = part._y; m.castShadow = true; m.receiveShadow = true; inner.add(m); }
-    if (type === 'n') inner.children[1].rotation.y = color === 'w' ? Math.PI / 2 : -Math.PI / 2;
+    if (type === 'n') inner.children[1].rotation.y = color === 'w' ? Math.PI - 0.45 : Math.PI + 0.45; // 横顔を手前に見せる（前を向かせると、上からは板にしか見えない）
     if (type === 'b') { // ミトラの切れ込み
       const cut = new T.Mesh(new T.BoxGeometry(0.03, 0.14, 0.32), color === 'w' ? matB : matW); cut.position.set(0, 0.86, 0); cut.rotation.z = 0.55; inner.add(cut);
     }
@@ -7174,18 +7230,21 @@ const Chess3D = (() => {
     canvas.addEventListener('pointerdown', (e) => {
       const sq = squareAt(e); drag = { x: e.clientX, y: e.clientY, sq, moved: false, piece: null };
       if (sq && api.canDrag && api.canDrag(sq)) drag.piece = pieces.find((p) => p.sq === sq) || null;
+      // 駒の頭を押すと、指の先の盤面は奥のマスになる。だから行き先は、もとのマスの真ん中から指が動いた分で決める
+      const pt = drag.piece && boardPoint(e), c = pt && sqPos(sq); drag.off = pt ? { x: c.x - pt.x, z: c.z - pt.z } : { x: 0, z: 0 };
       try { canvas.setPointerCapture(e.pointerId); } catch { /* 古い環境 */ }
     });
     canvas.addEventListener('pointermove', (e) => {
       if (!drag || !drag.piece) return;
       if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 7) drag.moved = true;
-      if (drag.moved) { const pt = boardPoint(e); if (pt) { drag.piece.mesh.position.set(Math.max(-4.3, Math.min(4.3, pt.x)), 0.7, Math.max(-4.3, Math.min(4.3, pt.z))); kick(); } }
+      if (drag.moved) { const pt = boardPoint(e); if (pt) { drag.piece.mesh.position.set(Math.max(-4.3, Math.min(4.3, pt.x + drag.off.x)), 0.7, Math.max(-4.3, Math.min(4.3, pt.z + drag.off.z))); kick(); } }
     });
     canvas.addEventListener('pointerup', (e) => {
       const d = drag; drag = null; if (!d || !api.onTap) return;
       if (d.piece && d.moved) {
-        const to = squareAt(e, true);
-        if (to && to !== d.sq) { if (selSq !== d.sq) api.onTap(d.sq); api.onTap(to); }
+        const pt = boardPoint(e), to = pt && nameAt(pt.x + d.off.x, pt.z + d.off.z);
+        if (selSq !== d.sq) api.onTap(d.sq); // 元のマスで離したら、選んだだけにする（指が少しぶれたタップも、ここで拾う）
+        if (to && to !== d.sq && (!api.canDrop || api.canDrop(d.sq, to))) api.onTap(to, true);
         setTimeout(relayout, 30);
       } else if (d.sq) api.onTap(d.sq);
     });
@@ -7195,29 +7254,17 @@ const Chess3D = (() => {
   const ray = () => new T.Raycaster();
   function ndc(e) { const r = canvas.getBoundingClientRect(); return new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); }
   function boardPoint(e) { const rc = ray(); rc.setFromCamera(ndc(e), camera); const p = new T.Vector3(); return rc.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), p) ? p : null; }
-  function squareAt(e, boardOnly) {
-    const rc = ray(); rc.setFromCamera(ndc(e), camera);
-    if (!boardOnly) { const hitP = rc.intersectObjects(pieces.map((p) => p.mesh), true)[0]; if (hitP) { let o = hitP.object; while (o.parent && !o.userData.type) o = o.parent; const p = pieces.find((x) => x.mesh === o); if (p) return p.sq; } }
-    const pt = boardPoint(e); if (!pt) return null;
-    const f = Math.floor(pt.x + 4), rr = Math.floor(4 - pt.z);
-    return f >= 0 && f < 8 && rr >= 0 && rr < 8 ? FILES[f] + (rr + 1) : null;
+  function nameAt(x, z) { const f = Math.floor(x + 4), r = Math.floor(4 - z); return f >= 0 && f < 8 && r >= 0 && r < 8 ? FILES[f] + (r + 1) : null; }
+  function squareAt(e) {
+    const pt = boardPoint(e), sq = pt && nameAt(pt.x, pt.z);
+    if (goals.has(sq)) return sq; // 行き先のマスは、手前の駒の頭が重なっていてもマスのほうを採る
+    const rc = ray(); rc.setFromCamera(ndc(e), camera); const hitP = rc.intersectObjects(pieces.map((p) => p.mesh), true)[0];
+    if (hitP) { let o = hitP.object; while (o.parent && !o.userData.type) o = o.parent; const p = pieces.find((x) => x.mesh === o); if (p) return p.sq; }
+    return sq;
   }
   function relayout() {
     for (const p of pieces) { const t = sqPos(p.sq); const m = p.mesh; const y0 = p.sq === selSq ? 0.32 : 0; if (Math.abs(m.position.x - t.x) + Math.abs(m.position.z - t.z) + Math.abs(m.position.y - y0) > 0.01) { const fx = m.position.x, fz = m.position.z, fy = m.position.y; anims.push({ t0: performance.now(), dur: 180, step: (e) => { m.position.set(fx + (t.x - fx) * e, fy + (y0 - fy) * e, fz + (t.z - fz) * e); } }); } }
     kick();
-  }
-  function tapAt(e) {
-    if (!api.onTap) return;
-    const r = canvas.getBoundingClientRect();
-    const v = new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    const rc = ray(); rc.setFromCamera(v, camera);
-    const hitP = rc.intersectObjects(pieces.map((p) => p.mesh), true)[0];
-    if (hitP) { let o = hitP.object; while (o.parent && !o.userData.type) o = o.parent; const p = pieces.find((x) => x.mesh === o); if (p) { api.onTap(p.sq); return; } }
-    const hitB = rc.intersectObject(boardTop)[0];
-    if (hitB) {
-      const f = Math.floor(hitB.point.x + 4), rr = Math.floor(4 - hitB.point.z);
-      if (f >= 0 && f < 8 && rr >= 0 && rr < 8) api.onTap(FILES[f] + (rr + 1));
-    }
   }
   function place() {
     if (!renderer) return;
@@ -7281,7 +7328,7 @@ const Chess3D = (() => {
     for (; i < 64; i++) overlays[i].visible = false;
     dots.forEach((d) => { d.visible = false; }); rings.forEach((r) => { r.visible = false; });
     dl.slice(0, 32).forEach((d, k) => { const m = d.cap ? rings[k] : dots[k]; const p = sqPos(d.sq); m.position.x = p.x; m.position.z = p.z; m.visible = true; });
-    selSq = Object.keys(marks).find((sq) => marks[sq] === 'sel') || null;
+    selSq = Object.keys(marks).find((sq) => marks[sq] === 'sel') || null; goals = new Set(dl.map((d) => d.sq));
     const want = selSq ? pieces.find((p) => p.sq === selSq) : null;
     if (lifted && lifted !== want) { const m = lifted.mesh; const y0 = m.position.y; anims.push({ t0: performance.now(), dur: 150, step: (e) => { m.position.y = y0 * (1 - e); } }); lifted = null; }
     if (want && lifted !== want) { const m = want.mesh; anims.push({ t0: performance.now(), dur: 150, step: (e) => { m.position.y = 0.32 * e; } }); lifted = want; }
@@ -8394,7 +8441,7 @@ const Mahjong3D = (() => {
     });
     root.append(h('div', { class: 'foot' }, c.id === 'mn' ? 'カナ読みはあくまで目安。Ө・Ү・Х は日本語にない音です。' : c.id === 'mj' ? 'ルールは一般的なリーチ麻雀（喰いタンあり）。' : c.id === 'ch' ? '答えの判定は合法手チェック付き。詰み問題は詰ませる手ならどれでも正解。' : '音声は端末やブラウザによって出ないことがあります。'));
     app.append(bar, root);
-    if (c.id === 'ch') { ensureChess(); if (P.board3d !== false) Chess3D.load(); }
+    if (c.id === 'ch') { ensureChess(); if (P.board3d === true) Chess3D.load(); }
   }
 
   // ---------- レッスン進行 ----------
@@ -8750,30 +8797,86 @@ const Mahjong3D = (() => {
   }
 
   // チェス
-  const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
   const FILES = 'abcdefgh';
-  function boardEl(game, flip, onTap) {
+  const pieceEl = (type, color, cls = '') => h('span', { class: `pc ${color}${cls && ' ' + cls}`, html: Pieces.svg(type) });
+  const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let tapAt = -1e9; // 指（マウス）で盤を押した時刻。そのあとに来る click は同じ操作なので無視し、キーボードや読み上げ機能からの click だけ通す
+  // 平面の盤。駒をタップ → 行き先をタップ、でも、駒をつまんで動かしてもよい。
+  // onTap(マス, つまんで置いたか)、canDrag(マス)：いま動かせる自分の駒か
+  function boardEl(game, flip, onTap, canDrag) {
     const el = h('div', { class: 'board', role: 'grid', 'aria-label': 'チェス盤' });
     const sqs = {};
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
       const file = flip ? 7 - c : c; const rank = flip ? r + 1 : 8 - r; const name = FILES[file] + rank;
-      const b = h('button', { class: 'sq ' + ((file + rank) % 2 === 1 ? 'd' : 'l'), 'aria-label': name, tabindex: onTap ? '0' : '-1' });
+      const b = h('button', { class: 'sq ' + ((file + rank) % 2 === 1 ? 'd' : 'l'), 'data-sq': name, 'aria-label': name, tabindex: onTap ? '0' : '-1' });
       if (c === 0) b.append(h('span', { class: 'co r' }, rank));
       if (r === 7) b.append(h('span', { class: 'co f' }, FILES[file]));
-      if (onTap) b.onclick = () => onTap(name); else b.disabled = true;
+      if (!onTap) b.disabled = true;
       sqs[name] = b; el.append(b);
     }
     const paint = () => {
       for (const [name, b] of Object.entries(sqs)) {
         b.querySelectorAll('.pc,.dot').forEach((x) => x.remove());
-        const p = game.get(name);
-        if (p) { b.append(h('span', { class: 'pc ' + p.color }, GLYPH[p.type] + '︎')); b.setAttribute('aria-label', `${name} ${p.color === 'w' ? '白' : '黒'}${({ k: 'キング', q: 'クイーン', r: 'ルーク', b: 'ビショップ', n: 'ナイト', p: 'ポーン' })[p.type]}`); }
+        const p = game.get(name); b.classList.toggle('mine', !!(p && canDrag && canDrag(name)));
+        if (p) b.append(pieceEl(p.type, p.color));
+        b.setAttribute('aria-label', p ? `${name} ${p.color === 'w' ? '白' : '黒'}${PIECE_JA[p.type]}` : name);
       }
     };
+    const showMoves = (from) => { for (const m of game.moves({ square: from, verbose: true })) if (!sqs[m.to].querySelector('.dot')) sqs[m.to].append(h('span', { class: 'dot' + (m.captured ? ' cap' : '') })); };
+    const cr = (name) => { const f = FILES.indexOf(name[0]), r = +name[1] - 1; return flip ? [7 - f, r] : [f, 7 - r]; }; // 画面で左から何列目、上から何段目か
+    // 指された1手を滑らせて見せる。取られた駒は、相手が着くまで残してから消す。past：描き直しで途中から続けるとき、もう何ミリ秒たっているか
+    const slide = (m, past = 0, ms = 340) => {
+      if (past >= ms || calm()) return;
+      const run = (from, to) => {
+        const pc = sqs[to].querySelector('.pc:not(.gone)'); if (!pc || !pc.animate) return; const [c0, r0] = cr(from), [c1, r1] = cr(to);
+        Object.values(sqs).forEach((b) => { b.style.zIndex = ''; }); sqs[to].style.zIndex = 2;
+        pc.animate([{ transform: `translate(${(c0 - c1) * 100}%, ${(r0 - r1) * 100}%)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.35, .05, .3, 1)' }).currentTime = past;
+      };
+      if (m.flags.includes('k')) run('h' + m.from[1], 'f' + m.from[1]); if (m.flags.includes('q')) run('a' + m.from[1], 'd' + m.from[1]); // キャスリングはルークも動く
+      run(m.from, m.to);
+      if (m.captured) {
+        const x = pieceEl(m.captured, m.color === 'w' ? 'b' : 'w', 'gone'); if (!x.animate) return;
+        sqs[m.flags.includes('e') ? m.to[0] + m.from[1] : m.to].prepend(x); // アンパッサンで取られるポーンは、行き先の1つ手前にいる
+        const a = x.animate([{ opacity: 1 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], { duration: ms }); a.currentTime = past; a.onfinish = () => x.remove();
+      }
+    };
+    if (onTap) {
+      let pt = null; // 押している指：{ id, sq, x, y, pc: つまめる駒, drag: つまんで動かしている, fresh: つまんで初めて選んだ }
+      const nameAt = (e) => { const q = (el.isConnected ? el : app.querySelector('.board') || el).getBoundingClientRect(); if (!q.width) return null; const c = Math.floor((e.clientX - q.left) / q.width * 8), r = Math.floor((e.clientY - q.top) / q.height * 8); return c < 0 || c > 7 || r < 0 || r > 7 ? null : flip ? FILES[7 - c] + (r + 1) : FILES[c] + (8 - r); };
+      const over = (name) => el.querySelectorAll('.over').forEach((b) => { if (b !== sqs[name]) b.classList.remove('over'); });
+      const release = () => { evs.forEach(([n, f]) => window.removeEventListener(n, f)); const p = pt; pt = null; if (p && p.drag) { over(null); p.pc.style.transform = ''; sqs[p.sq].classList.remove('lift'); } return p; };
+      const move = (e) => {
+        if (!pt || e.pointerId !== pt.id) return;
+        if (!pt.drag) {
+          if (!pt.pc || Math.hypot(e.clientX - pt.x, e.clientY - pt.y) < 8) return;
+          pt.drag = true; pt.fresh = !sqs[pt.sq].classList.contains('sel'); sqs[pt.sq].classList.add('lift');
+          if (pt.fresh) { Object.values(sqs).forEach((b) => { b.classList.remove('sel'); b.querySelectorAll('.dot').forEach((d) => d.remove()); }); sqs[pt.sq].classList.add('sel'); showMoves(pt.sq); }
+        }
+        const q = sqs[pt.sq].getBoundingClientRect(), touch = e.pointerType !== 'mouse'; // 指で隠れないよう、大きくして少し上に出す
+        pt.pc.style.transform = `translate(${e.clientX - q.left - q.width / 2}px, ${e.clientY - q.top - q.height / 2 - (touch ? q.height * 0.55 : 0)}px) scale(${touch ? 1.7 : 1.15})`;
+        const to = nameAt(e); over(to); if (to && to !== pt.sq && sqs[to].querySelector('.dot')) sqs[to].classList.add('over');
+      };
+      const up = (e) => {
+        if (!pt || e.pointerId !== pt.id) return; tapAt = performance.now();
+        const p = release(), to = nameAt(e);
+        if (!p.drag) { if (to === p.sq) onTap(p.sq); return; }
+        const ok = to && to !== p.sq && game.moves({ square: p.sq, verbose: true }).some((m) => m.to === to);
+        if (p.fresh) onTap(p.sq); // 置けない所で離したら、その駒を選んだだけにする（指が少しぶれたタップも、ここで拾う）
+        if (ok) onTap(to, true);
+      };
+      const cancel = (e) => { if (!pt || e.pointerId !== pt.id) return; const p = release(); if (p.drag && p.fresh) onTap(p.sq); };
+      const evs = [['pointermove', move], ['pointerup', up], ['pointercancel', cancel]];
+      el.addEventListener('pointerdown', (e) => {
+        if (e.button || e.isPrimary === false) return; if (pt) release(); const sq = nameAt(e); if (!sq) return;
+        pt = { id: e.pointerId, sq, x: e.clientX, y: e.clientY, pc: canDrag && canDrag(sq) ? sqs[sq].querySelector('.pc:not(.gone)') : null, drag: false, fresh: false };
+        evs.forEach(([n, f]) => window.addEventListener(n, f));
+      });
+      el.addEventListener('click', (e) => { if (performance.now() - tapAt < 700) return; const b = e.target.closest('.sq'); if (b) onTap(b.dataset.sq); });
+    }
     paint();
-    return { el, sqs, paint };
+    return { el, sqs, paint, slide };
   }
-  const use3d = () => P.board3d !== false && window.THREE && Chess3D.ok();
+  const use3d = () => P.board3d === true && window.THREE && Chess3D.ok(); // 立体の盤は、自分で選んだときだけ（スマホの幅では、平面のほうがマスも駒も大きい）
   function board3dAdapter(game, flip, onTap, key, canDrag) {
     const el = h('div', { class: 'board3d', role: 'application', 'aria-label': '3Dチェス盤（ドラッグで視点を回転）' });
     const cls = {}; const dotMap = {}; let pending = false;
@@ -8791,8 +8894,8 @@ const Mahjong3D = (() => {
     }
     return {
       el, sqs, is3d: true,
-      paint: () => Chess3D.setPosition(game.board(), flip, true),
-      mount: () => { if (!el.isConnected) return; Chess3D.mount(el); Chess3D.onTap = onTap; Chess3D.canDrag = canDrag || null; const same = Chess3D.lastKey === key; Chess3D.lastKey = key; Chess3D.setPosition(game.board(), flip, same); sync(); },
+      paint: () => Chess3D.setPosition(game.board(), flip, true), slide() {}, // 動きは setPosition が見せる
+      mount: () => { if (!el.isConnected) return; Chess3D.mount(el); Chess3D.onTap = onTap; Chess3D.canDrag = canDrag || null; Chess3D.canDrop = (a, z) => game.moves({ square: a, verbose: true }).some((m) => m.to === z); const same = Chess3D.lastKey === key; Chess3D.lastKey = key; Chess3D.setPosition(game.board(), flip, same); sync(); },
     };
   }
   function turnNote(game, extra) {
@@ -8862,7 +8965,8 @@ const Mahjong3D = (() => {
     function build() {
       game = new window.Chess(ex.fen);
       const flip = game.turn() === 'b';
-      B = use3d() ? board3dAdapter(game, flip, tap, 'lesson:' + ex.fen + ':' + Math.random(), (sq) => ex.mode !== 'squares' && !locked && (game.get(sq) || {}).color === game.turn()) : boardEl(game, flip, tap);
+      const mine = (sq) => ex.mode !== 'squares' && !locked && (game.get(sq) || {}).color === game.turn();
+      B = use3d() ? board3dAdapter(game, flip, tap, 'lesson:' + ex.fen + ':' + Math.random(), mine) : boardEl(game, flip, tap, mine);
       if (B.mount) requestAnimationFrame(() => B.mount());
       if (ex.mode === 'squares') {
         target = game.moves({ square: ex.from, verbose: true }).map((m) => m.to);
@@ -8871,7 +8975,7 @@ const Mahjong3D = (() => {
       } else { noteEl = turnNote(game, ex.mode === 'line' ? '王手・取る手から読もう' : ex.goal === 'mate' ? '詰ませる手ならどれでも正解' : '駒をタップ → 行き先をタップ'); wrap.append(B.el, noteEl); }
     }
     function clearDots() { Object.values(B.sqs).forEach((b) => { b.classList.remove('sel'); b.querySelectorAll('.dot').forEach((d) => d.remove()); }); }
-    function tap(name) {
+    function tap(name, dropped) {
       if (locked) return;
       if (ex.mode === 'squares') {
         if (name === ex.from) return;
@@ -8881,7 +8985,7 @@ const Mahjong3D = (() => {
       const p = game.get(name);
       if (sel) {
         const mv = game.moves({ square: sel, verbose: true }).find((m) => m.to === name);
-        if (mv) { doMove(sel, name); return; }
+        if (mv) { doMove(sel, name, dropped); return; }
       }
       clearDots(); sel = null;
       if (p && p.color === game.turn()) {
@@ -8890,18 +8994,19 @@ const Mahjong3D = (() => {
         game.moves({ square: name, verbose: true }).forEach((m) => { if (seen.has(m.to)) return; seen.add(m.to); B.sqs[m.to].append(h('span', { class: 'dot' + (m.captured ? ' cap' : '') })); });
       }
     }
+    let ended = false; // 答え合わせが済んだ（相手の手を待っている間に「わからない」を押されることがある）
     function solutionSan() {
       const g = new window.Chess(ex.fen);
       if (ex.goal === 'mate') { const m = g.moves({ verbose: true }).find((x) => { g.move(x); const r = g.in_checkmate(); g.undo(); return r; }); return m ? m.san : ''; }
-      if (ex.mode === 'line' && stage === 2) { const m = game.moves({ verbose: true }).find((x) => { game.move(x); const r = game.in_checkmate(); game.undo(); return r; }); return m ? m.san : ''; }
+      if (ex.mode === 'line' && stage === 2 && game.turn() === g.turn()) { const m = game.moves({ verbose: true }).find((x) => { game.move(x); const r = game.in_checkmate(); game.undo(); return r; }); return m ? m.san : ''; }
       const mv = g.move({ from: ex.goal[0].slice(0, 2), to: ex.goal[0].slice(2, 4), promotion: 'q' }); return mv ? mv.san : '';
     }
-    function doMove(from, to) {
+    function doMove(from, to, dropped) {
       const before = game.fen();
       const m = game.move({ from, to, promotion: 'q' });
       clearDots(); locked = true;
       Object.values(B.sqs).forEach((b) => b.classList.remove('last'));
-      B.paint(); B.sqs[from].classList.add('last'); B.sqs[to].classList.add('last');
+      B.paint(); if (!dropped) B.slide(m, 0, 220); B.sqs[from].classList.add('last'); B.sqs[to].classList.add('last');
       if (ex.mode === 'line' && stage === 1 && !game.in_checkmate()) {
         if (!ex.goal.includes(from + to)) {
           const ans = (() => { const g = new window.Chess(ex.fen); const mv = g.move({ from: ex.goal[0].slice(0, 2), to: ex.goal[0].slice(2, 4), promotion: 'q' }); return mv ? mv.san : ''; })();
@@ -8909,10 +9014,10 @@ const Mahjong3D = (() => {
           return;
         }
         stage = 2; if (noteEl) noteEl.textContent = '相手の受けを考え中…';
-        Eng.call('best', game.fen(), 4, []).then((r) => {
-          if (r && r.from) { game.move({ from: r.from, to: r.to, promotion: r.promotion }); Object.values(B.sqs).forEach((b) => b.classList.remove('last')); B.paint(); B.sqs[r.from].classList.add('last'); B.sqs[r.to].classList.add('last'); }
-          if (noteEl) noteEl.textContent = '最後の一手でチェックメイト！';
-          locked = false;
+        Promise.all([Eng.call('best', game.fen(), 4, []), wait(650)]).then(([r]) => { // 自分の手が着くのを見届けてから、相手を動かす
+          const re = r && r.from ? game.move({ from: r.from, to: r.to, promotion: r.promotion }) : null; locked = ended;
+          if (re) { Object.values(B.sqs).forEach((b) => b.classList.remove('last')); B.paint(); B.slide(re, 0, 420); B.sqs[re.from].classList.add('last'); B.sqs[re.to].classList.add('last'); }
+          if (noteEl && !ended) noteEl.textContent = '最後の一手でチェックメイト！';
         });
         return;
       }
@@ -8936,11 +9041,11 @@ const Mahjong3D = (() => {
       return { ok, note: ok ? null : `${missN ? `見落とし ${missN} マス（緑枠）` : ''}${missN && extraN ? '・' : ''}${extraN ? `行けないマス ${extraN}（赤）` : ''}` };
     };
     api.reveal = () => {
-      locked = true;
+      locked = ended = true;
       if (ex.mode === 'squares') { for (const s of target) B.sqs[s].classList.add('miss'); return `緑枠の ${new Set(target).size} マス`; }
       return solutionSan();
     };
-    api.lock = () => { locked = true; };
+    api.lock = () => { locked = ended = true; };
     if (window.Chess) build();
     else {
       const ld = h('div', { class: 'empty' }, '盤面を読み込み中…'); wrap.append(ld);
@@ -9031,7 +9136,7 @@ const Mahjong3D = (() => {
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'モンゴル語の読みを表示'), h('small', {}, 'ローマ字とカナ（目安）')), sw('reading')),
       (() => { const pv = h('small', { class: P.mnCyr ? 'cyr' : null }, P.mnCyr || '物語と自己紹介で使う'); const inp = h('input', { class: 'tin', type: 'text', value: P.mnName || '', placeholder: 'ひらがな', 'aria-label': 'モンゴル語での名前（ひらがな）' }); inp.addEventListener('input', () => { const c = kana2cyr(inp.value); pv.className = c ? 'cyr' : ''; pv.textContent = c || 'ひらがなかカタカナで'; }); inp.addEventListener('change', () => { if (inp.value.trim() && setMnName(inp.value)) pv.textContent = P.mnCyr; }); return h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'モンゴル語での名前'), pv), inp); })(),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '麻雀の卓を3Dで表示'), h('small', {}, '牌・山・河を立体で。重い端末ではオフに')), (() => { const b = h('button', { class: 'switch' + (P.mj3d !== false ? ' on' : ''), role: 'switch', 'aria-checked': String(P.mj3d !== false) }); b.onclick = () => { P.mj3d = P.mj3d === false; b.classList.toggle('on', P.mj3d !== false); b.setAttribute('aria-checked', String(P.mj3d !== false)); if (P.mj3d) Mahjong3D.prepare(); saveSet(); }; return b; })()),
-      h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'チェス盤を3Dで表示'), h('small', {}, '立体の駒と盤。重い端末ではオフに')), (() => { const b = h('button', { class: 'switch' + (P.board3d !== false ? ' on' : ''), role: 'switch', 'aria-checked': String(P.board3d !== false) }); b.onclick = () => { P.board3d = P.board3d === false; b.classList.toggle('on', P.board3d !== false); b.setAttribute('aria-checked', String(P.board3d !== false)); if (P.board3d) Chess3D.load(); saveSet(); }; return b; })()),
+      h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, 'チェス盤を3Dで表示'), h('small', {}, '立体の駒と盤。スマホでは平面のほうが見やすい')), (() => { const b = h('button', { class: 'switch' + (P.board3d === true ? ' on' : ''), role: 'switch', 'aria-checked': String(P.board3d === true) }); b.onclick = () => { P.board3d = P.board3d !== true; b.classList.toggle('on', P.board3d === true); b.setAttribute('aria-checked', String(P.board3d === true)); if (P.board3d) Chess3D.load(); saveSet(); }; return b; })()),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '保存先'), syncEl)),
       h('div', { class: 'srow' }, h('div', { class: 'sl' }, h('b', {}, '最長連続'), h('small', { class: 'num' }, `${P.best}日`)), reset));
     bg.append(sheet); document.body.append(bg);
@@ -10234,7 +10339,7 @@ const Mahjong3D = (() => {
     const seg2 = h('div', { class: 'seg wide', role: 'group', 'aria-label': '持ち時間' });
     for (const c of CLOCKS) seg2.append(h('button', { class: CP.pickClock === c.v ? 'on' : '', onclick: () => { CP.pickClock = c.v; render(); } }, c.name));
     root.append(seg2, h('button', { class: 'cta', onclick: startChess }, '対局をはじめる'),
-      h('p', { class: 'note' }, '駒をタップ→行き先をタップ。待った・ヒント・評価バーあり。終局後は全手をエンジンで解析して、悪手と正解手を見せます。'));
+      h('p', { class: 'note' }, '駒をタップ→行き先をタップ（つまんで動かしてもいい）。待った・ヒント・評価バーあり。終局後は全手をエンジンで解析して、悪手と正解手を見せます。'));
     app.append(playTopbar('チェス対局', null, () => go({ name: 'home' })), root);
   }
   function startChess() {
@@ -10262,8 +10367,8 @@ const Mahjong3D = (() => {
     let mv = null;
     const sans = g.history();
     const bm = CP.level >= 2 || rand() < 0.5 ? bookMove(sans) : null;
-    if (bm) { await wait(450); const t = new window.Chess(fen); const r = t.move(bm); if (r) mv = { from: r.from, to: r.to, promotion: r.promotion }; }
-    if (!mv) mv = await Eng.call('best', fen, CP.level, prevFens(g));
+    if (bm) { await wait(650); const t = new window.Chess(fen); const r = t.move(bm); if (r) mv = { from: r.from, to: r.to, promotion: r.promotion }; }
+    if (!mv) [mv] = await Promise.all([Eng.call('best', fen, CP.level, prevFens(g)), wait(650)]); // すぐ読み終わっても、自分の手が着くのを見届けてから動かす
     if (view.name !== 'chess' || CP.game !== g || g.fen() !== fen || CP.over) { CP.thinking = false; return; }
     await wait(0);
     if (mv && mv.from) { pressClock(g.turn()); g.move({ from: mv.from, to: mv.to, promotion: mv.promotion }); sfx('piece'); }
@@ -10289,14 +10394,14 @@ const Mahjong3D = (() => {
     CP.over = { res, why, xp }; CP.thinking = false;
     awardXP(xp); persistChess(); sfx(res === 'w' ? 'done' : 'bad'); render();
   }
-  function chessTap(sq) {
+  function chessTap(sq, dropped) {
     const g = CP.game;
     if (CP.over || CP.thinking || g.turn() !== CP.color || CP.promo || CP.viewPly != null) return;
     if (CP.sel) {
       const mv = g.moves({ square: CP.sel, verbose: true }).filter((m) => m.to === sq);
       if (mv.length) {
         if (mv.some((m) => m.promotion)) { CP.promo = { from: CP.sel, to: sq }; render(); return; }
-        pressClock(g.turn()); g.move({ from: CP.sel, to: sq }); sfx('piece'); afterMove(); return;
+        pressClock(g.turn()); g.move({ from: CP.sel, to: sq }); CP.dropped = !!dropped; sfx('piece'); afterMove(); return;
       }
     }
     const p = g.get(sq);
@@ -10307,9 +10412,9 @@ const Mahjong3D = (() => {
     const start = { p: 8, n: 2, b: 2, r: 2, q: 1 }; const now = { p: 0, n: 0, b: 0, r: 0, q: 0 };
     const opp = color === 'w' ? 'b' : 'w';
     for (const row of g.board()) for (const x of row) if (x && x.color === opp && x.type !== 'k') now[x.type]++;
-    let s = '', val = 0; const V = { p: 1, n: 3, b: 3, r: 5, q: 9 };
-    for (const t of ['q', 'r', 'b', 'n', 'p']) { const n = Math.max(0, start[t] - now[t]); s += (GLYPH[t] + '︎').repeat(n); val += n * V[t]; }
-    return { s, val };
+    const list = []; let val = 0; const V = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+    for (const t of ['q', 'r', 'b', 'n', 'p']) { const n = Math.max(0, start[t] - now[t]); for (let i = 0; i < n; i++) list.push(pieceEl(t, opp)); val += n * V[t]; }
+    return { list, val };
   }
   const evalText = (r) => (r == null ? '' : r.mate != null ? `M${Math.abs(r.mate)}${r.mate > 0 ? '（白）' : '（黒）'}` : `${r.score > 0 ? '+' : ''}${(r.score / 100).toFixed(1)}`);
   const winPct = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
@@ -10320,10 +10425,15 @@ const Mahjong3D = (() => {
     let g = g0; let reviewMove = null;
     if (CP.viewPly != null) { g = new window.Chess(); const hs = g0.history(); for (let i = 0; i < CP.viewPly; i++) g.move(hs[i]); reviewMove = CP.review && CP.review.moves[CP.viewPly - 1]; }
     const flip = (CP.color === 'b') !== CP.flip; const myTurn = g0.turn() === CP.color && !CP.over;
-    const B = use3d() && CP.viewMode !== '2d' ? board3dAdapter(g, flip, chessTap, 'game:' + CP.gameId, (sq) => !CP.over && !CP.thinking && CP.viewPly == null && !CP.promo && g0.turn() === CP.color && (g.get(sq) || {}).color === CP.color) : boardEl(g, flip, chessTap);
-    if (P.board3d !== false && !window.THREE) Chess3D.load().then((ok) => { if (ok && view.name === 'chess') render(); });
+    const canGrab = (sq) => !CP.over && !CP.thinking && CP.viewPly == null && !CP.promo && g0.turn() === CP.color && (g.get(sq) || {}).color === CP.color;
+    const B = use3d() ? board3dAdapter(g, flip, chessTap, 'game:' + CP.gameId, canGrab) : boardEl(g, flip, chessTap, canGrab);
+    if (P.board3d === true && !window.THREE) Chess3D.load().then((ok) => { if (ok && view.name === 'chess') render(); });
     const hist = g.history({ verbose: true }); const last = hist[hist.length - 1];
     if (last) { B.sqs[last.from].classList.add('last'); B.sqs[last.to].classList.add('last'); }
+    // 1手進んだときだけ、その手を滑らせて見せる（描き直しをまたいでも途中から続ける。つまんで置いた自分の手は、もう着いている）
+    const was = CP.shown, now = performance.now(), key = CP.gameId + ':' + hist.length; CP.shown = { id: CP.gameId, n: hist.length };
+    if (last && was && was.id === CP.gameId && was.n === hist.length - 1) CP.slide = { key, at: now, ms: CP.dropped ? 0 : last.color === CP.color ? 260 : 420 };
+    CP.dropped = false;
     if (g.in_check()) for (const [n, b] of Object.entries(B.sqs)) { const p = g.get(n); if (p && p.type === 'k' && p.color === g.turn()) b.classList.add('chk'); }
     if (CP.hint) { B.sqs[CP.hint.from].classList.add('hint'); B.sqs[CP.hint.to].classList.add('hint'); }
     if (reviewMove && reviewMove.best && reviewMove.cls !== 'best') { const bb = reviewMove.best; if (B.sqs[bb.from]) { B.sqs[bb.from].classList.add('hint'); B.sqs[bb.to].classList.add('hint'); } }
@@ -10338,7 +10448,7 @@ const Mahjong3D = (() => {
     const oppC = CP.color === 'w' ? 'b' : 'w';
     const strip = (name, cap, d, color) => h('div', { class: 'cplayer' },
       h('span', { class: 'nm' }, h('span', { class: 'turn' }, h('i', { class: color })), name, CP.thinking && color === oppC ? h('span', { class: 'thinking' }, '考え中') : null),
-      h('span', { class: 'caps' }, cap.s, d > 0 ? h('small', { class: 'num' }, ' +' + d) : null),
+      h('span', { class: 'caps' }, ...cap.list, d > 0 ? h('small', { class: 'num' }, ' +' + d) : null),
       CP.clock ? h('span', { class: 'clock num' + (g0.turn() === color && !CP.over ? ' run' : ''), 'data-clock': color }, fmtClock(CP.clock[color])) : null);
     const root = h('div', { class: 'wrap cplay', style: cvars('ch') });
     const name = openingName(g0.history());
@@ -10355,7 +10465,7 @@ const Mahjong3D = (() => {
     root.append(strip('あなた', mine, diff, CP.color));
     if (CP.promo) {
       const row = h('div', { class: 'promo', role: 'group', 'aria-label': '昇格する駒' });
-      for (const t of ['q', 'r', 'b', 'n']) row.append(h('button', { class: 'pc-btn', 'aria-label': PIECE_JA[t], onclick: () => { const pr = CP.promo; CP.promo = null; pressClock(g0.turn()); g0.move({ from: pr.from, to: pr.to, promotion: t }); afterMove(); } }, h('span', { class: 'pc ' + CP.color }, GLYPH[t] + '︎')));
+      for (const t of ['q', 'r', 'b', 'n']) row.append(h('button', { class: 'pc-btn', 'aria-label': PIECE_JA[t], onclick: () => { const pr = CP.promo; CP.promo = null; pressClock(g0.turn()); g0.move({ from: pr.from, to: pr.to, promotion: t }); afterMove(); } }, pieceEl(t, CP.color)));
       row.append(h('button', { class: 'sbtn', onclick: () => { CP.promo = null; render(); } }, 'やめる'));
       root.append(h('div', { class: 'cstatus' }, '昇格する駒を選んでください'), row);
     } else if (!CP.over) {
@@ -10371,7 +10481,7 @@ const Mahjong3D = (() => {
         btn('ヒント', myTurn && !CP.thinking, async (e) => { e.target.textContent = '考え中…'; const fen = g0.fen(); const m = await Eng.call('best', fen, 'hint', prevFens(g0)); if (m && CP.game === g0 && g0.fen() === fen) { const t2 = new window.Chess(fen); const mv = t2.move({ from: m.from, to: m.to, promotion: m.promotion }); CP.hint = { from: m.from, to: m.to, san: mv ? mv.san : '' }; render(); } }),
         btn(CP.evalOn ? '評価バー○' : '評価バー', true, () => { CP.evalOn = !CP.evalOn; render(); if (CP.evalOn) refreshEval(); }, CP.evalOn ? 'on' : ''),
         btn('盤を反転', true, () => { CP.flip = !CP.flip; render(); }),
-        btn(B.is3d ? '2D表示' : '3D表示', P.board3d !== false || !B.is3d, () => { if (B.is3d) { CP.viewMode = '2d'; } else { CP.viewMode = '3d'; P.board3d = true; Chess3D.load().then(() => render()); } render(); }),
+        btn(B.is3d ? '2D表示' : '3D表示', true, () => { P.board3d = !B.is3d; saveSet(); render(); }),
         B.is3d ? btn('視点を変える', true, () => Chess3D.topView()) : null,
         btn(CP.newArmed ? '本当に新しく' : '新しく', true, () => { if (!CP.newArmed) { CP.newArmed = true; render(); return; } CP.game = null; CP.over = null; persistChess(); render(); }, CP.newArmed ? 'warn' : ''),
         btn(CP.resignArmed ? '本当に投了' : '投了', !CP.thinking, () => { if (!CP.resignArmed) { CP.resignArmed = true; render(); return; } finishChess('resign'); }, CP.resignArmed ? 'warn' : '')));
@@ -10380,6 +10490,7 @@ const Mahjong3D = (() => {
     root.append(moveList(g0));
     app.append(playTopbar('チェス対局', lvName, () => { CP.sel = null; go({ name: 'home' }); }), root);
     if (B.mount) B.mount();
+    if (CP.slide && CP.slide.key === key) B.slide(last, now - CP.slide.at, CP.slide.ms);
     const ml = root.querySelector('.movelist'); if (ml && CP.viewPly == null) ml.scrollTop = ml.scrollHeight;
     clearInterval(CP.timer); if (CP.clock && !CP.over) CP.timer = setInterval(() => { if (view.name === 'chess') tickClock(); else clearInterval(CP.timer); }, 250);
     if (!CP.over && g0.turn() !== CP.color && !CP.thinking) aiMove();
@@ -10495,6 +10606,18 @@ const Mahjong3D = (() => {
     seq.forEach((x) => box.append(x));
     return box;
   }
+  // 他家が鳴いたら：卓の上に札（誰が・何を・誰の捨て牌で、何を切ったか）を出して、読めるだけ待つ。急ぐときは卓をタップ。
+  // MP.news は手牌の上の1行にも使い、自分が次に切るまで残す。
+  const CALLJA = { chi: 'チー', pon: 'ポン', minkan: 'カン', ankan: 'カン', kakan: 'カン' }, CALLMS = 1800, CALLOUTMS = 1300;
+  const holdMJ = (ms) => new Promise((done) => { const end = () => { clearTimeout(t); if (MP.hurry === end) MP.hurry = null; done(); }; const t = setTimeout(end, ms); MP.hurry = end; });
+  function newsCard(n) {
+    const m = n.meld; const src = m.kind === 'ankan' ? '同じ牌4枚' : m.kind === 'kakan' ? 'ポンに1枚足した' : `${SEATN[m.from]}の捨て牌`;
+    return h('div', { class: `mjnews s${n.seat}` + (Date.now() - n.at < 80 ? ' in' : ''), role: 'status' },
+      h('b', {}, `${SEATN[n.seat]}が`, h('em', {}, CALLJA[m.kind])), meldEl(m, n.seat),
+      n.out == null ? h('span', { class: 'nl' }, src) : h('span', { class: 'nl out' }, tId(n.out), 'を切った'),
+      h('small', {}, 'タップで次へ'));
+  }
+  const newsLine = (n) => h('span', { class: 'newsline' }, h('b', {}, SEATN[n.seat] + ' ' + CALLJA[n.meld.kind]), ...(n.meld.kind === 'chi' ? n.meld.ids : n.meld.ids.slice(0, 1)).map((id) => tId(id)), n.out == null ? null : ['→', tId(n.out)]);
   function mjView() { if (!MP.g) return mjSetup(); mjTable(); }
   function mjSetup() {
     const st = statsOf('mj');
@@ -10536,19 +10659,27 @@ const Mahjong3D = (() => {
       rules: { length: MP.length, aka: MP.aka }, resume: resume || null,
       agents: [human, MJG.cpuAgent(), MJG.cpuAgent(), MJG.cpuAgent()],
       hooks: {
-        emit: (ev, seat) => {
+        emit: (ev, seat, meld) => {
           if (MP.g !== g || ev === 'result') return;
-          if (ev === 'start') { playSet('mj', Object.assign(g.snapshot(), { log: MP.log })); save(); }
+          if (ev === 'start') { MP.news = MP.card = null; playSet('mj', Object.assign(g.snapshot(), { log: MP.log })); save(); }
           let text = null;
           if (ev === 'discard') { const rv = g.players[seat].river[g.players[seat].river.length - 1]; if (rv && rv.riichi) { text = 'リーチ'; if (seat === 0 && MP.log) MP.log.riichi++; } if (seat !== 0) sfx('tile'); }
-          if (ev === 'call') { const m = g.players[seat].melds[g.players[seat].melds.length - 1]; text = { chi: 'チー', pon: 'ポン', minkan: 'カン' }[m.kind]; sfx('tile'); if (seat === 0 && MP.log) MP.log.calls++; }
+          if (ev === 'discard' && seat === 0) MP.news = MP.card = null;
+          else if (ev === 'discard' && MP.card && MP.card.seat === seat) MP.card.out = g.lastDiscard.id;
+          if (ev === 'call') { text = CALLJA[meld.kind]; sfx('tile'); if (seat === 0 && MP.log) MP.log.calls++; }
           if (ev === 'kan') text = 'カン';
+          if (meld && seat !== 0) { MP.news = MP.card = { seat, meld, out: null, at: Date.now() }; text = null; }
           if (text) { MP.shout = { seat, text, until: Date.now() + 1100 }; setTimeout(() => { if (MP.g === g) mjRefresh(); }, 1150); }
           if (!['turn', 'ron', 'call', 'auto'].includes(MP.ui.kind)) MP.ui = { kind: 'idle' }; mjRefresh();
         },
-        sleep: (kind, seat) => wait(kind === 'discard' ? (seat === 0 ? 120 : 520) : kind === 'call' ? 500 : 450),
+        sleep: (kind, seat) => {
+          if (kind === 'call') return seat === 0 ? wait(250) : holdMJ(CALLMS);
+          const card = MP.g === g && kind === 'discard' && MP.card && MP.card.seat === seat ? MP.card : null; // 鳴いた人の1打
+          if (card) return holdMJ(CALLOUTMS).then(() => { if (MP.card === card) MP.card = null; });
+          return wait(kind === 'discard' ? (seat === 0 ? 120 : 520) : 450);
+        },
         pause: (r) => new Promise((resolve) => {
-          if (MP.g !== g) return resolve();
+          if (MP.g !== g) return resolve(); MP.card = null;
           if (r.type === 'end') finishMJ(g, r);
           else logResult(g, r);
           if (r.type !== 'end' && r.wins) {
@@ -10561,7 +10692,7 @@ const Mahjong3D = (() => {
         }),
       },
     });
-    MP.g = g; MP.ui = { kind: 'idle' }; MP.quitArmed = false;
+    MP.g = g; MP.ui = { kind: 'idle' }; MP.quitArmed = false; MP.news = MP.card = null;
     g.run(); // 最初の await まで同期で進み、配牌が済んでから画面を出す
     go({ name: 'mjplay' });
   }
@@ -10761,6 +10892,7 @@ const Mahjong3D = (() => {
       h('span', { class: 'wind' + (g.dealer === 0 ? ' dealer' : '') }, MJG.WIND[g.seatWind(0)]), h('span', {}, 'あなた'), h('span', { class: 'num' }, fmt(g.scores[0])),
       me.riichi ? h('span', { class: 'rbadge' }, me.dbl ? 'Wリーチ' : 'リーチ') : null);
     if (me.hand.length % 3 === 1 && MJG.shanten(MJG.countsId(me.hand), me.melds.length) === 0 && g.isFuriten(0)) head.append(h('span', { class: 'rbadge warnb' }, 'フリテン'));
+    if (MP.news) head.append(newsLine(MP.news));
     meBox.append(head);
     // 手牌
     const turn = ui.kind === 'turn'; const opts = turn ? ui.opts : null;
@@ -10849,6 +10981,8 @@ const Mahjong3D = (() => {
     const tog = (key, label) => h('button', { class: 'chip tog' + (MP[key] ? ' on' : ''), 'aria-pressed': String(MP[key]), onclick: () => { MP[key] = !MP[key]; mjRefresh(); } }, label);
     app.append(playTopbar('麻雀', null, () => go({ name: 'home' }), h('span', { class: 'togs' }, tog('hints', 'ヒント'), tog('callPrompt', '鳴き'), tog('reveal', '手牌'), box3d ? h('button', { class: 'chip tog', onclick: () => Mahjong3D.toggleView() }, '視点') : null)), root);
     root.append(h('div', { class: 'row2 mjfoot' }, h('button', { class: 'sbtn', onclick: () => { MP.review = MP.log; go({ name: 'mjreview' }); } }, 'ここまでの振り返り'), h('button', { class: 'sbtn' + (MP.quitArmed ? ' warn' : ''), onclick: quit }, MP.quitArmed ? '本当にやめる（記録は消える）' : '対局をやめる')));
+    const table = root.firstChild; table.onclick = () => { if (MP.hurry) MP.hurry(); };
+    if (MP.card) table.append(newsCard(MP.card));
     if (box3d) {
       Mahjong3D.mount(box3d); Mahjong3D.update(g, { reveal });
       if (MP.shout && Date.now() < MP.shout.until) { const pos = Mahjong3D.screenPos(MP.shout.seat, 0, 7); if (pos) box3d.append(h('div', { class: 'shout3d', style: `left:${pos.x}px;top:${pos.y}px` }, MP.shout.text)); }

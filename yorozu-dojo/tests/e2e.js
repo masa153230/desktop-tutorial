@@ -1,6 +1,6 @@
 // ブラウザで通しの動作を確かめる：node e2e.js [名前の一部]
-// 途中保存・今日の5分・実力チェック・正答率・復習の量・模試・2台の端末・音声の停止・書き取りの採点
-const { chromium, device, cloud, answer, finish, reload, heard } = require('./browser.js');
+// 途中保存・今日の5分・実力チェック・正答率・復習の量・模試・2台の端末・音声の停止・書き取りの採点・チェスの盤・麻雀の鳴き
+const { chromium, device, cloud, answer, finish, reload, heard } = require('./browser.js'); const { wall } = require('./mjstack.js');
 const only = process.argv[2] || ''; let bad = 0, count = 0;
 const ok = (cond, name, more = '') => { count++; if (!cond) bad++; console.log(cond ? '  ok ' : '  NG ', name, cond ? '' : more); };
 const T = (page, f, arg) => page.evaluate(f, arg);
@@ -324,6 +324,105 @@ test('書き取り・英作文の採点', async (b) => {
 
 test('進捗のリセット', async (b) => {
   const c = cloud(); const d = await device(b, { cloud: c, saved: saved({}, { xp: 500 }) }), p = d.page; await p.waitForTimeout(150); await T(p, () => window.__T.openSettings()); await p.click('.danger'); await p.click('.danger'); await p.waitForTimeout(200); await reload(p, 300); ok(await T(p, () => window.__T.getP().xp) === 0, 'クラウドの古い記録で復活しない'); await d.close();
+});
+
+// 指（本物のタッチのイベント）で盤を触る。tap の dx, dy は、押したまま指が滑った分
+async function finger(p) {
+  const cdp = await p.context().newCDPSession(p), send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y }] });
+  const at = async (sq) => (Array.isArray(sq) ? sq : T(p, (s) => { const q = document.querySelector(`.sq[data-sq="${s}"]`).getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, sq));
+  const path = async (x, y, x2, y2, n) => { await send('touchStart', x, y); for (let i = 1; i <= n; i++) await send('touchMove', x + (x2 - x) * i / n, y + (y2 - y) * i / n); };
+  return {
+    tap: async (sq, dx = 0, dy = 0) => { const [x, y] = await at(sq); await path(x, y, x + dx, y + dy, dx || dy ? 2 : 0); await send('touchEnd'); await p.waitForTimeout(50); },
+    drag: async (a, z, mid) => { const [x, y] = await at(a), [x2, y2] = await at(z); await path(x, y, x2, y2, 5); if (mid) await mid(); await send('touchEnd'); await p.waitForTimeout(50); },
+    swipe: async (sq, dy) => { const [x, y] = await at(sq); await path(x, y, x, y + dy, 10); await send('touchEnd'); await p.waitForTimeout(350); },
+  };
+}
+const board = (p) => T(p, () => ({ moves: window.__T.CP.game.history().join(' '), sel: [...document.querySelectorAll('.sq.sel')].map((x) => x.dataset.sq).join(), dots: document.querySelectorAll('.sq .dot').length }));
+const chessAt = async (p, moves, color = 'w') => { await T(p, ([m, c]) => { const t = window.__T; t.go({ name: 'home' }); t.CP.game = null; t.getP().play = { chess: { moves: m, color: c, level: 1, clock: null } }; t.getP().playAt = { chess: Date.now() }; t.go({ name: 'chess' }); }, [moves.split(' ').filter(Boolean), color]); await p.waitForFunction(() => document.querySelector('.sq, .board3d')); };
+
+test('チェス：盤の見やすさ', async (b) => {
+  for (const [w, min] of [[390, 46], [320, 37]]) {
+    const d = await device(b, { saved: saved(), noVoice: true, viewport: { width: w, height: 780 } }), p = d.page; await chessAt(p, 'e4 e5 Nf3');
+    const s = await T(p, () => { const q = [...document.querySelectorAll('.sq')], pc = [...document.querySelectorAll('.sq .pc')], c = document.querySelector('.sq .co'); return { size: q[0].getBoundingClientRect().width, n: q.length, pieces: pc.length, svg: pc.filter((x) => x.querySelector('svg path')).length, fill: pc[0].querySelector('svg').getBoundingClientRect().height / q[0].getBoundingClientRect().height, co: parseFloat(getComputedStyle(c).fontSize), over: document.documentElement.scrollWidth - innerWidth, label: document.querySelector('[data-sq="f3"]').getAttribute('aria-label'), d3: !!document.querySelector('.board3d') }; });
+    ok(!s.d3 && s.n === 64 && s.pieces === 32 && s.svg === 32, `${w}px：何も選ばなければ平らな盤で、駒は32枚とも自前の絵`, JSON.stringify(s));
+    ok(s.size >= min && s.fill > 0.9 && s.co >= 9 && s.over === 0, `${w}px：1マス${min}px以上で、横にはみ出さない`, JSON.stringify(s)); ok(s.label === 'f3 白ナイト', '読み上げ用に、マスと駒の名前がつく', s.label);
+    ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+  }
+});
+
+test('チェス：タップでも、つまんでも動く', async (b) => {
+  const d = await device(b, { saved: saved(), noVoice: true, viewport: { width: 390, height: 640 } }), p = d.page, f = await finger(p); let s;
+  await chessAt(p, 'e4 e5'); await f.tap('g1'); s = await board(p); ok(s.sel === 'g1' && s.dots === 3, 'タップした駒が選ばれ、行けるマスに印が出る', JSON.stringify(s));
+  await f.tap('g1'); ok((await board(p)).sel === '', 'もう1回タップすると、選ぶのをやめる'); await f.tap('g1', 14, 6); ok((await board(p)).sel === 'g1', '指が15pxずれても、タップとして拾う');
+  await f.tap('f3', 4, 17); ok((await board(p)).moves === 'e4 e5 Nf3', '行き先で指が滑っても動く');
+  await chessAt(p, 'e4 e5'); let mid; await f.drag('g1', 'f3', async () => { mid = await T(p, () => ({ lift: document.querySelector('.sq.lift').dataset.sq, over: document.querySelector('.sq.over').dataset.sq, dots: document.querySelectorAll('.sq .dot').length })); });
+  ok(mid.lift === 'g1' && mid.over === 'f3' && mid.dots === 3, 'つまんでいる間も、行けるマスと置く先が見える', JSON.stringify(mid)); ok((await board(p)).moves === 'e4 e5 Nf3', '離した所に置ける');
+  await chessAt(p, 'e4 e5'); await f.drag('g1', 'g4'); s = await board(p); ok(s.moves === 'e4 e5' && s.sel === 'g1', '置けない所で離すと、動かさず、選んだだけになる', JSON.stringify(s)); await f.drag('e5', 'e4'); ok((await board(p)).moves === 'e4 e5', '相手の駒はつまめない');
+  await chessAt(p, 'e4 e5'); await f.swipe('d5', -200); s = await T(p, () => window.scrollY); ok(s > 40 && (await board(p)).moves === 'e4 e5', '空いたマスからは、画面をスクロールできる', String(s));
+  await T(p, () => window.scrollTo(0, 0)); await chessAt(p, 'e4 e5'); for (const q of ['g1', 'f3']) { await p.locator(`.sq[data-sq="${q}"]`).focus(); await p.keyboard.press('Enter'); } ok((await board(p)).moves === 'e4 e5 Nf3', 'キーボードでも動く');
+  await chessAt(p, 'a4 b5 axb5 a6 bxa6 Bb7 axb7 h6'); await f.drag('b7', 'a8'); await p.locator('.pc-btn[aria-label="ナイト"]').click(); ok(/ bxa8=N$/.test((await board(p)).moves), 'つまんで昇格しても、駒を選べる', (await board(p)).moves);
+  ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('チェス：相手の手が目で追える', async (b) => {
+  // 自分の手から2.4秒、いちばん新しい手の駒が、着いたマスからどれだけ離れて見えているかを追う
+  const watch = (p) => T(p, () => new Promise((done) => {
+    const t0 = performance.now(), log = []; const step = () => {
+      const g = window.__T.CP.game, l = g.history({ verbose: true }).pop(), sq = document.querySelector(`.sq[data-sq="${l.to}"]`), pc = sq.querySelector('.pc:not(.gone)').getBoundingClientRect(), q = sq.getBoundingClientRect(), t = performance.now() - t0;
+      log.push({ t, mine: l.color === window.__T.CP.color, off: Math.hypot(pc.left - q.left, pc.top - q.top), gone: !!sq.querySelector('.gone') }); if (t < 2400) requestAnimationFrame(step); else done(log); }; step(); }));
+  let d = await device(b, { saved: saved(), noVoice: true }), p = d.page, f = await finger(p); await chessAt(p, 'e4 e5'); await f.tap('d2'); await f.tap('d4');
+  let log = await watch(p), cpu = log.filter((x) => !x.mine); ok(cpu.length && cpu[0].t > 450, '自分の駒が着くのを見てから、相手が動く', cpu[0] && String(cpu[0].t)); ok(cpu.some((x) => x.off > 30) && cpu[cpu.length - 1].off < 1, '相手の駒は、滑って動いて見える', String(Math.max(...cpu.map((x) => x.off))));
+  await chessAt(p, 'e4 d5'); await f.tap('e4'); await f.tap('d5'); log = await watch(p); const mine = log.filter((x) => x.mine); ok(mine.some((x) => x.gone && x.off > 3), '取られる駒は、着くまで残る'); ok(await T(p, () => !document.querySelector('.gone')), '着いたら消える');
+  await chessAt(p, 'e4 d5'); await f.drag('e4', 'd5'); ok(await T(p, () => !document.querySelector('.gone') && !document.getAnimations().some((a) => a.effect.target.classList.contains('pc'))), 'つまんで置いた手は、もう一度動いて見せない');
+  await T(p, () => { window.__T.CP.game = null; window.__T.go({ name: 'home' }); }); await chessAt(p, 'e4 e5 Nf3 Nc6'); ok(await T(p, () => !document.getAnimations().some((a) => a.effect.target.classList.contains('pc'))), '開き直しただけなら、駒は動かない'); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('チェス：3Dは自分で選んだときだけ', async (b) => {
+  const d = await device(b, { saved: saved(), noVoice: true }), p = d.page; await chessAt(p, 'e4 e5'); const btn = (t) => p.locator('.cbtns button', { hasText: t });
+  await btn('3D表示').click(); await until(p, () => document.querySelector('.board3d')); ok(await T(p, () => window.__T.getP().board3d) === true, '押すと3Dになり、設定に残る'); await reload(p); await chessAt(p, 'e4 e5'); await until(p, () => document.querySelector('.board3d')); ok(true, '開き直しても3Dのまま');
+  // 3Dでも、指が滑ったタップを拾う（g1 のナイトがいる場所は、横に探して見つける）
+  await p.waitForTimeout(500); const f = await finger(p), box = await p.locator('.board3d canvas').boundingBox(), sel = () => T(p, () => window.__T.CP.sel), clear = () => T(p, () => { window.__T.CP.sel = null; window.__T.render(); }); let at = null;
+  for (let x = box.x + box.width * 0.6; !at && x < box.x + box.width; x += 12) { const q = [x, box.y + box.height * 0.85]; await f.tap(q); if (await sel() === 'g1') at = q; await clear(); }
+  let hit = 0; for (const [dx, dy] of [[12, 0], [-9, 5], [3, -10]]) { await f.tap(at, dx, dy); if (await sel() === 'g1') hit++; await clear(); } ok(hit === 3, '3Dの盤でも、指が10px滑ったタップで駒を選べる', String(hit));
+  await btn('2D表示').click(); ok(await p.locator('.sq').count() === 64 && await T(p, () => window.__T.getP().board3d) === false, '2Dに戻せて、それも残る'); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('チェス：レッスンの盤', async (b) => {
+  const d = await device(b, { saved: saved(), noVoice: true }), p = d.page, f = await finger(p); const open = async (ex) => { await T(p, (e) => window.__T.openLesson([e], { title: 'テスト', cid: 'ch' }), Object.assign({ t: 'chess', ex: 'テスト' }, ex)); await p.waitForFunction(() => document.querySelector('.sq')); };
+  await open({ mode: 'squares', q: 'ポーンが動けるマス', fen: '8/7k/8/8/8/8/5P2/K7 w - - 0 1', from: 'f2' }); await f.tap('f3'); await f.tap('f4'); ok(await p.locator('.sq.pick').count() === 2, '動けるマスを選べる'); await p.locator('.lfoot .cta').click(); ok(await p.locator('.lfoot.good').count() === 1, '全部選ぶと正解');
+  await open({ mode: 'move', q: '1手で詰ます', fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', goal: 'mate' }); await f.drag('a1', 'a8'); await until(p, () => document.querySelector('.lfoot.good')); ok(true, 'つまんで詰ませても正解になる');
+  const line = await T(p, () => { const t = window.__T, all = t.BY_ID.ch.units.flatMap((u) => u.lessons.flatMap((l) => l.items || l.ex || [])); return all.find((e) => e.mode === 'line') || null; });
+  if (line) {
+    await open(line); const [g] = line.goal; await f.tap(g.slice(0, 2)); await f.tap(g.slice(2, 4)); await p.locator('.lfoot button', { hasText: 'わからない' }).click(); await p.waitForTimeout(1500);
+    const n = await T(p, () => document.querySelectorAll('.sq.mine').length); ok(n === 0, '相手の手を待つ間に「わからない」を押しても、そのあと駒は動かせない', String(n));
+  } else ok(false, '2手詰めの問題が見つからない');
+  ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+// 対面が自分の白をポンして北を切る場面を、必ず作る。出来事と時刻を window.__ev に残す
+async function ponScene(b, o = {}) {
+  const d = await device(b, { saved: saved({}, o.flat ? { mj3d: false } : {}), noVoice: true }), p = d.page;
+  await T(p, (wl) => { const t = window.__T, G = t.MJG.Game.prototype, run = G.run; G.shuffle = (a) => { a.splice(0, a.length, ...wl); return a; }; window.__ev = []; G.run = function () { this.dealer = this.startDealer = 0; const h = this.hooks, e = h.emit; h.emit = (ev, s, ...a) => { window.__ev.push({ t: performance.now(), ev, s }); return e(ev, s, ...a); }; return run.call(this); }; t.go({ name: 'mjplay' }); }, wall());
+  if (!o.flat) await p.waitForTimeout(1500);
+  await p.locator('.cta', { hasText: '対局をはじめる' }).click(); await until(p, () => window.__T.MP.ui.kind === 'turn'); if (!o.flat) await until(p, () => document.querySelector('.mj3d canvas')); await T(p, () => { window.__ev.length = 0; });
+  await p.locator('.phand .tbtn[aria-label^="白"]').click(); await until(p, () => document.querySelector('.mjnews')); return d;
+}
+const gaps = (p) => T(p, () => { const e = window.__ev, i = e.findIndex((x) => x.ev === 'call'), j = e.findIndex((x, k) => k > i && x.ev === 'discard'), k = e.findIndex((x, m) => m > j && x.ev === 'draw'); return { who: e[i].s, call: e[j].t - e[i].t, out: e[k].t - e[j].t }; });
+
+test('麻雀：他家が鳴いたら、何が起きたか見える', async (b) => {
+  for (const flat of [false, true]) {
+    const d = await ponScene(b, { flat }), p = d.page, name = flat ? '平らな卓' : '3Dの卓'; const read = () => T(p, () => (document.querySelector('.mjnews') || {}).innerText || '');
+    let s = await read(); ok(/対面が\s*ポン/.test(s) && /あなたの捨て牌/.test(s), `${name}：誰が、誰の牌をポンしたかが出る`, s); ok(await p.locator('.mjnews .meld .tile[title="白"]').count() === 3 && /対面の番/.test(await p.textContent('.mjact')), '鳴いた3枚と、いま誰の番かが見える', await p.textContent('.mjact'));
+    await until(p, () => document.querySelector('.mjnews .out')); ok(await p.locator('.mjnews .out .tile[title="北"]').count() === 1, 'そのあと切った牌も出る'); await until(p, () => window.__T.MP.ui.kind === 'turn');
+    const g = await gaps(p); ok(g.who === 2 && g.call > 1500 && g.out > 1000, '鳴いてから切るまで1.5秒以上、切ってから次まで1秒以上ある', JSON.stringify(g)); ok(!(await p.locator('.mjnews').count()), '自分の番には、札は消えている');
+    ok(await p.locator('.newsline .tile[title="白"]').count() === 1 && await p.locator('.newsline .tile[title="北"]').count() === 1, '手牌の上に「対面 ポン 白→北」が残っている'); await p.locator('.phand .tbtn:not([disabled])').last().click(); await until(p, () => !document.querySelector('.newsline')); ok(true, '自分が切ると消える');
+    ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+  }
+});
+
+test('麻雀：急ぐときは、卓をタップで進む', async (b) => {
+  const d = await ponScene(b, { flat: true }), p = d.page; await p.click('.mjnews'); await until(p, () => document.querySelector('.mjnews .out')); await p.locator('.mjstage').click({ position: { x: 20, y: 250 } }); await until(p, () => window.__T.MP.ui.kind === 'turn');
+  const g = await gaps(p); ok(g.call < 1200 && g.out < 1000, '2回タップすれば、待たずに自分の番まで進む', JSON.stringify(g)); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
 });
 
 (async () => {
