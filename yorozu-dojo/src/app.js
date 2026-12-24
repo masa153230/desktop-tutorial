@@ -302,9 +302,17 @@
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       const t0 = actx.currentTime;
       if (kind === 'tile' || kind === 'piece') {
+        if (kind === 'tile') { // 牌が卓に当たる重み：低い胴鳴りと、牌そのものの硬い響きを重ねる
+          for (const [f, f2, v, dur] of [[210, 120, 0.5, 0.13], [560, 430, 0.26, 0.07], [1250, 1100, 0.09, 0.035]]) {
+            const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine';
+            o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+            g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+          }
+        }
         const len = 0.06; const buf = actx.createBuffer(1, Math.floor(actx.sampleRate * len), actx.sampleRate); const d = buf.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, kind === 'tile' ? 6 : 4);
-        const src = actx.createBufferSource(); src.buffer = buf; const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = kind === 'tile' ? 2600 : 900; bp.Q.value = 1.2;
+        const src = actx.createBufferSource(); src.buffer = buf; const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = kind === 'tile' ? 1500 : 900; bp.Q.value = 1.2;
         const gn = actx.createGain(); gn.gain.value = kind === 'tile' ? 0.5 : 0.7; src.connect(bp); bp.connect(gn); gn.connect(actx.destination); src.start(t0);
         return;
       }
@@ -659,6 +667,11 @@
   }
 
   const shownCourses = () => COURSES.filter((c) => !P.hide[c.id]);
+  // ホームの数字。桁が増えても枠に収まるように、幅の合計（em）を CSS に渡して字を縮める
+  function statVal(n, unit, ic) {
+    const w = [...String(n)].reduce((s, c) => s + (c === ',' ? .34 : .66), 0) + (ic ? 1.4 : 0) + (unit ? .25 + [...unit].reduce((s, c) => s + (c > '\u00ff' ? .58 : .36), 0) : 0);
+    return h('span', { class: 'val num', style: `--w:${w.toFixed(2)}` }, ic ? icon(ic) : null, String(n), unit ? h('small', {}, unit) : null);
+  }
   function renderHome() {
     const st = streakNow(); const tx = P.daily[today()] || 0; const goalPct = Math.min(100, Math.round((tx / P.goal) * 100));
     const root = h('div', { class: 'wrap' });
@@ -669,9 +682,9 @@
       h('button', { class: 'icon-btn', 'aria-label': '設定', onclick: openSettings }, icon('gear'))));
     root.append(dailyCard());
     root.append(h('section', { class: 'stats', 'aria-label': '今日の状況' },
-      h('div', { class: 'stat streak' + (st ? '' : ' off') }, h('span', { class: 'lbl' }, '連続日数'), h('span', { class: 'val num' }, icon('flame'), st, h('small', {}, '日'))),
-      h('div', { class: 'stat' }, h('span', { class: 'lbl' }, '今日のXP'), h('span', { class: 'val num' }, tx, h('small', {}, '/ ' + P.goal)), h('div', { class: 'goalbar' }, h('i', { style: `width:${goalPct}%` }))),
-      h('div', { class: 'stat' }, h('span', { class: 'lbl' }, '合計XP'), h('span', { class: 'val num' }, icon('bolt'), P.xp.toLocaleString('ja-JP')))));
+      h('div', { class: 'stat streak' + (st ? '' : ' off') }, h('span', { class: 'lbl' }, '連続日数'), statVal(st, '日', 'flame')),
+      h('div', { class: 'stat' }, h('span', { class: 'lbl' }, '今日のXP'), statVal(tx, '/ ' + P.goal), h('div', { class: 'goalbar' }, h('i', { style: `width:${goalPct}%` }))),
+      h('div', { class: 'stat' }, h('span', { class: 'lbl' }, '合計XP'), statVal(P.xp.toLocaleString('ja-JP')))));
     root.append(toeicCard());
     root.append(h('div', { class: 'sec-row' }, h('div', { class: 'sec-title' }, 'コース'), h('button', { class: 'linkbtn', onclick: openSettings }, '出す科目を選ぶ')));
     const grid = h('div', { class: 'courses' });

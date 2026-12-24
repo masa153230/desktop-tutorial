@@ -464,7 +464,8 @@
           if (kind === 'call') return seat === 0 ? wait(250) : holdMJ(CALLMS);
           const card = MP.g === g && kind === 'discard' && MP.card && MP.card.seat === seat ? MP.card : null; // 鳴いた人の1打
           if (card) return holdMJ(CALLOUTMS).then(() => { if (MP.card === card) MP.card = null; });
-          return wait(kind === 'discard' ? (seat === 0 ? 120 : 520) : 450);
+          if (kind === 'discard') return holdMJ(seat === 0 ? 600 : 700); // 1打ずつ目で追える間。急ぐときは卓をタップ
+          return wait(450);
         },
         pause: (r) => new Promise((resolve) => {
           if (MP.g !== g) return resolve(); MP.card = null;

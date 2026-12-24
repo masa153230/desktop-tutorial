@@ -756,7 +756,7 @@ consortium|n|共同事業体、企業連合|a consortium of banks
 deliberation|n|熟考、審議|after careful deliberation
 foresight|n|先見の明|business foresight
 impetus|n|弾み、勢い|give impetus to growth
-incumbent|n|現職者|the incumbent mayor
+incumbent|a|現職の|the incumbent mayor
 moratorium|n|一時停止|a moratorium on hiring
 oversight|n|見落とし、監督|due to an oversight
 patronage|n|ひいき、愛顧|Thank you for your patronage.

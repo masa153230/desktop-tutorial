@@ -389,7 +389,7 @@
     if (exEl && audio) exEl.append(h('button', { class: 'mini-say', 'aria-label': '例文を聞く', onclick: () => speak(w.ex) }, icon('speaker')));
     host.append(h('div', { class: 'wcard' },
       h('div', { class: 'wtop' }, audio ? h('button', { class: 'say', 'aria-label': '発音を聞く', onclick: () => speak(w.w) }, icon('speaker')) : null,
-        h('div', {}, h('div', { class: 'ww en' }, w.w), h('div', { class: 'wpos' }, POS_JA[w.pos] || ''))),
+        h('div', {}, h('div', { class: 'ww en', style: `--n:${Math.max(...w.w.split(' ').map((s) => s.length))}` }, w.w), h('div', { class: 'wpos' }, POS_JA[w.pos] || ''))),
       h('div', { class: 'wja' }, w.ja), exEl, w.exJa ? h('div', { class: 'wexja' }, w.exJa) : null));
     if (audio && P.autoplay) later(host, () => speak(w.w));
     ctx.ready(true);

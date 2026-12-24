@@ -92,8 +92,8 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding-block: 12px; }
 .stat { background: var(--surface); border-radius: 16px; padding: 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .stat .lbl { font-size: 11.5px; color: var(--muted); letter-spacing: .04em; }
-.stat .val { font-size: 24px; line-height: 1.1; display: flex; align-items: center; gap: 6px; }
-.stat .val small { font-size: 13px; color: var(--muted); font-weight: 700; }
+.stat .val { font-size: min(24px, calc((min(100vw, 600px) / 3 - 43px) / var(--w, 3))); line-height: 1.1; min-height: 27px; display: flex; align-items: center; gap: .25em; white-space: nowrap; }
+.stat .val small { font-size: .56em; color: var(--muted); font-weight: 700; }
 .stat.streak .ico { color: var(--gold); }
 .stat.streak.off .ico { color: var(--line); }
 .goalbar { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
@@ -687,7 +687,7 @@ details.tip p { margin: 6px 0 2px; font-size: 14px; line-height: 1.7; }
 .wtop { display: flex; align-items: center; gap: 14px; }
 .wcard .say { flex: none; width: 52px; height: 52px; border-radius: 14px; border: 0; background: var(--cd); color: #fff; display: grid; place-items: center; box-shadow: 0 3px 0 color-mix(in srgb, var(--cd) 60%, #000); }
 .wcard .say .ico { width: 26px; height: 26px; }
-.ww { font-size: 30px; font-weight: 900; line-height: 1.15; overflow-wrap: anywhere; }
+.ww { font-size: min(30px, calc((100vw - 138px) / (var(--n, 8) * .68))); font-weight: 900; line-height: 1.15; overflow-wrap: anywhere; } /* --n＝いちばん長い1語の字数。語の途中で折れないように縮める */
 .wpos { font-size: 12.5px; color: var(--muted); font-weight: 800; }
 .wja { font-family: var(--font-display); font-size: 22px; font-weight: 900; color: var(--cc); }
 .wex { font-size: 17px; line-height: 1.6; }
@@ -1543,7 +1543,7 @@ consortium|n|共同事業体、企業連合|a consortium of banks
 deliberation|n|熟考、審議|after careful deliberation
 foresight|n|先見の明|business foresight
 impetus|n|弾み、勢い|give impetus to growth
-incumbent|n|現職者|the incumbent mayor
+incumbent|a|現職の|the incumbent mayor
 moratorium|n|一時停止|a moratorium on hiring
 oversight|n|見落とし、監督|due to an oversight
 patronage|n|ひいき、愛顧|Thank you for your patronage.
@@ -5208,117 +5208,117 @@ notwithstanding|前|〜にもかかわらず|*Notwithstanding* the delay, the pr
   };
 
   const P5 = `
-1|pos|Please read the instructions -------.|carefully;careful;carefulness;cared|動詞 read を修飾するのは副詞。-ly の carefully。
-1|pos|The ------- of the new store is scheduled for May 1.|opening;open;opened;opens|冠詞 The と前置詞 of の間は名詞。opening（開店）。
-1|pos|Ms. Garcia is a very ------- manager.|experienced;experience;experiencing;experiences|a very ___ manager。名詞を修飾するのは形容詞。experienced＝経験豊富な。
-1|pos|Our staff will respond to your request -------.|quickly;quick;quickness;quicken|動詞 respond を修飾するのは副詞。
-1|pos|The company made an important ------- yesterday.|decision;decide;decisive;decided|形容詞 important のあとは名詞。decision。
-1|pos|This software is ------- to use.|easy;ease;easily;eased|be動詞のあとで主語を説明するのは形容詞。be easy to use＝使いやすい。
-1|pos|We are looking for a new ------- for our Osaka branch.|manager;management;managed;manage|a new のあとは名詞。人を表す manager。management（経営）は a がつかない。
-1|verb|Mr. Tanaka ------- to Singapore last week.|traveled;travels;will travel;has traveled|last week（過去の時点）があるので過去形。現在完了は過去の時点と一緒に使えない。
-1|verb|The new office ------- next month.|will open;opened;has opened;was opening|next month は未来。will open。
-1|verb|Every employee ------- an ID card.|needs;need;needing;are needing|Every＋単数名詞は単数扱い → 三単現の s。
-1|verb|The meeting room ------- every evening.|is cleaned;cleans;is cleaning;cleaned|部屋は「掃除される」側 → 受動態。every evening は習慣なので現在形。
-1|verb|Ms. Lee ------- for this company since 2019.|has worked;works;worked;is working|since 2019（〜以来ずっと）は現在完了の継続。
-1|prep|The store is open ------- 9 A.M. to 6 P.M.|from;between;until;on|from A to B＝AからBまで。between なら between A and B の形になる。
-1|prep|The report must be submitted ------- Friday.|by;until;at;in|「〜までに（期限）」は by。until は「〜までずっと（継続）」。
-1|prep|Please wait here ------- the manager arrives.|until;by;during;since|後ろに文（主語＋動詞）→接続詞。「来るまでずっと待つ」なので until。by・during は前置詞で文を続けられない。
-1|prep|The flight was delayed ------- bad weather.|because of;because;although;so|後ろが名詞（bad weather）→前置詞の because of。because は接続詞で後ろに文が来る。
-1|prep|------- it was raining, the game continued.|Although;Despite;Because;However|後ろに文、意味は「〜にもかかわらず」→接続詞 Although。Despite は前置詞、However は副詞で文をつなげない。
-1|pron|Mr. Kim forgot ------- umbrella at the office.|his;him;he;himself|名詞 umbrella の前は所有格 his。
-1|pron|Please send the files to ------- by noon.|me;my;I;mine|前置詞 to のあとは目的格 me。
-1|pron|The designers created the logo -------.|themselves;them;their;they|「自分たちで」は再帰代名詞 themselves。主語 The designers に合わせる。
-1|vocab|Please ------- this form and return it to the front desk.|complete;participate;arrive;happen|form を目的語に取れる他動詞は complete（記入を済ませる）。participate・arrive・happen は目的語を取らない。
-1|vocab|The hotel is ------- located near the airport.|conveniently;automatically;finally;nearly|conveniently located（便利な場所にある）は定番の組み合わせ。
-1|comp|This printer is ------- than the old one.|faster;fast;fastest;more fast|than があるので比較級。fast → faster。
-1|comp|This is the ------- hotel in the city.|largest;larger;large;most large|the＋最上級。large → largest。
-1|rel|The woman ------- called you is my boss.|who;which;whose;whom|先行詞が人（The woman）で、後ろに動詞 called が続く → 主格の who。
-1|rel|This is the book ------- I told you about.|that;who;what;where|先行詞が物で、about の目的語が欠けている → that（which も可）。what は前に名詞を置けない。
-2|pos|The new policy will ------- affect small businesses.|significantly;significant;significance;signify|助動詞 will と動詞 affect の間は副詞。
-2|pos|We appreciate your ------- in this matter.|cooperation;cooperate;cooperative;cooperatively|所有格 your のあとは名詞。
-2|pos|All visitors must complete a ------- form at the front desk.|registration;register;registered;registers|名詞＋名詞の複合名詞 registration form（受付用紙・登録用紙）。registered は「登録済みの」で、用紙を説明する語としては合わない。
-2|pos|The results were ------- better than expected.|considerably;considerable;consider;consideration|比較級 better を修飾するのは副詞。considerably better＝かなり良い。
-2|pos|Ms. Patel gave a very ------- presentation.|informative;inform;information;informatively|very＋形容詞＋名詞。informative＝有益な。
-2|pos|The factory has become more ------- since the upgrade.|productive;product;production;productively|become のあとは形容詞（補語）。more productive。
-2|pos|All ------- must wear a visitor's badge.|visitors;visits;visiting;visited|All のあとに主語になる名詞。badge をつけるのは人 → visitors。
-2|pos|Ticket prices vary ------- on the seat location.|depending;depend;dependent;dependence|depending on〜＝〜によって（決まり文句）。
-2|verb|The contract ------- by both parties next week.|will be signed;will sign;signed;has been signed|契約書は「署名される」側 → 受動態。next week なので will be signed。has been signed も受動態だが、未来の予定には使えない。
-2|verb|By the time we arrived, the meeting -------.|had already started;already starts;has already started;will already start|過去の一点（到着した時）より前に終わっていた → 過去完了 had started。
-2|verb|If the weather ------- good tomorrow, the picnic will be held in the park.|is;will be;was;would be|時・条件を表す if 節の中は、未来のことでも現在形。
-2|verb|The manager asked that all reports ------- by Friday.|be submitted;are submitted;were submitted;submitting|ask・request・suggest that の節は動詞の原形。報告書は提出される側なので be submitted。
-2|verb|Mr. Ross is used to ------- long hours.|working;work;worked;works|be used to＋動名詞＝〜に慣れている。この to は前置詞。
-2|verb|The marketing team is considering ------- the launch date.|changing;to change;change;changed|consider は動名詞を目的語に取る（consider doing）。
-2|verb|We look forward to ------- you at the event.|seeing;see;seen;have seen|look forward to＋動名詞。この to も前置詞。
-2|verb|The proposal ------- now by the board.|is being reviewed;is reviewing;reviews;has reviewed|now＋「検討されている」→ 進行形の受動態 is being reviewed。
-2|verb|Neither the manager nor the employees ------- aware of the change.|were;was;is;has been|neither A nor B は B（the employees＝複数）に動詞を合わせる。
-2|prep|------- the heavy rain, the event was held as planned.|Despite;Although;Even though;Because|後ろが名詞句 → 前置詞 Despite。Although・Even though・Because は接続詞。
-2|prep|Please use the side entrance ------- the renovation of the lobby.|during;while;when;because|後ろが名詞のかたまり（the renovation of the lobby）→ 前置詞 during。while・when・because は接続詞で、後ろに主語＋動詞が必要。
-2|prep|Please contact us ------- you have any questions.|if;unless;whether;despite|「質問があれば連絡を」→ if。unless は「〜しない限り」。
-2|prep|You cannot enter the lab ------- you have a permit.|unless;if;because;so that|「許可証を持っていない限り入れない」→ unless。
-2|prep|The package should arrive ------- three business days.|within;among;between;along|「〜以内に」within＋期間。
-2|prep|The seminar is free ------- charge for members.|of;in;for;at|free of charge＝無料で。
-2|prep|------- the new system is installed, we will train all staff.|Once;Even;Despite;During|後ろが文 → 接続詞。「いったん〜したら」の Once。
-2|prep|Both full-time ------- part-time workers can apply.|and;or;nor;but|Both A and B。either A or B、neither A nor B とセットで覚える。
-2|pron|Employees must submit ------- timesheets every Friday.|their;them;they;themselves|名詞の前は所有格。Employees（複数）→ their。
-2|pron|The two companies agreed to share ------- research data.|their;its;them;theirs|主語が The two companies（複数）なので their。its は単数のとき。
-2|rel|Anyone ------- wants to attend should register online.|who;whom;whose;which|Anyone は人。後ろに動詞 wants が続く → 主格の who。
-2|rel|The hotel ------- we stayed was near the beach.|where;which;what;who|後ろが欠けのない文（we stayed）で先行詞が場所 → 関係副詞 where。which なら stayed at が必要。
-2|rel|Ms. Wong, ------- office is on the third floor, is the new director.|whose;who;whom;which|後ろに名詞 office が続き「彼女の事務所」→ 所有格の whose。
-2|rel|------- you need is a good night's sleep.|What;That;Which;It|「あなたに必要なもの」→ 先行詞を含む What。
-2|vocab|Sales are expected to ------- 10 million dollars this year.|exceed;expand;extend;expect|exceed＝（数量を）超える。expand は規模を広げる、extend は期間を延ばす。
-2|vocab|Please ------- the attached file for details.|refer to;look;explain;mention|refer to＝参照する。look なら look at が必要。
-2|vocab|The CEO will ------- the opening ceremony.|attend;participate;arrive;belong|attend は他動詞で直接目的語を取る。participate in・arrive at・belong to と前置詞が必要。
-2|vocab|Our prices are very ------- compared to other stores.|competitive;competing;competent;completed|competitive prices＝競争力のある（安い）価格。competent は「有能な」で人に使う。
-2|vocab|Customers can ------- their points for gifts.|redeem;remind;remove;retire|redeem A for B＝AをBと引き換える。ポイント・クーポンの定番。
-2|vocab|The train was delayed, so we missed our ------- flight.|connecting;connected;connection;connect|connecting flight＝乗り継ぎ便。
-2|vocab|Due to a scheduling -------, the meeting has been moved to Thursday.|conflict;contrast;contact;contract|scheduling conflict＝予定の重なり。
-2|vocab|Please ------- from using your phone in the theater.|refrain;avoid;prevent;stop|refrain from doing＝〜を控える。avoid は avoid using（from 不要）。
-2|comp|Sales this year are ------- higher than last year.|much;very;more;most|比較級を強めるのは much・far・even。very は比較級を修飾しない。
-2|comp|This model is twice as expensive ------- the old one.|as;than;so;like|倍数は twice as〜as。
-2|comp|Of the three proposals, Mr. Ito's was the ------- persuasive.|most;more;much;very|3つの中で一番 → 最上級 the most。
-2|comp|The more you practice, the ------- you will become.|better;good;best;well|The＋比較級, the＋比較級＝〜すればするほど…。
-2|comp|Hardly ------- attended the meeting.|anyone;someone;everyone;no one|hardly は否定語。否定文なので anyone。hardly anyone＝ほとんど誰も〜ない。
-3|pos|The new procedure has been ------- effective in reducing errors.|remarkably;remarkable;remark;remarked|形容詞 effective を修飾するのは副詞。
-3|pos|Profits rose ------- in the second quarter.|sharply;sharp;sharpen;sharpness|自動詞 rose を修飾するのは副詞。
-3|pos|The board approved the plan for the ------- of the two divisions.|consolidation;consolidate;consolidated;consolidating|the と of の間は名詞。consolidation＝統合。
-3|pos|The workshop is designed for ------- who are new to management.|those;these;them;they|those who〜＝〜する人々（決まった形）。
-3|pos|Ms. Diaz is ------- for reviewing all expense reports.|responsible;responsibility;responsibly;response|be responsible for〜＝〜の責任がある。be動詞のあとは形容詞。
-3|pos|Customer satisfaction is our top -------.|priority;prioritize;prior;prioritized|形容詞 top のあとは名詞。
-3|pos|Please handle these fragile items with -------.|caution;cautious;cautiously;cautioned|前置詞 with のあとは名詞。with caution＝注意して。
-3|pos|The proposal was rejected because it was not financially -------.|feasible;feasibility;feasibly;feasibleness|be＋副詞＋形容詞。financially feasible＝資金的に実現可能。
-3|verb|Had we known about the delay, we ------- a later flight.|would have booked;would book;had booked;will have been booking|Had we known＝If we had known（倒置）。過去の事実に反する仮定 → would have＋過去分詞。
-3|verb|Should you have any questions, please ------- us.|contact;contacted;contacting;to contact|Should you have〜＝If you should have〜（倒置）。主節は命令文なので原形。
-3|verb|The new software, ------- last month, has already improved efficiency.|installed;installing;was installed;installs|名詞を後ろから説明する過去分詞（設置された）。was installed だと動詞が2つになる。
-3|verb|------- the deadline, the team worked through the weekend.|To meet;Meet;Met;Being met|「締め切りに間に合わせるために」→ 目的を表す不定詞 To meet。
-3|verb|The number of applicants ------- increased this year.|has;have;are;were|The number of〜（〜の数）は単数扱い。a number of〜（多くの〜）は複数扱い。
-3|verb|It is essential that every participant ------- the safety rules.|follow;follows;followed;will follow|essential・important that の節は動詞の原形。
-3|verb|The shipment is expected ------- by Thursday.|to arrive;arriving;arrive;arrived|be expected to do＝〜する見込みだ。
-3|verb|Ms. Brown had her assistant ------- the documents.|prepare;prepares;prepared;to prepare|have＋人＋動詞の原形＝人に〜してもらう。had（過去）に引っぱられて prepared を選ばないこと。
-3|verb|Having ------- the report, Mr. Lee sent it to his manager.|completed;complete;completing;to complete|Having＋過去分詞（完了の分詞構文）＝〜し終えてから。
-3|prep|The event will proceed as planned ------- the weather.|regardless of;in spite;even if;whereas|後ろが名詞 → 前置詞句 regardless of（〜に関係なく）。in spite は of が必要。even if・whereas は接続詞。
-3|prep|------- the merger, the company will be renamed.|Following;Followed;To follow;Follow|following＝〜の後に（前置詞として使う）。Following the merger＝合併後に。
-3|prep|Mr. Sato will lead the meeting ------- Ms. Kim's absence.|in;on;at;by|in someone's absence＝〜がいない間に。
-3|prep|Please take an umbrella ------- it rains this afternoon.|in case;so that;in order to;as if|in case＋文＝〜する場合に備えて。in order to のあとは動詞の原形。
-3|prep|The office will remain open ------- the holiday period.|throughout;thorough;though;through out|throughout＋期間＝〜の間ずっと。thorough は「徹底的な」（形容詞）。
-3|prep|------- employees nor managers were informed of the change.|Neither;Either;Both;Not|nor とセットなのは neither。
-3|prep|The project was successful, ------- it went over budget.|although;despite;because of;therefore|後ろが文で逆接 → 接続詞 although。therefore は副詞で文をつなげない。
-3|rel|Of all the candidates, Ms. Ota is the one ------- qualifications best match the job.|whose;who;which;whom|後ろに名詞 qualifications が続き「その人の資格」→ whose。
-3|pron|The managers met with ------- to discuss the merger.|one another;each;themself;other|「お互い」は one another（each other）。themself は使えない。
-3|pron|Some participants liked the plan, while ------- did not.|others;another;the other;other|不特定の「他の人たち」→ others。the other は残りの1人（1つ）。
-3|rel|The city ------- the conference will be held is famous for its seafood.|in which;which;what;where in|後ろが欠けのない文 → 前置詞＋which（＝where）。
-3|rel|Please give the form to ------- is at the reception desk.|whoever;whomever;whichever;whatever|「受付にいる人なら誰でも」。後ろに動詞 is が続くので主格の whoever。
-3|vocab|The CEO ------- the success of the project to the team's hard work.|attributed;contributed;distributed;assigned|attribute A to B＝AをBのおかげとする。contribute は contribute to B（Bに貢献する）。
-3|vocab|The new regulations will take ------- on April 1.|effect;affect;effort;effective|take effect＝（法律・規則が）発効する。affect は動詞。
-3|vocab|The factory is operating at full ------- to meet demand.|capacity;capability;ability;quantity|operate at full capacity＝フル稼働する。
-3|vocab|Ms. Ford was ------- with organizing the annual conference.|tasked;asked;demanded;required|be tasked with〜＝〜を任される。asked なら asked to organize の形。
-3|vocab|The product failed to ------- customer expectations.|meet;arrive;attend;gain|meet expectations＝期待に応える。
-3|vocab|All information you provide will be kept strictly -------.|confidential;confident;confidence;confided|keep〜confidential＝〜を秘密にする。confident は「自信がある」。
-3|vocab|Dr. Hill is a ------- authority on renewable energy.|leading;leadership;led;leads|leading authority＝第一人者。
-3|vocab|Prices are subject to ------- without notice.|change;changed;changeable;changeably|be subject to change＝変更されることがある（決まり文句）。to は前置詞なので名詞の change。
-3|comp|Ms. Hara's sales figures are higher than ------- of any other employee.|those;that;these;them|比べているのは sales figures（複数）→ those of〜。
-3|comp|No other city in the region is ------- Kyoto in terms of history.|as old as;older;the oldest;oldest than|No other A is as〜as B＝BほどのAはない（最上級の意味）。older なら than が必要。
-3|comp|The second quarter was not ------- profitable as the first.|as;so much;more;than|not as〜as＝〜ほど…ない。
-3|comp|Only after the inspection ------- the building be opened.|can;it can;is;has|Only＋副詞句が文頭に来ると倒置（助動詞が主語の前）。can the building be opened。
+1|pos|Please read the instructions -------.|carefully;careful;carefulness;cared|動詞 read を修飾するのは副詞。-ly の carefully。訳：説明書をよく読んでください。
+1|pos|The ------- of the new store is scheduled for May 1.|opening;open;opened;opens|冠詞 The と前置詞 of の間は名詞。opening（開店）。訳：新しい店の開店は、5月1日に予定されている。
+1|pos|Ms. Garcia is a very ------- manager.|experienced;experience;experiencing;experiences|a very ___ manager。名詞を修飾するのは形容詞。experienced＝経験豊富な。訳：ガルシアさんは、とても経験豊富なマネージャーだ。
+1|pos|Our staff will respond to your request -------.|quickly;quick;quickness;quicken|動詞 respond を修飾するのは副詞。訳：スタッフが、ご依頼にすばやく対応します。
+1|pos|The company made an important ------- yesterday.|decision;decide;decisive;decided|形容詞 important のあとは名詞。decision。訳：会社は昨日、重要な決定をした。
+1|pos|This software is ------- to use.|easy;ease;easily;eased|be動詞のあとで主語を説明するのは形容詞。be easy to use＝使いやすい。訳：このソフトは使いやすい。
+1|pos|We are looking for a new ------- for our Osaka branch.|manager;management;managed;manage|a new のあとは名詞。人を表す manager。management（経営）は a がつかない。訳：大阪支店の新しい責任者を探している。
+1|verb|Mr. Tanaka ------- to Singapore last week.|traveled;travels;will travel;has traveled|last week（過去の時点）があるので過去形。現在完了は過去の時点と一緒に使えない。訳：田中さんは先週、シンガポールへ行った。
+1|verb|The new office ------- next month.|will open;opened;has opened;was opening|next month は未来。will open。訳：新しいオフィスは来月開く。
+1|verb|Every employee ------- an ID card.|needs;need;needing;are needing|Every＋単数名詞は単数扱い → 三単現の s。訳：社員は全員、IDカードが必要だ。
+1|verb|The meeting room ------- every evening.|is cleaned;cleans;is cleaning;cleaned|部屋は「掃除される」側 → 受動態。every evening は習慣なので現在形。訳：会議室は毎晩掃除される。
+1|verb|Ms. Lee ------- for this company since 2019.|has worked;works;worked;is working|since 2019（〜以来ずっと）は現在完了の継続。訳：リーさんは2019年からこの会社で働いている。
+1|prep|The store is open ------- 9 A.M. to 6 P.M.|from;between;until;on|from A to B＝AからBまで。between なら between A and B の形になる。訳：店は午前9時から午後6時まで開いている。
+1|prep|The report must be submitted ------- Friday.|by;until;at;in|「〜までに（期限）」は by。until は「〜までずっと（継続）」。訳：報告書は金曜日までに提出しなければならない。
+1|prep|Please wait here ------- the manager arrives.|until;by;during;since|後ろに文（主語＋動詞）→接続詞。「来るまでずっと待つ」なので until。by・during は前置詞で文を続けられない。訳：責任者が来るまで、ここでお待ちください。
+1|prep|The flight was delayed ------- bad weather.|because of;because;although;so|後ろが名詞（bad weather）→前置詞の because of。because は接続詞で後ろに文が来る。訳：悪天候のため、その便は遅れた。
+1|prep|------- it was raining, the game continued.|Although;Despite;Because;However|後ろに文、意味は「〜にもかかわらず」→接続詞 Although。Despite は前置詞、However は副詞で文をつなげない。訳：雨が降っていたが、試合は続いた。
+1|pron|Mr. Kim forgot ------- umbrella at the office.|his;him;he;himself|名詞 umbrella の前は所有格 his。訳：キムさんは会社に傘を忘れた。
+1|pron|Please send the files to ------- by noon.|me;my;I;mine|前置詞 to のあとは目的格 me。訳：正午までに、ファイルを私に送ってください。
+1|pron|The designers created the logo -------.|themselves;them;their;they|「自分たちで」は再帰代名詞 themselves。主語 The designers に合わせる。訳：デザイナーたちは、自分たちでロゴを作った。
+1|vocab|Please ------- this form and return it to the front desk.|complete;participate;arrive;happen|form を目的語に取れる他動詞は complete（記入を済ませる）。participate・arrive・happen は目的語を取らない。訳：この用紙に記入して、受付に返してください。
+1|vocab|The hotel is ------- located near the airport.|conveniently;automatically;finally;nearly|conveniently located（便利な場所にある）は定番の組み合わせ。訳：そのホテルは、空港に近い便利な場所にある。
+1|comp|This printer is ------- than the old one.|faster;fast;fastest;more fast|than があるので比較級。fast → faster。訳：このプリンターは前のものより速い。
+1|comp|This is the ------- hotel in the city.|largest;larger;large;most large|the＋最上級。large → largest。訳：これは市内でいちばん大きいホテルだ。
+1|rel|The woman ------- called you is my boss.|who;which;whose;whom|先行詞が人（The woman）で、後ろに動詞 called が続く → 主格の who。訳：あなたに電話した女性は、私の上司だ。
+1|rel|This is the book ------- I told you about.|that;who;what;where|先行詞が物で、about の目的語が欠けている → that（which も可）。what は前に名詞を置けない。訳：これが、あなたに話した本だ。
+2|pos|The new policy will ------- affect small businesses.|significantly;significant;significance;signify|助動詞 will と動詞 affect の間は副詞。訳：新しい政策は、小さな会社に大きく影響するだろう。
+2|pos|We appreciate your ------- in this matter.|cooperation;cooperate;cooperative;cooperatively|所有格 your のあとは名詞。訳：この件へのご協力に感謝します。
+2|pos|All visitors must complete a ------- form at the front desk.|registration;register;registered;registers|名詞＋名詞の複合名詞 registration form（受付用紙・登録用紙）。registered は「登録済みの」で、用紙を説明する語としては合わない。訳：来訪者は全員、受付で登録用紙に記入しなければならない。
+2|pos|The results were ------- better than expected.|considerably;considerable;consider;consideration|比較級 better を修飾するのは副詞。considerably better＝かなり良い。訳：結果は予想よりかなり良かった。
+2|pos|Ms. Patel gave a very ------- presentation.|informative;inform;information;informatively|very＋形容詞＋名詞。informative＝有益な。訳：パテルさんは、とてもためになる発表をした。
+2|pos|The factory has become more ------- since the upgrade.|productive;product;production;productively|become のあとは形容詞（補語）。more productive。訳：設備を新しくしてから、工場の生産性は上がった。
+2|pos|All ------- must wear a visitor's badge.|visitors;visits;visiting;visited|All のあとに主語になる名詞。badge をつけるのは人 → visitors。訳：来訪者は全員、来客用のバッジをつけなければならない。
+2|pos|Ticket prices vary ------- on the seat location.|depending;depend;dependent;dependence|depending on〜＝〜によって（決まり文句）。訳：チケットの値段は、席の場所によって変わる。
+2|verb|The contract ------- by both parties next week.|will be signed;will sign;signed;has been signed|契約書は「署名される」側 → 受動態。next week なので will be signed。has been signed も受動態だが、未来の予定には使えない。訳：契約書は来週、双方が署名する。
+2|verb|By the time we arrived, the meeting -------.|had already started;already starts;has already started;will already start|過去の一点（到着した時）より前に終わっていた → 過去完了 had started。訳：私たちが着いたときには、会議はもう始まっていた。
+2|verb|If the weather ------- good tomorrow, the picnic will be held in the park.|is;will be;was;would be|時・条件を表す if 節の中は、未来のことでも現在形。訳：明日天気がよければ、ピクニックは公園で行われる。
+2|verb|The manager asked that all reports ------- by Friday.|be submitted;are submitted;were submitted;submitting|ask・request・suggest that の節は動詞の原形。報告書は提出される側なので be submitted。訳：部長は、報告書をすべて金曜日までに提出するよう求めた。
+2|verb|Mr. Ross is used to ------- long hours.|working;work;worked;works|be used to＋動名詞＝〜に慣れている。この to は前置詞。訳：ロスさんは長時間働くことに慣れている。
+2|verb|The marketing team is considering ------- the launch date.|changing;to change;change;changed|consider は動名詞を目的語に取る（consider doing）。訳：マーケティングチームは、発売日の変更を検討している。
+2|verb|We look forward to ------- you at the event.|seeing;see;seen;have seen|look forward to＋動名詞。この to も前置詞。訳：イベントでお会いできるのを楽しみにしています。
+2|verb|The proposal ------- now by the board.|is being reviewed;is reviewing;reviews;has reviewed|now＋「検討されている」→ 進行形の受動態 is being reviewed。訳：その提案は今、取締役会で検討されている。
+2|verb|Neither the manager nor the employees ------- aware of the change.|were;was;is;has been|neither A nor B は B（the employees＝複数）に動詞を合わせる。訳：責任者も社員も、その変更を知らなかった。
+2|prep|------- the heavy rain, the event was held as planned.|Despite;Although;Even though;Because|後ろが名詞句 → 前置詞 Despite。Although・Even though・Because は接続詞。訳：大雨にもかかわらず、イベントは予定どおり行われた。
+2|prep|Please use the side entrance ------- the renovation of the lobby.|during;while;when;because|後ろが名詞のかたまり（the renovation of the lobby）→ 前置詞 during。while・when・because は接続詞で、後ろに主語＋動詞が必要。訳：ロビーの改装中は、横の入口をお使いください。
+2|prep|Please contact us ------- you have any questions.|if;unless;whether;despite|「質問があれば連絡を」→ if。unless は「〜しない限り」。訳：ご質問があれば、ご連絡ください。
+2|prep|You cannot enter the lab ------- you have a permit.|unless;if;because;so that|「許可証を持っていない限り入れない」→ unless。訳：許可証がなければ、研究室には入れない。
+2|prep|The package should arrive ------- three business days.|within;among;between;along|「〜以内に」within＋期間。訳：荷物は3営業日以内に届くはずだ。
+2|prep|The seminar is free ------- charge for members.|of;in;for;at|free of charge＝無料で。訳：そのセミナーは、会員なら無料だ。
+2|prep|------- the new system is installed, we will train all staff.|Once;Even;Despite;During|後ろが文 → 接続詞。「いったん〜したら」の Once。訳：新しいシステムが入ったら、全スタッフに研修をする。
+2|prep|Both full-time ------- part-time workers can apply.|and;or;nor;but|Both A and B。either A or B、neither A nor B とセットで覚える。訳：フルタイムの人もパートの人も応募できる。
+2|pron|Employees must submit ------- timesheets every Friday.|their;them;they;themselves|名詞の前は所有格。Employees（複数）→ their。訳：社員は毎週金曜日に、勤務表を提出しなければならない。
+2|pron|The two companies agreed to share ------- research data.|their;its;them;theirs|主語が The two companies（複数）なので their。its は単数のとき。訳：2社は、研究データを共有することに合意した。
+2|rel|Anyone ------- wants to attend should register online.|who;whom;whose;which|Anyone は人。後ろに動詞 wants が続く → 主格の who。訳：参加したい人は、オンラインで登録すること。
+2|rel|The hotel ------- we stayed was near the beach.|where;which;what;who|後ろが欠けのない文（we stayed）で先行詞が場所 → 関係副詞 where。which なら stayed at が必要。訳：私たちが泊まったホテルは、海辺の近くだった。
+2|rel|Ms. Wong, ------- office is on the third floor, is the new director.|whose;who;whom;which|後ろに名詞 office が続き「彼女の事務所」→ 所有格の whose。訳：3階にオフィスがあるウォンさんが、新しい部長だ。
+2|rel|------- you need is a good night's sleep.|What;That;Which;It|「あなたに必要なもの」→ 先行詞を含む What。訳：あなたに必要なのは、一晩ぐっすり眠ることだ。
+2|vocab|Sales are expected to ------- 10 million dollars this year.|exceed;expand;extend;expect|exceed＝（数量を）超える。expand は規模を広げる、extend は期間を延ばす。訳：今年の売上は、1,000万ドルを超える見込みだ。
+2|vocab|Please ------- the attached file for details.|refer to;look;explain;mention|refer to＝参照する。look なら look at が必要。訳：詳しくは添付ファイルをご覧ください。
+2|vocab|The CEO will ------- the opening ceremony.|attend;participate;arrive;belong|attend は他動詞で直接目的語を取る。participate in・arrive at・belong to と前置詞が必要。訳：CEO は開会式に出席する。
+2|vocab|Our prices are very ------- compared to other stores.|competitive;competing;competent;completed|competitive prices＝競争力のある（安い）価格。competent は「有能な」で人に使う。訳：当店の価格は、ほかの店に負けない安さだ。
+2|vocab|Customers can ------- their points for gifts.|redeem;remind;remove;retire|redeem A for B＝AをBと引き換える。ポイント・クーポンの定番。訳：お客さまは、ポイントを景品と交換できる。
+2|vocab|The train was delayed, so we missed our ------- flight.|connecting;connected;connection;connect|connecting flight＝乗り継ぎ便。訳：電車が遅れたので、乗り継ぎ便に乗れなかった。
+2|vocab|Due to a scheduling -------, the meeting has been moved to Thursday.|conflict;contrast;contact;contract|scheduling conflict＝予定の重なり。訳：予定が重なったため、会議は木曜日に移された。
+2|vocab|Please ------- from using your phone in the theater.|refrain;avoid;prevent;stop|refrain from doing＝〜を控える。avoid は avoid using（from 不要）。訳：劇場内での携帯電話のご使用は、お控えください。
+2|comp|Sales this year are ------- higher than last year.|much;very;more;most|比較級を強めるのは much・far・even。very は比較級を修飾しない。訳：今年の売上は、去年よりずっと多い。
+2|comp|This model is twice as expensive ------- the old one.|as;than;so;like|倍数は twice as〜as。訳：このモデルの値段は、前のものの2倍だ。
+2|comp|Of the three proposals, Mr. Ito's was the ------- persuasive.|most;more;much;very|3つの中で一番 → 最上級 the most。訳：3つの提案の中で、伊藤さんのものがいちばん説得力があった。
+2|comp|The more you practice, the ------- you will become.|better;good;best;well|The＋比較級, the＋比較級＝〜すればするほど…。訳：練習すればするほど、上手になる。
+2|comp|Hardly ------- attended the meeting.|anyone;someone;everyone;no one|hardly は否定語。否定文なので anyone。hardly anyone＝ほとんど誰も〜ない。訳：その会議には、ほとんど誰も出席しなかった。
+3|pos|The new procedure has been ------- effective in reducing errors.|remarkably;remarkable;remark;remarked|形容詞 effective を修飾するのは副詞。訳：新しい手順は、ミスを減らすのに目立って効果を上げている。
+3|pos|Profits rose ------- in the second quarter.|sharply;sharp;sharpen;sharpness|自動詞 rose を修飾するのは副詞。訳：第2四半期に、利益が急に伸びた。
+3|pos|The board approved the plan for the ------- of the two divisions.|consolidation;consolidate;consolidated;consolidating|the と of の間は名詞。consolidation＝統合。訳：取締役会は、2つの部門を統合する計画を承認した。
+3|pos|The workshop is designed for ------- who are new to management.|those;these;them;they|those who〜＝〜する人々（決まった形）。訳：その研修会は、管理職になったばかりの人向けだ。
+3|pos|Ms. Diaz is ------- for reviewing all expense reports.|responsible;responsibility;responsibly;response|be responsible for〜＝〜の責任がある。be動詞のあとは形容詞。訳：ディアスさんは、すべての経費報告書を確認する責任者だ。
+3|pos|Customer satisfaction is our top -------.|priority;prioritize;prior;prioritized|形容詞 top のあとは名詞。訳：お客さまの満足が、私たちの最優先事項だ。
+3|pos|Please handle these fragile items with -------.|caution;cautious;cautiously;cautioned|前置詞 with のあとは名詞。with caution＝注意して。訳：これらの壊れやすい品物は、注意して扱ってください。
+3|pos|The proposal was rejected because it was not financially -------.|feasible;feasibility;feasibly;feasibleness|be＋副詞＋形容詞。financially feasible＝資金的に実現可能。訳：その提案は、資金の面で実現できないため却下された。
+3|verb|Had we known about the delay, we ------- a later flight.|would have booked;would book;had booked;will have been booking|Had we known＝If we had known（倒置）。過去の事実に反する仮定 → would have＋過去分詞。訳：遅れるとわかっていたら、もっと遅い便を予約していたのに。
+3|verb|Should you have any questions, please ------- us.|contact;contacted;contacting;to contact|Should you have〜＝If you should have〜（倒置）。主節は命令文なので原形。訳：万一ご質問があれば、ご連絡ください。
+3|verb|The new software, ------- last month, has already improved efficiency.|installed;installing;was installed;installs|名詞を後ろから説明する過去分詞（設置された）。was installed だと動詞が2つになる。訳：先月入れた新しいソフトは、すでに効率を上げている。
+3|verb|------- the deadline, the team worked through the weekend.|To meet;Meet;Met;Being met|「締め切りに間に合わせるために」→ 目的を表す不定詞 To meet。訳：締め切りに間に合わせるため、チームは週末もずっと働いた。
+3|verb|The number of applicants ------- increased this year.|has;have;are;were|The number of〜（〜の数）は単数扱い。a number of〜（多くの〜）は複数扱い。訳：今年は応募者の数が増えた。
+3|verb|It is essential that every participant ------- the safety rules.|follow;follows;followed;will follow|essential・important that の節は動詞の原形。訳：参加者全員が安全規則を守ることが欠かせない。
+3|verb|The shipment is expected ------- by Thursday.|to arrive;arriving;arrive;arrived|be expected to do＝〜する見込みだ。訳：荷物は木曜日までに届く見込みだ。
+3|verb|Ms. Brown had her assistant ------- the documents.|prepare;prepares;prepared;to prepare|have＋人＋動詞の原形＝人に〜してもらう。had（過去）に引っぱられて prepared を選ばないこと。訳：ブラウンさんは、アシスタントに書類を準備させた。
+3|verb|Having ------- the report, Mr. Lee sent it to his manager.|completed;complete;completing;to complete|Having＋過去分詞（完了の分詞構文）＝〜し終えてから。訳：報告書を書き終えて、リーさんはそれを上司に送った。
+3|prep|The event will proceed as planned ------- the weather.|regardless of;in spite;even if;whereas|後ろが名詞 → 前置詞句 regardless of（〜に関係なく）。in spite は of が必要。even if・whereas は接続詞。訳：イベントは天気に関係なく、予定どおり行われる。
+3|prep|------- the merger, the company will be renamed.|Following;Followed;To follow;Follow|following＝〜の後に（前置詞として使う）。Following the merger＝合併後に。訳：合併のあと、会社の名前は変わる。
+3|prep|Mr. Sato will lead the meeting ------- Ms. Kim's absence.|in;on;at;by|in someone's absence＝〜がいない間に。訳：キムさんの不在中は、佐藤さんが会議を進行する。
+3|prep|Please take an umbrella ------- it rains this afternoon.|in case;so that;in order to;as if|in case＋文＝〜する場合に備えて。in order to のあとは動詞の原形。訳：午後に雨が降るといけないので、傘を持っていってください。
+3|prep|The office will remain open ------- the holiday period.|throughout;thorough;though;through out|throughout＋期間＝〜の間ずっと。thorough は「徹底的な」（形容詞）。訳：休暇期間中も、オフィスはずっと開いている。
+3|prep|------- employees nor managers were informed of the change.|Neither;Either;Both;Not|nor とセットなのは neither。訳：社員も管理職も、その変更を知らされていなかった。
+3|prep|The project was successful, ------- it went over budget.|although;despite;because of;therefore|後ろが文で逆接 → 接続詞 although。therefore は副詞で文をつなげない。訳：予算は超えたが、そのプロジェクトは成功した。
+3|rel|Of all the candidates, Ms. Ota is the one ------- qualifications best match the job.|whose;who;which;whom|後ろに名詞 qualifications が続き「その人の資格」→ whose。訳：候補者の中で、資格がその仕事にいちばん合っているのは太田さんだ。
+3|pron|The managers met with ------- to discuss the merger.|one another;each;themself;other|「お互い」は one another（each other）。themself は使えない。訳：管理職たちは、合併について話し合うために集まった。
+3|pron|Some participants liked the plan, while ------- did not.|others;another;the other;other|不特定の「他の人たち」→ others。the other は残りの1人（1つ）。訳：その計画を気に入った参加者もいれば、そうでない人もいた。
+3|rel|The city ------- the conference will be held is famous for its seafood.|in which;which;what;where in|後ろが欠けのない文 → 前置詞＋which（＝where）。訳：会議が開かれるその都市は、海産物で有名だ。
+3|rel|Please give the form to ------- is at the reception desk.|whoever;whomever;whichever;whatever|「受付にいる人なら誰でも」。後ろに動詞 is が続くので主格の whoever。訳：受付にいる人なら誰でもいいので、その用紙を渡してください。
+3|vocab|The CEO ------- the success of the project to the team's hard work.|attributed;contributed;distributed;assigned|attribute A to B＝AをBのおかげとする。contribute は contribute to B（Bに貢献する）。訳：CEO は、プロジェクトの成功はチームの努力のおかげだと述べた。
+3|vocab|The new regulations will take ------- on April 1.|effect;affect;effort;effective|take effect＝（法律・規則が）発効する。affect は動詞。訳：新しい規則は、4月1日に施行される。
+3|vocab|The factory is operating at full ------- to meet demand.|capacity;capability;ability;quantity|operate at full capacity＝フル稼働する。訳：工場は需要に応えるため、フル稼働している。
+3|vocab|Ms. Ford was ------- with organizing the annual conference.|tasked;asked;demanded;required|be tasked with〜＝〜を任される。asked なら asked to organize の形。訳：フォードさんは、年次会議の準備を任された。
+3|vocab|The product failed to ------- customer expectations.|meet;arrive;attend;gain|meet expectations＝期待に応える。訳：その製品は、顧客の期待に応えられなかった。
+3|vocab|All information you provide will be kept strictly -------.|confidential;confident;confidence;confided|keep〜confidential＝〜を秘密にする。confident は「自信がある」。訳：ご提供いただく情報は、すべて厳重に秘密にします。
+3|vocab|Dr. Hill is a ------- authority on renewable energy.|leading;leadership;led;leads|leading authority＝第一人者。訳：ヒル博士は、再生可能エネルギーの第一人者だ。
+3|vocab|Prices are subject to ------- without notice.|change;changed;changeable;changeably|be subject to change＝変更されることがある（決まり文句）。to は前置詞なので名詞の change。訳：価格は予告なく変わることがある。
+3|comp|Ms. Hara's sales figures are higher than ------- of any other employee.|those;that;these;them|比べているのは sales figures（複数）→ those of〜。訳：原さんの売上は、ほかのどの社員よりも多い。
+3|comp|No other city in the region is ------- Kyoto in terms of history.|as old as;older;the oldest;oldest than|No other A is as〜as B＝BほどのAはない（最上級の意味）。older なら than が必要。訳：歴史の面で、この地域に京都ほど古い都市はほかにない。
+3|comp|The second quarter was not ------- profitable as the first.|as;so much;more;than|not as〜as＝〜ほど…ない。訳：第2四半期は、第1四半期ほど利益が出なかった。
+3|comp|Only after the inspection ------- the building be opened.|can;it can;is;has|Only＋副詞句が文頭に来ると倒置（助動詞が主語の前）。can the building be opened。訳：検査が終わって初めて、その建物は開けられる。
 `;
 
   const P2 = `
@@ -8001,9 +8001,17 @@ const Mahjong3D = (() => {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       const t0 = actx.currentTime;
       if (kind === 'tile' || kind === 'piece') {
+        if (kind === 'tile') { // 牌が卓に当たる重み：低い胴鳴りと、牌そのものの硬い響きを重ねる
+          for (const [f, f2, v, dur] of [[210, 120, 0.5, 0.13], [560, 430, 0.26, 0.07], [1250, 1100, 0.09, 0.035]]) {
+            const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine';
+            o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+            g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+          }
+        }
         const len = 0.06; const buf = actx.createBuffer(1, Math.floor(actx.sampleRate * len), actx.sampleRate); const d = buf.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, kind === 'tile' ? 6 : 4);
-        const src = actx.createBufferSource(); src.buffer = buf; const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = kind === 'tile' ? 2600 : 900; bp.Q.value = 1.2;
+        const src = actx.createBufferSource(); src.buffer = buf; const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = kind === 'tile' ? 1500 : 900; bp.Q.value = 1.2;
         const gn = actx.createGain(); gn.gain.value = kind === 'tile' ? 0.5 : 0.7; src.connect(bp); bp.connect(gn); gn.connect(actx.destination); src.start(t0);
         return;
       }
@@ -8358,6 +8366,11 @@ const Mahjong3D = (() => {
   }
 
   const shownCourses = () => COURSES.filter((c) => !P.hide[c.id]);
+  // ホームの数字。桁が増えても枠に収まるように、幅の合計（em）を CSS に渡して字を縮める
+  function statVal(n, unit, ic) {
+    const w = [...String(n)].reduce((s, c) => s + (c === ',' ? .34 : .66), 0) + (ic ? 1.4 : 0) + (unit ? .25 + [...unit].reduce((s, c) => s + (c > '\u00ff' ? .58 : .36), 0) : 0);
+    return h('span', { class: 'val num', style: `--w:${w.toFixed(2)}` }, ic ? icon(ic) : null, String(n), unit ? h('small', {}, unit) : null);
+  }
   function renderHome() {
     const st = streakNow(); const tx = P.daily[today()] || 0; const goalPct = Math.min(100, Math.round((tx / P.goal) * 100));
     const root = h('div', { class: 'wrap' });
@@ -8368,9 +8381,9 @@ const Mahjong3D = (() => {
       h('button', { class: 'icon-btn', 'aria-label': '設定', onclick: openSettings }, icon('gear'))));
     root.append(dailyCard());
     root.append(h('section', { class: 'stats', 'aria-label': '今日の状況' },
-      h('div', { class: 'stat streak' + (st ? '' : ' off') }, h('span', { class: 'lbl' }, '連続日数'), h('span', { class: 'val num' }, icon('flame'), st, h('small', {}, '日'))),
-      h('div', { class: 'stat' }, h('span', { class: 'lbl' }, '今日のXP'), h('span', { class: 'val num' }, tx, h('small', {}, '/ ' + P.goal)), h('div', { class: 'goalbar' }, h('i', { style: `width:${goalPct}%` }))),
-      h('div', { class: 'stat' }, h('span', { class: 'lbl' }, '合計XP'), h('span', { class: 'val num' }, icon('bolt'), P.xp.toLocaleString('ja-JP')))));
+      h('div', { class: 'stat streak' + (st ? '' : ' off') }, h('span', { class: 'lbl' }, '連続日数'), statVal(st, '日', 'flame')),
+      h('div', { class: 'stat' }, h('span', { class: 'lbl' }, '今日のXP'), statVal(tx, '/ ' + P.goal), h('div', { class: 'goalbar' }, h('i', { style: `width:${goalPct}%` }))),
+      h('div', { class: 'stat' }, h('span', { class: 'lbl' }, '合計XP'), statVal(P.xp.toLocaleString('ja-JP')))));
     root.append(toeicCard());
     root.append(h('div', { class: 'sec-row' }, h('div', { class: 'sec-title' }, 'コース'), h('button', { class: 'linkbtn', onclick: openSettings }, '出す科目を選ぶ')));
     const grid = h('div', { class: 'courses' });
@@ -9730,7 +9743,7 @@ const Mahjong3D = (() => {
     if (exEl && audio) exEl.append(h('button', { class: 'mini-say', 'aria-label': '例文を聞く', onclick: () => speak(w.ex) }, icon('speaker')));
     host.append(h('div', { class: 'wcard' },
       h('div', { class: 'wtop' }, audio ? h('button', { class: 'say', 'aria-label': '発音を聞く', onclick: () => speak(w.w) }, icon('speaker')) : null,
-        h('div', {}, h('div', { class: 'ww en' }, w.w), h('div', { class: 'wpos' }, POS_JA[w.pos] || ''))),
+        h('div', {}, h('div', { class: 'ww en', style: `--n:${Math.max(...w.w.split(' ').map((s) => s.length))}` }, w.w), h('div', { class: 'wpos' }, POS_JA[w.pos] || ''))),
       h('div', { class: 'wja' }, w.ja), exEl, w.exJa ? h('div', { class: 'wexja' }, w.exJa) : null));
     if (audio && P.autoplay) later(host, () => speak(w.w));
     ctx.ready(true);
@@ -10676,7 +10689,8 @@ const Mahjong3D = (() => {
           if (kind === 'call') return seat === 0 ? wait(250) : holdMJ(CALLMS);
           const card = MP.g === g && kind === 'discard' && MP.card && MP.card.seat === seat ? MP.card : null; // 鳴いた人の1打
           if (card) return holdMJ(CALLOUTMS).then(() => { if (MP.card === card) MP.card = null; });
-          return wait(kind === 'discard' ? (seat === 0 ? 120 : 520) : 450);
+          if (kind === 'discard') return holdMJ(seat === 0 ? 600 : 700); // 1打ずつ目で追える間。急ぐときは卓をタップ
+          return wait(450);
         },
         pause: (r) => new Promise((resolve) => {
           if (MP.g !== g) return resolve(); MP.card = null;

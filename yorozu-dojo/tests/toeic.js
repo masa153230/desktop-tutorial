@@ -16,6 +16,7 @@ for (const q of T.p5) {
   if (q.choices.length !== 4 || new Set(q.choices).size !== 4) fail('Part5 選択肢 ' + q.id);
   if (!['pos', 'verb', 'prep', 'pron', 'rel', 'vocab', 'comp'].includes(q.cat)) fail('Part5 分類 ' + q.id);
   if (![1, 2, 3].includes(q.lv) || !q.ex) fail('Part5 lv/解説 ' + q.id);
+  if (!/訳：.+[。？！]$/.test(q.ex)) fail('Part5 解説の最後に文の訳がない ' + q.id);
 }
 for (const q of T.p2) if (q.choices.length !== 3 || new Set(q.choices).size !== 3 || !q.ex || ![1, 2, 3].includes(q.lv)) fail('Part2 ' + q.id);
 for (const s of [...T.p34, ...T.p7]) {

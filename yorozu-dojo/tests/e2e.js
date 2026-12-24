@@ -425,6 +425,26 @@ test('麻雀：急ぐときは、卓をタップで進む', async (b) => {
   const g = await gaps(p); ok(g.call < 1200 && g.out < 1000, '2回タップすれば、待たずに自分の番まで進む', JSON.stringify(g)); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
 });
 
+test('麻雀：1打ずつ、目で追える間がある', async (b) => {
+  const d = await ponScene(b, { flat: true }), p = d.page; await until(p, () => window.__T.MP.ui.kind === 'turn');
+  const wait = (who) => T(p, (who) => { const e = window.__ev, i = e.findIndex((x) => x.ev === 'discard' && x.s === who), k = e.findIndex((x, m) => m > i && x.ev === 'draw'); return i < 0 || k < 0 ? 0 : Math.round(e[k].t - e[i].t); }, who);
+  const cpu = await wait(3); ok(cpu > 600 && cpu < 2500, '上家が切ってから次のツモまで、0.6秒以上ある', cpu + 'ミリ秒');
+  await T(p, () => { window.__ev.length = 0; }); await p.locator('.phand .tbtn:not([disabled])').last().click(); await until(p, () => window.__ev.some((x) => x.ev === 'draw' || x.ev === 'call'));
+  const me = await T(p, () => { const e = window.__ev, i = e.findIndex((x) => x.ev === 'discard'); return Math.round(e.find((x, k) => k > i && x.ev !== 'discard').t - e[i].t); }); ok(me > 500, '自分が切ったあとも、0.5秒以上ある', me + 'ミリ秒');
+  ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+});
+
+test('狭い画面：長い単語が途中で折れない・数字が枠からはみ出さない', async (b) => {
+  for (const width of [320, 375, 390]) {
+    const d = await device(b, { saved: saved({}), noVoice: true, viewport: { width, height: 780 } }), p = d.page; await T(p, () => document.fonts && document.fonts.ready.then(() => 0));
+    const over = await T(p, () => { const t = window.__T, out = []; for (const [st, tx, xp] of [[1, 0, 105], [12, 55, 1234], [365, 1250, 123456]]) { const P = t.getP(); P.xp = xp; P.daily[t.today()] = tx; P.streak = st; P.last = t.today(); t.go({ name: 'home' });
+      for (const s of document.querySelectorAll('.stat')) { const right = s.getBoundingClientRect().right - parseFloat(getComputedStyle(s).paddingRight), r = document.createRange(); r.selectNodeContents(s); const m = Math.max(...[...r.getClientRects()].map((q) => q.right)); if (m > right + 1 || !s.innerText.includes(s === document.querySelector('.stat:last-child') ? xp.toLocaleString('ja-JP') : '')) out.push(s.innerText.replace(/\s+/g, ' ') + ' ' + Math.round(m - right)); } } return out; });
+    ok(!over.length, `幅${width}：連続日数・XP の桁が増えても、枠に収まる`, over.join(' / '));
+    const cut = await T(p, () => { const t = window.__T, bad = []; for (const w of t.TD.words.filter((x) => Math.max(...x.w.split(' ').map((s) => s.length)) >= 9)) { t.openLesson([t.wordEx(w, 'card')], { cid: 'toeic', title: 'x' }); const n = document.querySelector('.ww').firstChild, r = document.createRange(); let k = 0; for (const s of w.w.split(' ')) { r.setStart(n, k); r.setEnd(n, k + s.length); if (new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size > 1) bad.push(w.w); k += s.length + 1; } } return bad; });
+    ok(!cut.length, `幅${width}：新出カードの単語が、語の途中で折れない`, cut.slice(0, 8).join(' ')); ok(!d.errs.length, 'エラーなし', d.errs.join(' / ')); await d.close();
+  }
+});
+
 (async () => {
   const b = await chromium.launch();
   for (const [name, f] of tests) { if (only && !name.includes(only)) continue; console.log('■', name); try { await f(b); } catch (e) { bad++; console.log('  NG  途中で止まった：', e.message.split('\n').slice(0, 3).join(' / ')); } }
